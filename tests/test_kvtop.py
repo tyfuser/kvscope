@@ -1,0 +1,271 @@
+"""Comprehensive pytest suite for kvtop (scraper, OOM ETA, prefix-xray, CLI, MCP)."""
+
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+
+import pytest
+
+from kvtop.cli import main
+from kvtop.mcp_server import handle_request, run_mcp_server
+from kvtop.prefix_xray import analyze_prompts, format_xray_report
+from kvtop.scraper import (
+    DemoWorkloadGenerator,
+    estimate_oom_eta,
+    extract_kv_snapshot,
+    parse_prometheus_text,
+)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+EXAMPLES_DIR = REPO_ROOT / "examples"
+
+
+# --- Prometheus Scraping & Engine Detection Tests ---
+
+
+def test_parse_vllm_prometheus_metrics() -> None:
+    sample = """
+# HELP vllm:gpu_cache_usage_perc GPU KV-cache usage.
+# TYPE vllm:gpu_cache_usage_perc gauge
+vllm:gpu_cache_usage_perc{model_name="Llama-3.3-70B"} 0.842
+vllm:num_requests_running{model_name="Llama-3.3-70B"} 28
+vllm:num_requests_waiting{model_name="Llama-3.3-70B"} 6
+vllm:num_preemptions_total{model_name="Llama-3.3-70B"} 14
+vllm:gpu_prefix_cache_hit_rate{model_name="Llama-3.3-70B"} 0.735
+"""
+    metrics = parse_prometheus_text(sample)
+    snap = extract_kv_snapshot(metrics, timestamp=1000.0)
+    assert snap.engine == "vllm"
+    assert snap.kv_cache_usage == pytest.approx(0.842)
+    assert snap.prefix_cache_hit_rate == pytest.approx(0.735)
+    assert snap.requests_running == 28
+    assert snap.requests_waiting == 6
+    assert snap.preemptions_total == 14.0
+    assert snap.status == "ELEVATED"
+
+
+def test_parse_sglang_prometheus_metrics() -> None:
+    sample = """
+sglang:token_usage{model="Qwen2.5-72B"} 0.91
+sglang:cache_hit_rate{model="Qwen2.5-72B"} 0.88
+sglang:num_queue_reqs{model="Qwen2.5-72B"} 5
+sglang:num_running_reqs{model="Qwen2.5-72B"} 32
+"""
+    metrics = parse_prometheus_text(sample)
+    snap = extract_kv_snapshot(metrics, timestamp=2000.0)
+    assert snap.engine == "sglang"
+    assert snap.kv_cache_usage == pytest.approx(0.91)
+    assert snap.prefix_cache_hit_rate == pytest.approx(0.88)
+    assert snap.requests_waiting == 5
+    assert snap.requests_running == 32
+    assert snap.status == "PREEMPTION_STORM"
+
+
+def test_parse_paged_infer_prometheus_metrics() -> None:
+    sample = """
+paged_infer_kv_cache_utilization 0.42
+paged_infer_prefix_cache_hit_ratio 0.93
+paged_infer_requests_running 12
+paged_infer_requests_waiting 0
+paged_infer_preemptions_total 0
+"""
+    metrics = parse_prometheus_text(sample)
+    snap = extract_kv_snapshot(metrics, timestamp=3000.0)
+    assert snap.engine == "paged-infer"
+    assert snap.kv_cache_usage == pytest.approx(0.42)
+    assert snap.prefix_cache_hit_rate == pytest.approx(0.93)
+    assert snap.requests_running == 12
+    assert snap.status == "HEALTHY"
+
+
+def test_oom_eta_calculation() -> None:
+    # Rising linearly at +0.02/sec from 0.50 -> 0.58 over 4s; to reach 0.98 needs (0.40 / 0.02) = 20s
+    samples = [(0.0, 0.50), (2.0, 0.54), (4.0, 0.58)]
+    eta = estimate_oom_eta(samples, threshold=0.98)
+    assert eta is not None
+    assert eta == pytest.approx(20.0, rel=1e-2)
+
+    # Flat or draining -> None
+    assert estimate_oom_eta([(0.0, 0.60), (2.0, 0.55)]) is None
+    # Already >= threshold -> 0.0
+    assert estimate_oom_eta([(0.0, 0.95), (2.0, 0.99)], threshold=0.98) == 0.0
+
+
+def test_demo_workload_generator_progression() -> None:
+    gen = DemoWorkloadGenerator(engine="vllm")
+    snaps = [gen.next_snapshot() for _ in range(7)]
+    assert snaps[0].status == "HEALTHY"
+    assert any(s.status in ("PREEMPTION_STORM", "OOM_IMMINENT") for s in snaps)
+    assert snaps[-1].preemptions_total > 0
+
+
+# --- prefix-xray Diagnostic Tests ---
+
+
+def test_prefix_xray_timestamp_jitter() -> None:
+    p1 = (
+        "System: You are an SRE assistant. Current time: 2026-12-03T04:12:09Z. "
+        "Always check PagedAttention block tables and prefix hit rates."
+    )
+    p2 = (
+        "System: You are an SRE assistant. Current time: 2026-12-03T04:12:14Z. "
+        "Always check PagedAttention block tables and prefix hit rates."
+    )
+    rep = analyze_prompts([p1, p2])
+    assert rep.culprit_category == "timestamp_jitter"
+    assert rep.divergence_byte_offset > 40
+    assert rep.divergence_token_offset > 10
+    assert rep.wasted_prefill_tokens > 0
+    assert rep.estimated_wasted_ttft_ms > 0
+    rendered = format_xray_report(rep, color=False)
+    assert "timestamp_jitter" in rendered
+    assert "Unified Diff" in rendered
+
+
+def test_prefix_xray_reordered_json_tools() -> None:
+    payload_a = {
+        "tools": [
+            {"name": "search_docs", "params": {"query": "string"}},
+            {"name": "query_metrics", "params": {"promql": "string"}},
+        ],
+        "messages": [{"role": "user", "content": "Check latency"}],
+    }
+    payload_b = {
+        "tools": [
+            {"name": "query_metrics", "params": {"promql": "string"}},
+            {"name": "search_docs", "params": {"query": "string"}},
+        ],
+        "messages": [{"role": "user", "content": "Check latency"}],
+    }
+    rep = analyze_prompts([payload_a, payload_b])
+    assert rep.culprit_category == "reordered_json_tools"
+    assert rep.shared_prefix_ratio < 0.5
+
+
+def test_prefix_xray_uuid_and_whitespace() -> None:
+    u1 = "System: RAG helper | request_id=req_9f4a8c12-3b2a-4c11-9a01-112233445566\nContext: shared"
+    u2 = "System: RAG helper | request_id=req_7d2e1b09-8f4c-4e22-8b02-667788990011\nContext: shared"
+    rep_uuid = analyze_prompts([u1, u2])
+    assert rep_uuid.culprit_category == "request_id_or_uuid"
+
+    w1 = "System: Hello world.  \nAlways answer in markdown."
+    w2 = "System: Hello world.\nAlways answer in markdown."
+    rep_ws = analyze_prompts([w1, w2])
+    assert rep_ws.culprit_category == "whitespace_drift"
+
+    rep_same = analyze_prompts(["same prompt", "same prompt"])
+    assert rep_same.culprit_category == "identical"
+    assert rep_same.shared_prefix_ratio == 1.0
+
+
+# --- CLI Tests ---
+
+
+def test_cli_demo_once_and_prefix_xray(capsys: pytest.CaptureFixture[str]) -> None:
+    rc_demo = main(["--demo", "--once", "--no-color"])
+    assert rc_demo == 0
+    out_demo = capsys.readouterr().out
+    assert "kvtop" in out_demo
+    assert "KV-Cache Usage" in out_demo
+    assert "OOM ETA" in out_demo
+
+    rc_json = main(["--demo", "--once", "--json"])
+    assert rc_json == 0
+    data = json.loads(capsys.readouterr().out.strip())
+    assert data["engine"] == "vllm"
+    assert 0.0 <= data["kv_cache_usage"] <= 1.0
+
+    rc_xr = main(
+        [
+            "prefix-xray",
+            str(EXAMPLES_DIR / "prompt_a.json"),
+            str(EXAMPLES_DIR / "prompt_b.json"),
+            "--no-color",
+        ]
+    )
+    assert rc_xr == 0
+    out_xr = capsys.readouterr().out
+    assert "timestamp_jitter" in out_xr
+
+
+# --- MCP JSON-RPC 2.0 Server Tests ---
+
+
+def test_mcp_tools_list_and_calls() -> None:
+    init_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert init_resp is not None
+    assert init_resp["result"]["serverInfo"]["name"] == "kvtop"
+
+    list_resp = handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    assert list_resp is not None
+    tool_names = {t["name"] for t in list_resp["result"]["tools"]}
+    assert tool_names == {"check_prefix_stability", "inspect_kv_metrics"}
+
+    # check_prefix_stability
+    call_xr = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "check_prefix_stability",
+                "arguments": {
+                    "prompts": [
+                        "System: Current time: 2026-12-03T04:00:01Z\nShared docs...",
+                        "System: Current time: 2026-12-03T04:00:09Z\nShared docs...",
+                    ]
+                },
+            },
+        }
+    )
+    assert call_xr is not None
+    assert call_xr["result"]["isError"] is False
+    xr_payload = json.loads(call_xr["result"]["content"][0]["text"])
+    assert xr_payload["culprit_category"] == "timestamp_jitter"
+
+    # inspect_kv_metrics (demo)
+    call_metrics = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "inspect_kv_metrics",
+                "arguments": {"url": "demo", "engine": "sglang"},
+            },
+        }
+    )
+    assert call_metrics is not None
+    assert call_metrics["result"]["isError"] is False
+    m_payload = json.loads(call_metrics["result"]["content"][0]["text"])
+    assert m_payload["engine"] == "sglang"
+    assert m_payload["kv_cache_usage"] > 0
+
+
+def test_mcp_stdio_loop() -> None:
+    reqs = (
+        json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})
+        + "\n"
+        + json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 11,
+                "method": "tools/call",
+                "params": {
+                    "name": "inspect_kv_metrics",
+                    "arguments": {"url": "demo", "engine": "paged-infer"},
+                },
+            }
+        )
+        + "\n"
+    )
+    out = io.StringIO()
+    rc = run_mcp_server(stdin=io.StringIO(reqs), stdout=out)
+    assert rc == 0
+    lines = [json.loads(ln) for ln in out.getvalue().strip().splitlines()]
+    assert len(lines) == 2
+    assert lines[0]["id"] == 10
+    payload = json.loads(lines[1]["result"]["content"][0]["text"])
+    assert payload["engine"] == "paged-infer"

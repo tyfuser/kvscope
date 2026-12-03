@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kvtop"
+version = "0.1.0"
+description = "nvtop for vLLM, SGLang & paged-infer KV-cache fragmentation, preemption storms, and silent prefix-cache misses (prefix-xray)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+    {name = "Yifan Tang", email = "yifant584@gmail.com"},
+]
+keywords = [
+    "vllm",
+    "sglang",
+    "kv-cache",
+    "prefix-caching",
+    "llm-inference",
+    "observability",
+    "prometheus",
+    "mcp",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Monitoring",
+]
+
+[project.urls]
+Homepage = "https://github.com/tyfuser/kvtop"
+Repository = "https://github.com/tyfuser/kvtop"
+Issues = "https://github.com/tyfuser/kvtop/issues"
+
+[project.scripts]
+kvtop = "kvtop.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

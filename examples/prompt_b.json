@@ -1,0 +1,30 @@
+{
+  "model": "meta-llama/Llama-3.3-70B-Instruct",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "search_docs",
+        "description": "Search internal engineering documentation and runbooks",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {"type": "string"},
+            "limit": {"type": "integer"}
+          },
+          "required": ["query"]
+        }
+      }
+    }
+  ],
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an expert GPU inference reliability engineer. Current time: 2026-12-03T04:12:14Z. Always cite exact Prometheus metrics and PagedAttention block tables when diagnosing latency spikes across vLLM, SGLang, and paged-infer clusters."
+    },
+    {
+      "role": "user",
+      "content": "Why did TTFT jump from 120ms to 1,450ms at 10:00 UTC?"
+    }
+  ]
+}
