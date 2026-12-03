@@ -12,7 +12,8 @@ from typing import List, Optional, Sequence
 from kvtop import __version__
 from kvtop.mcp_server import run_mcp_server
 from kvtop.prefix_xray import analyze_prompts, format_xray_report
-from kvtop.scraper import DemoWorkloadGenerator, KVMetricsSnapshot, scrape_url
+from kvtop.proxy import create_proxy_server
+from kvtop.scraper import DemoWorkloadGenerator, KVMetricsSnapshot, MetricsScraper
 from kvtop.tui import render_dashboard
 
 
@@ -116,6 +117,13 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
     max_steps = 1 if args.once else (args.steps if args.steps > 0 else None)
     history: List[KVMetricsSnapshot] = []
     gen = DemoWorkloadGenerator(engine=args.engine) if args.demo else None
+    scraper: Optional[MetricsScraper] = None
+    if gen is None:
+        try:
+            scraper = MetricsScraper(args.url)
+        except ValueError as exc:
+            print(f"kvtop: error: {exc}", file=sys.stderr)
+            return 2
     target = f"demo ({args.engine})" if args.demo else args.url
     culprits = DemoWorkloadGenerator.DEMO_CULPRITS if args.demo else None
 
@@ -132,12 +140,13 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
                     snap = gen.next_snapshot()
                     history = gen.history[:-1]
             else:
+                assert scraper is not None
                 try:
-                    snap = scrape_url(args.url, history=history)
-                except ConnectionError as exc:
+                    snap = scraper.scrape()
+                except (ConnectionError, ValueError) as exc:
                     print(f"kvtop: error: {exc}", file=sys.stderr)
                     return 1
-                history.append(snap)
+                history = scraper.history[:-1]
 
             if args.json:
                 sys.stdout.write(json.dumps(snap.to_dict()) + "\n")
@@ -165,11 +174,80 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
+def _run_proxy_cmd(argv: Sequence[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="kvtop proxy",
+        description=(
+            "Zero-dependency HTTP reverse proxy ('Wireshark for KV Prefix Cache') "
+            "that intercepts /v1/chat/completions, detects prefix divergence via "
+            "prefix-xray, and serves live JSON stats at GET /kvtop/stats."
+        ),
+    )
+    parser.add_argument(
+        "--listen",
+        default="127.0.0.1:8001",
+        help="Listen address in host:port format (default: 127.0.0.1:8001).",
+    )
+    parser.add_argument(
+        "--upstream",
+        default="http://127.0.0.1:8000",
+        help="Upstream LLM server URL (default: http://127.0.0.1:8000).",
+    )
+    parser.add_argument(
+        "--ring-size",
+        type=int,
+        default=64,
+        help="Number of recent prompts/events kept in ring buffer (default: 64).",
+    )
+    parser.add_argument(
+        "--model-params-b",
+        type=float,
+        default=70.0,
+        help="Model parameter count in billions for FLOP waste estimate (default: 70).",
+    )
+    parser.add_argument(
+        "--prefill-tps",
+        type=float,
+        default=4000.0,
+        help="Assumed prefill tokens/sec for TTFT waste estimate (default: 4000).",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        server = create_proxy_server(
+            listen=args.listen,
+            upstream=args.upstream,
+            ring_size=args.ring_size,
+            model_params_b=args.model_params_b,
+            prefill_tok_per_sec=args.prefill_tps,
+        )
+    except ValueError as exc:
+        print(f"kvtop proxy: error: {exc}", file=sys.stderr)
+        return 2
+
+    host, port = server.server_address[:2]
+    print(
+        f"kvtop proxy listening on http://{host}:{port} -> {server.proxy_state.upstream_url} "
+        f"(stats: http://{host}:{port}/kvtop/stats)",
+        file=sys.stderr,
+        flush=True,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if args_list:
         if args_list[0] == "prefix-xray":
             return _run_prefix_xray_cmd(args_list[1:])
+        if args_list[0] == "proxy":
+            return _run_proxy_cmd(args_list[1:])
         if args_list[0] == "mcp":
             return run_mcp_server()
     return _run_monitor_cmd(args_list)

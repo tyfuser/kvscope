@@ -88,6 +88,16 @@ def render_dashboard(
     eta_str = _format_eta(snapshot.oom_eta_seconds)
     eta_color = RED if (snapshot.oom_eta_seconds is not None and snapshot.oom_eta_seconds <= 30) else GREEN
 
+    has_block_telemetry = any(
+        k.endswith("_blocks_shared") or k.endswith("_blocks_active")
+        for k in snapshot.raw_metrics
+    )
+    heatmap_label = (
+        "Physical KV Block Map (64-block sample)"
+        if has_block_telemetry
+        else "KV Block Map (64-block view, estimated from utilization)"
+    )
+
     lines: List[str] = [
         f"{BOLD}{CYAN}kvtop{RST} — nvtop for LLM KV-Cache & Prefix Stability  "
         f"{DIM}[engine: {snapshot.engine} | target: {target}]{RST}",
@@ -103,7 +113,7 @@ def render_dashboard(
         f"Preemptions: {RED if snapshot.preemptions_per_sec > 0 else GREEN}{BOLD}{int(snapshot.preemptions_total)} ({snapshot.preemptions_per_sec:.2f}/s){RST}",
         f"  OOM ETA         : {eta_color}{BOLD}{eta_str}{RST}",
         "",
-        f"  {BOLD}Physical KV Block Map (64-block sample){RST} "
+        f"  {BOLD}{heatmap_label}{RST} "
         f"{DIM}[█ shared  ▓ active  ▒ frag  ░ free]{RST}",
         f"  {kv_color}{heatmap[:32]}{RST}",
         f"  {kv_color}{heatmap[32:]}{RST}",

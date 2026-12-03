@@ -6,6 +6,7 @@ import math
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -154,6 +155,23 @@ def _classify_status(
     return "HEALTHY"
 
 
+_VLLM_PREFIX_COUNTER_PAIRS: Tuple[Tuple[str, str], ...] = (
+    ("vllm:prefix_cache_hits", "vllm:prefix_cache_queries"),
+    ("vllm:prefix_cache_hits_total", "vllm:prefix_cache_queries_total"),
+    ("vllm:gpu_prefix_cache_hits_total", "vllm:gpu_prefix_cache_queries_total"),
+)
+
+
+def _extract_vllm_prefix_counters(
+    metrics: Dict[str, float],
+) -> Optional[Tuple[str, float, float]]:
+    """Return (pair_key, hits, queries) if any vLLM prefix-cache counter pair is present."""
+    for hits_key, queries_key in _VLLM_PREFIX_COUNTER_PAIRS:
+        if hits_key in metrics and queries_key in metrics:
+            return (hits_key, metrics[hits_key], metrics[queries_key])
+    return None
+
+
 def extract_kv_snapshot(
     metrics: Dict[str, float],
     timestamp: Optional[float] = None,
@@ -184,18 +202,35 @@ def extract_kv_snapshot(
         waiting = int(round(metrics.get("vllm:num_requests_waiting", 0.0)))
         preemptions = float(metrics.get("vllm:num_preemptions_total", 0.0))
 
-        if "vllm:gpu_prefix_cache_hit_rate" in metrics:
+        counter_pair = _extract_vllm_prefix_counters(metrics)
+        if counter_pair is not None:
+            pair_key, hits, queries = counter_pair
+            prev_pair = (
+                _extract_vllm_prefix_counters(history[-1].raw_metrics)
+                if history
+                else None
+            )
+            if prev_pair is not None and prev_pair[0] == pair_key:
+                d_hits = hits - prev_pair[1]
+                d_queries = queries - prev_pair[2]
+                if d_queries > 0 and d_hits >= 0:
+                    prefix_hit = _normalize_ratio(d_hits / d_queries)
+                elif d_queries == 0 and d_hits == 0:
+                    prefix_hit = (
+                        history[-1].prefix_cache_hit_rate
+                        if history[-1].prefix_cache_hit_rate is not None
+                        else (_normalize_ratio(hits / queries) if queries > 0 else None)
+                    )
+                elif queries > 0:
+                    # Counter reset: fall back to cumulative ratio for this sample.
+                    prefix_hit = _normalize_ratio(hits / queries)
+            elif queries > 0:
+                # First scrape: fall back to cumulative ratio.
+                prefix_hit = _normalize_ratio(hits / queries)
+        elif "vllm:gpu_prefix_cache_hit_rate" in metrics:
             prefix_hit = _normalize_ratio(metrics["vllm:gpu_prefix_cache_hit_rate"])
         elif "vllm:prefix_cache_hit_rate" in metrics:
             prefix_hit = _normalize_ratio(metrics["vllm:prefix_cache_hit_rate"])
-        elif (
-            "vllm:gpu_prefix_cache_hits_total" in metrics
-            and metrics.get("vllm:gpu_prefix_cache_queries_total", 0.0) > 0
-        ):
-            prefix_hit = _normalize_ratio(
-                metrics["vllm:gpu_prefix_cache_hits_total"]
-                / metrics["vllm:gpu_prefix_cache_queries_total"]
-            )
 
     elif has_sglang:
         engine = "sglang"
@@ -247,10 +282,38 @@ def extract_kv_snapshot(
     )
 
 
+_ALLOWED_SCHEMES = ("http", "https")
+
+
+def validate_http_url(url: str) -> str:
+    """Validate that a URL uses http or https (rejecting file://, ftp://, etc.)."""
+    raw = url.strip()
+    if not raw:
+        raise ValueError("URL must not be empty.")
+    if "://" in raw:
+        parsed = urllib.parse.urlparse(raw)
+        if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
+            raise ValueError(
+                f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
+            )
+        if not parsed.netloc:
+            raise ValueError(f"Invalid URL (missing host): {raw!r}")
+        return raw
+    # Reject scheme-like prefixes without '://' such as 'file:/etc/passwd' or 'javascript:...'
+    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\d+(?:/|$))", raw):
+        scheme = raw.split(":", 1)[0]
+        raise ValueError(
+            f"Unsupported URL scheme {scheme!r}: only http and https are allowed."
+        )
+    candidate = "http://" + raw
+    parsed = urllib.parse.urlparse(candidate)
+    if parsed.scheme.lower() not in _ALLOWED_SCHEMES or not parsed.netloc:
+        raise ValueError(f"Invalid HTTP(S) URL: {raw!r}")
+    return candidate
+
+
 def normalize_metrics_url(url: str) -> str:
-    url = url.strip()
-    if not url.startswith(("http://", "https://")):
-        url = "http://" + url
+    url = validate_http_url(url)
     if not url.rstrip("/").endswith("/metrics"):
         url = url.rstrip("/") + "/metrics"
     return url
@@ -263,15 +326,46 @@ def scrape_url(
 ) -> KVMetricsSnapshot:
     """Fetch and parse live Prometheus /metrics from a vLLM, SGLang, or paged-infer server."""
     endpoint = normalize_metrics_url(url)
-    req = urllib.request.Request(endpoint, headers={"User-Agent": "kvtop/0.1.0"})
+    parsed = urllib.parse.urlparse(endpoint)
+    if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
+        raise ValueError(
+            f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
+        )
+    req = urllib.request.Request(endpoint, headers={"User-Agent": "kvtop/0.2.0"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
             body = resp.read().decode("utf-8", errors="replace")
     except urllib.error.URLError as exc:
         raise ConnectionError(f"Failed to scrape {endpoint}: {exc}") from exc
 
     metrics = parse_prometheus_text(body)
     return extract_kv_snapshot(metrics, history=history)
+
+
+class MetricsScraper:
+    """Stateful Prometheus /metrics scraper tracking windowed delta rates across scrapes."""
+
+    def __init__(self, url: str = "http://localhost:8000", timeout: float = 3.0) -> None:
+        self.url = normalize_metrics_url(url)
+        self.timeout = timeout
+        self.history: List[KVMetricsSnapshot] = []
+
+    def parse_snapshot(
+        self,
+        prometheus_text: str,
+        timestamp: Optional[float] = None,
+    ) -> KVMetricsSnapshot:
+        """Parse Prometheus exposition text using stateful history for windowed delta rates."""
+        metrics = parse_prometheus_text(prometheus_text)
+        snap = extract_kv_snapshot(metrics, timestamp=timestamp, history=self.history)
+        self.history.append(snap)
+        return snap
+
+    def scrape(self) -> KVMetricsSnapshot:
+        """Fetch live /metrics from self.url and update stateful history."""
+        snap = scrape_url(self.url, timeout=self.timeout, history=self.history)
+        self.history.append(snap)
+        return snap
 
 
 class DemoWorkloadGenerator:

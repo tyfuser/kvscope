@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import http.server
 import io
 import json
+import threading
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -11,11 +14,15 @@ import pytest
 from kvtop.cli import main
 from kvtop.mcp_server import handle_request, run_mcp_server
 from kvtop.prefix_xray import analyze_prompts, format_xray_report
+from kvtop.proxy import create_proxy_server
 from kvtop.scraper import (
     DemoWorkloadGenerator,
+    MetricsScraper,
     estimate_oom_eta,
     extract_kv_snapshot,
+    normalize_metrics_url,
     parse_prometheus_text,
+    scrape_url,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -269,3 +276,166 @@ def test_mcp_stdio_loop() -> None:
     assert lines[0]["id"] == 10
     payload = json.loads(lines[1]["result"]["content"][0]["text"])
     assert payload["engine"] == "paged-infer"
+
+
+# --- vLLM V1 Windowed Delta, URL Security, TUI Label & Proxy Tests ---
+
+
+def test_vllm_v1_windowed_delta_prefix_cache_rate() -> None:
+    scraper = MetricsScraper("http://localhost:8000")
+
+    # Scrape 1: first scrape falls back to cumulative ratio (900 / 1000 = 0.90)
+    tick1 = """
+vllm:kv_cache_usage_perc 0.45
+vllm:prefix_cache_hits 900
+vllm:prefix_cache_queries 1000
+vllm:num_requests_running 10
+vllm:num_requests_waiting 0
+vllm:num_preemptions_total 0
+"""
+    s1 = scraper.parse_snapshot(tick1, timestamp=100.0)
+    assert s1.engine == "vllm"
+    assert s1.prefix_cache_hit_rate == pytest.approx(0.90)
+
+    # Scrape 2: +20 hits over +200 queries -> windowed delta is 0.10 (NOT cumulative 920/1200=0.767!)
+    tick2 = """
+vllm:kv_cache_usage_perc 0.62
+vllm:prefix_cache_hits 920
+vllm:prefix_cache_queries 1200
+vllm:num_requests_running 18
+vllm:num_requests_waiting 2
+vllm:num_preemptions_total 1
+"""
+    s2 = scraper.parse_snapshot(tick2, timestamp=102.0)
+    assert s2.prefix_cache_hit_rate == pytest.approx(0.10)
+    assert s2.preemptions_per_sec == pytest.approx(0.5)
+
+    # Also verify legacy gpu_prefix_cache_hits_total / queries_total counter pair
+    scraper_legacy = MetricsScraper("http://localhost:8000")
+    l1 = scraper_legacy.parse_snapshot(
+        "vllm:gpu_cache_usage_perc 0.5\n"
+        "vllm:gpu_prefix_cache_hits_total 80\n"
+        "vllm:gpu_prefix_cache_queries_total 100\n",
+        timestamp=200.0,
+    )
+    assert l1.prefix_cache_hit_rate == pytest.approx(0.80)
+    l2 = scraper_legacy.parse_snapshot(
+        "vllm:gpu_cache_usage_perc 0.55\n"
+        "vllm:gpu_prefix_cache_hits_total 90\n"
+        "vllm:gpu_prefix_cache_queries_total 150\n",
+        timestamp=202.0,
+    )
+    # delta: 10 / 50 = 0.20
+    assert l2.prefix_cache_hit_rate == pytest.approx(0.20)
+
+
+def test_scraper_rejects_non_http_url_schemes() -> None:
+    for bad_url in ("file:///etc/passwd", "file:/etc/passwd", "ftp://example.com/metrics", ""):
+        with pytest.raises(ValueError):
+            normalize_metrics_url(bad_url)
+        with pytest.raises(ValueError):
+            scrape_url(bad_url)
+        with pytest.raises(ValueError):
+            MetricsScraper(bad_url)
+
+    assert normalize_metrics_url("localhost:8000") == "http://localhost:8000/metrics"
+    assert normalize_metrics_url("https://vllm.local:8443") == "https://vllm.local:8443/metrics"
+
+
+def test_tui_heatmap_honest_estimated_label(capsys: pytest.CaptureFixture[str]) -> None:
+    rc = main(["--demo", "--once", "--no-color"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "estimated from utilization" in out
+
+
+def test_kvtop_proxy_live_interception() -> None:
+    received_bodies: list[dict] = []
+
+    class MockUpstreamHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            received_bodies.append(json.loads(raw.decode("utf-8")))
+            reply = json.dumps({"id": "cmpl-mock", "choices": [{"message": {"content": "ok"}}]}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(reply)))
+            self.end_headers()
+            self.wfile.write(reply)
+
+    upstream = http.server.ThreadingHTTPServer(("127.0.0.1", 0), MockUpstreamHandler)
+    up_port = upstream.server_address[1]
+    up_thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+    up_thread.start()
+
+    log_buf = io.StringIO()
+    proxy = create_proxy_server(
+        listen="127.0.0.1:0",
+        upstream=f"http://127.0.0.1:{up_port}",
+        ring_size=16,
+        log_stream=log_buf,
+    )
+    proxy_port = proxy.server_address[1]
+    proxy_thread = threading.Thread(target=proxy.serve_forever, daemon=True)
+    proxy_thread.start()
+
+    try:
+        payload_1 = {
+            "model": "llama-3.3-70b",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are an SRE assistant. Current time: 2026-12-03T09:00:01Z. Follow runbooks strictly.",
+                },
+                {"role": "user", "content": "Check GPU KV cache."},
+            ],
+        }
+        payload_2 = {
+            "model": "llama-3.3-70b",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are an SRE assistant. Current time: 2026-12-03T09:00:09Z. Follow runbooks strictly.",
+                },
+                {"role": "user", "content": "Check GPU KV cache."},
+            ],
+        }
+
+        for payload in (payload_1, payload_2):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{proxy_port}/v1/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                assert resp.status == 200
+                body = json.loads(resp.read().decode("utf-8"))
+                assert body["id"] == "cmpl-mock"
+
+        assert len(received_bodies) == 2
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{proxy_port}/kvtop/stats", timeout=5.0) as resp:
+            assert resp.status == 200
+            stats = json.loads(resp.read().decode("utf-8"))
+
+        assert stats["chat_completions_intercepted"] == 2
+        assert stats["comparisons_run"] == 1
+        assert stats["culprit_counts"]["timestamp_jitter"] == 1
+        assert stats["total_wasted_prefill_tokens"] > 0
+        assert stats["total_wasted_ttft_ms"] > 0
+        assert len(stats["recent_events"]) == 1
+        ev = stats["recent_events"][0]
+        assert ev["culprit_category"] == "timestamp_jitter"
+        assert ev["divergence_byte_offset"] > 0
+        assert ev["divergence_token_offset"] > 0
+        assert "timestamp_jitter" in log_buf.getvalue()
+    finally:
+        proxy.shutdown()
+        proxy.server_close()
+        upstream.shutdown()
+        upstream.server_close()
