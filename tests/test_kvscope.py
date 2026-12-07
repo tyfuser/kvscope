@@ -1,4 +1,4 @@
-"""Comprehensive pytest suite for kvtop (scraper, OOM ETA, prefix-xray, CLI, MCP)."""
+"""Comprehensive pytest suite for kvscope (scraper, OOM ETA, prefix-xray, CLI, MCP)."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from kvtop.cli import main
-from kvtop.mcp_server import handle_request, run_mcp_server
-from kvtop.prefix_xray import analyze_prompts, format_xray_report
-from kvtop.proxy import create_proxy_server
-from kvtop.scraper import (
+from kvscope.cli import main
+from kvscope.mcp_server import handle_request, run_mcp_server
+from kvscope.prefix_xray import analyze_prompts, format_xray_report
+from kvscope.proxy import create_proxy_server
+from kvscope.scraper import (
     DemoWorkloadGenerator,
     MetricsScraper,
     estimate_oom_eta,
@@ -24,6 +24,7 @@ from kvtop.scraper import (
     parse_prometheus_text,
     scrape_url,
 )
+from kvscope.tui import render_dashboard
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES_DIR = REPO_ROOT / "examples"
@@ -174,7 +175,7 @@ def test_cli_demo_once_and_prefix_xray(capsys: pytest.CaptureFixture[str]) -> No
     rc_demo = main(["--demo", "--once", "--no-color"])
     assert rc_demo == 0
     out_demo = capsys.readouterr().out
-    assert "kvtop" in out_demo
+    assert "kvscope" in out_demo
     assert "KV-Cache Usage" in out_demo
     assert "OOM ETA" in out_demo
 
@@ -203,7 +204,7 @@ def test_cli_demo_once_and_prefix_xray(capsys: pytest.CaptureFixture[str]) -> No
 def test_mcp_tools_list_and_calls() -> None:
     init_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init_resp is not None
-    assert init_resp["result"]["serverInfo"]["name"] == "kvtop"
+    assert init_resp["result"]["serverInfo"]["name"] == "kvscope"
 
     list_resp = handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     assert list_resp is not None
@@ -313,9 +314,7 @@ vllm:num_preemptions_total 1
     # Also verify legacy gpu_prefix_cache_hits_total / queries_total counter pair
     scraper_legacy = MetricsScraper("http://localhost:8000")
     l1 = scraper_legacy.parse_snapshot(
-        "vllm:gpu_cache_usage_perc 0.5\n"
-        "vllm:gpu_prefix_cache_hits_total 80\n"
-        "vllm:gpu_prefix_cache_queries_total 100\n",
+        "vllm:gpu_cache_usage_perc 0.5\nvllm:gpu_prefix_cache_hits_total 80\nvllm:gpu_prefix_cache_queries_total 100\n",
         timestamp=200.0,
     )
     assert l1.prefix_cache_hit_rate == pytest.approx(0.80)
@@ -342,14 +341,108 @@ def test_scraper_rejects_non_http_url_schemes() -> None:
     assert normalize_metrics_url("https://vllm.local:8443") == "https://vllm.local:8443/metrics"
 
 
-def test_tui_heatmap_honest_estimated_label(capsys: pytest.CaptureFixture[str]) -> None:
+def test_tui_has_no_fabricated_fragmentation_view(capsys: pytest.CaptureFixture[str]) -> None:
     rc = main(["--demo", "--once", "--no-color"])
     assert rc == 0
     out = capsys.readouterr().out
-    assert "estimated from utilization" in out
+    assert "frag" not in out
+    assert "Block Map" not in out
 
 
-def test_kvtop_proxy_live_interception() -> None:
+def test_multi_engine_takes_worst_replica_not_average() -> None:
+    sample = """
+vllm:kv_cache_usage_perc{engine="0",model_name="m"} 0.93
+vllm:kv_cache_usage_perc{engine="1",model_name="m"} 0.10
+vllm:num_requests_running{engine="0",model_name="m"} 30
+vllm:num_requests_running{engine="1",model_name="m"} 2
+vllm:num_requests_waiting{engine="0",model_name="m"} 7
+vllm:num_requests_waiting{engine="1",model_name="m"} 0
+"""
+    scraper = MetricsScraper("http://localhost:8000")
+    snap = scraper.parse_snapshot(sample, timestamp=1.0)
+    assert snap.kv_cache_usage == pytest.approx(0.93)
+    assert snap.status != "HEALTHY"
+    assert snap.requests_running == 32 and snap.requests_waiting == 7
+    assert [r["engine"] for r in snap.per_engine] == ["0", "1"]
+    assert snap.per_engine[0]["kv_cache_usage"] == pytest.approx(0.93)
+    assert snap.per_engine[1]["running"] == 2
+    out = render_dashboard(snap, history=[], target="t", color=False)
+    assert "Per engine replica" in out and "93.0%" in out and "10.0%" in out
+
+
+def test_single_engine_has_no_per_engine_rows() -> None:
+    sample = 'vllm:kv_cache_usage_perc{engine="0",model_name="m"} 0.5\n'
+    snap = MetricsScraper("http://localhost:8000").parse_snapshot(sample, timestamp=1.0)
+    assert snap.per_engine == []
+
+
+def test_sglang_retractions_count_as_preemptions() -> None:
+    scraper = MetricsScraper("http://localhost:30000")
+    base = "sglang:token_usage 0.5\nsglang:num_running_reqs 4\n"
+    scraper.parse_snapshot(base + "sglang:num_retracted_requests_total 10\n", timestamp=0.0)
+    snap = scraper.parse_snapshot(base + "sglang:num_retracted_requests_total 14\n", timestamp=2.0)
+    assert snap.preemptions_total == 14.0
+    assert snap.preemptions_per_sec == pytest.approx(2.0)
+
+
+def test_sglang_v05_retraction_histogram_counts_as_preemptions() -> None:
+    sample = """
+sglang:token_usage{tp_rank="0"} 0.77
+sglang:num_retractions_bucket{le="0.0",tp_rank="0"} 382
+sglang:num_retractions_count{tp_rank="0"} 391
+sglang:num_retractions_sum{tp_rank="0"} 9
+"""
+    snap = MetricsScraper("http://localhost:30000").parse_snapshot(sample, timestamp=0.0)
+    assert snap.preemptions_total == 9.0
+
+
+def test_kv_tiers_vllm_connector_and_block_lifetime() -> None:
+    scraper = MetricsScraper("http://localhost:8000")
+
+    def page(ext_hits: int, ext_q: int, idle_sum: float, idle_n: int) -> str:
+        return (
+            'vllm:kv_cache_usage_perc{engine="0"} 0.4\n'
+            f'vllm:external_prefix_cache_hits_total{{engine="0"}} {ext_hits}\n'
+            f'vllm:external_prefix_cache_queries_total{{engine="0"}} {ext_q}\n'
+            f'vllm:kv_block_idle_before_evict_seconds_sum{{engine="0"}} {idle_sum}\n'
+            f'vllm:kv_block_idle_before_evict_seconds_count{{engine="0"}} {idle_n}\n'
+            'vllm:kv_block_idle_before_evict_seconds_bucket{engine="0",le="1.0"} 3\n'
+        )
+
+    first = scraper.parse_snapshot(page(100, 400, 20.0, 10), timestamp=0.0)
+    assert first.kv_tiers["external_prefix_hit_rate"] == pytest.approx(0.25)
+    snap = scraper.parse_snapshot(page(190, 500, 20.5, 20), timestamp=1.0)
+    # Windowed over the last interval: 90/100 hits, 0.5 s over 10 evictions.
+    assert snap.kv_tiers["external_prefix_hit_rate"] == pytest.approx(0.9)
+    assert snap.kv_tiers["block_idle_before_evict_s"] == pytest.approx(0.05)
+    out = render_dashboard(snap, history=[], target="t", color=False)
+    assert "KV lifecycle, tiers & transfer" in out and "90.0%" in out and "50 ms" in out
+
+
+def test_kv_tiers_sglang_hicache_and_pd_transfer() -> None:
+    sample = """
+sglang:token_usage 0.6
+sglang:hicache_host_used_tokens 300000
+sglang:hicache_host_total_tokens 1200000
+sglang:kv_transfer_speed_gb_s_sum 120.0
+sglang:kv_transfer_speed_gb_s_count 10
+sglang:kv_transfer_latency_ms_sum 45.0
+sglang:kv_transfer_latency_ms_count 10
+"""
+    snap = MetricsScraper("http://localhost:30000").parse_snapshot(sample, timestamp=0.0)
+    assert snap.kv_tiers["host_tier_usage"] == pytest.approx(0.25)
+    assert snap.kv_tiers["kv_transfer_gb_s"] == pytest.approx(12.0)
+    assert snap.kv_tiers["kv_transfer_latency_ms"] == pytest.approx(4.5)
+    assert snap.to_dict()["kv_tiers"]["host_tier_usage"] == 0.25
+
+
+def test_no_tier_section_when_metrics_absent() -> None:
+    snap = MetricsScraper("http://localhost:8000").parse_snapshot("vllm:kv_cache_usage_perc 0.3\n", timestamp=0.0)
+    assert snap.kv_tiers == {}
+    assert "KV tiers" not in render_dashboard(snap, history=[], target="t", color=False)
+
+
+def test_kvscope_proxy_live_interception() -> None:
     received_bodies: list[dict] = []
 
     class MockUpstreamHandler(http.server.BaseHTTPRequestHandler):
@@ -419,7 +512,7 @@ def test_kvtop_proxy_live_interception() -> None:
 
         assert len(received_bodies) == 2
 
-        with urllib.request.urlopen(f"http://127.0.0.1:{proxy_port}/kvtop/stats", timeout=5.0) as resp:
+        with urllib.request.urlopen(f"http://127.0.0.1:{proxy_port}/kvscope/stats", timeout=5.0) as resp:
             assert resp.status == 200
             stats = json.loads(resp.read().decode("utf-8"))
 

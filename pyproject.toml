@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kvtop"
-version = "0.1.0"
-description = "nvtop for vLLM, SGLang & paged-infer KV-cache fragmentation, preemption storms, and silent prefix-cache misses (prefix-xray)"
+name = "kvscope"
+dynamic = ["version"]
+description = "nvtop for the KV cache of vLLM, SGLang & paged-infer: per-replica KV usage, preemptions, KV offload tiers, PD transfer, and silent prefix-cache misses (prefix-xray)"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 authors = [
     {name = "Yifan Tang", email = "yifant584@gmail.com"},
@@ -24,28 +25,48 @@ keywords = [
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Operating System :: OS Independent",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: System :: Monitoring",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
 
 [project.urls]
-Homepage = "https://github.com/tyfuser/kvtop"
-Repository = "https://github.com/tyfuser/kvtop"
-Issues = "https://github.com/tyfuser/kvtop/issues"
+Homepage = "https://github.com/tyfuser/kvscope"
+Repository = "https://github.com/tyfuser/kvscope"
+Issues = "https://github.com/tyfuser/kvscope/issues"
+Changelog = "https://github.com/tyfuser/kvscope/blob/main/CHANGELOG.md"
+Demo = "https://tyfuser.github.io/kvscope/"
 
 [project.scripts]
-kvtop = "kvtop.cli:main"
+kvscope = "kvscope.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "kvscope.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+kvscope = ["py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501"]

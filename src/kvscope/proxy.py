@@ -2,7 +2,7 @@
 
 Intercepts POST /v1/chat/completions, maintains a ring buffer of recent prompts,
 runs prefix-xray against the previous prompt to detect exact byte/token divergence
-and estimated TTFT waste, logs diagnostics, and serves live JSON stats at GET /kvtop/stats.
+and estimated TTFT waste, logs diagnostics, and serves live JSON stats at GET /kvscope/stats.
 """
 
 from __future__ import annotations
@@ -16,10 +16,10 @@ import threading
 import time
 import urllib.parse
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, List, Optional, TextIO, Tuple, Union
+from typing import Any, Deque, Dict, Optional, TextIO, Tuple, Union
 
-from kvtop.prefix_xray import analyze_prompts
-from kvtop.scraper import validate_http_url
+from kvscope.prefix_xray import analyze_prompts
+from kvscope.scraper import validate_http_url
 
 _HOP_BY_HOP_HEADERS = frozenset(
     {
@@ -82,9 +82,7 @@ class ProxyState:
             self.total_wasted_prefill_tokens += report.wasted_prefill_tokens
             self.total_wasted_ttft_ms += report.estimated_wasted_ttft_ms
             self.shared_prefix_ratio_sum += report.shared_prefix_ratio
-            self.culprit_counts[report.culprit_category] = (
-                self.culprit_counts.get(report.culprit_category, 0) + 1
-            )
+            self.culprit_counts[report.culprit_category] = self.culprit_counts.get(report.culprit_category, 0) + 1
 
             event: Dict[str, Any] = {
                 "timestamp": round(time.time(), 3),
@@ -100,7 +98,7 @@ class ProxyState:
 
             if self.log_stream is not None:
                 self.log_stream.write(
-                    f"[kvtop-proxy] culprit={report.culprit_category} "
+                    f"[kvscope-proxy] culprit={report.culprit_category} "
                     f"shared={report.shared_prefix_ratio * 100:.1f}% "
                     f"div_byte={report.divergence_byte_offset} "
                     f"div_tok={report.divergence_token_offset} "
@@ -112,11 +110,7 @@ class ProxyState:
 
     def snapshot_stats(self) -> Dict[str, Any]:
         with self._lock:
-            avg_shared = (
-                self.shared_prefix_ratio_sum / self.comparisons_run
-                if self.comparisons_run > 0
-                else None
-            )
+            avg_shared = self.shared_prefix_ratio_sum / self.comparisons_run if self.comparisons_run > 0 else None
             return {
                 "upstream": self.upstream_url,
                 "ring_size": self.ring_size,
@@ -124,9 +118,7 @@ class ProxyState:
                 "requests_total": self.requests_total,
                 "chat_completions_intercepted": self.chat_completions_intercepted,
                 "comparisons_run": self.comparisons_run,
-                "avg_shared_prefix_ratio": (
-                    round(avg_shared, 4) if avg_shared is not None else None
-                ),
+                "avg_shared_prefix_ratio": (round(avg_shared, 4) if avg_shared is not None else None),
                 "total_wasted_prefill_tokens": self.total_wasted_prefill_tokens,
                 "total_wasted_ttft_ms": round(self.total_wasted_ttft_ms, 2),
                 "culprit_counts": dict(self.culprit_counts),
@@ -195,7 +187,7 @@ class _KVProxyHandler(http.server.BaseHTTPRequestHandler):
 
     def _forward(self, method: str) -> None:
         parsed_req = urllib.parse.urlparse(self.path)
-        if method == "GET" and parsed_req.path == "/kvtop/stats":
+        if method == "GET" and parsed_req.path == "/kvscope/stats":
             self._send_json(200, self.server.proxy_state.snapshot_stats())
             return
 
@@ -217,20 +209,12 @@ class _KVProxyHandler(http.server.BaseHTTPRequestHandler):
         if not target_path.startswith("/"):
             target_path = "/" + target_path
 
-        fwd_headers = {
-            k: v
-            for k, v in self.headers.items()
-            if k.lower() not in _HOP_BY_HOP_HEADERS
-        }
+        fwd_headers = {k: v for k, v in self.headers.items() if k.lower() not in _HOP_BY_HOP_HEADERS}
         fwd_headers["Host"] = upstream.netloc
         if body:
             fwd_headers["Content-Length"] = str(len(body))
 
-        conn_cls = (
-            http.client.HTTPSConnection
-            if upstream.scheme.lower() == "https"
-            else http.client.HTTPConnection
-        )
+        conn_cls = http.client.HTTPSConnection if upstream.scheme.lower() == "https" else http.client.HTTPConnection
         conn = conn_cls(
             upstream.hostname or "127.0.0.1",
             upstream.port or (443 if upstream.scheme.lower() == "https" else 80),

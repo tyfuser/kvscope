@@ -11,11 +11,19 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from kvscope import __version__
+
 _PROM_LINE_RE = re.compile(
-    r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{[^}]*\})?\s+"
+    r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(?P<labels>[^}]*)\})?\s+"
     r"(?P<value>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?[Ii]nf|[Nn]a[Nn])"
     r"(?:\s+\d+)?$"
 )
+_LABEL_RE = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"')
+
+# Label keys that identify one engine replica (vLLM data-parallel engines, SGLang DP ranks).
+_REPLICA_LABEL_KEYS: Tuple[str, ...] = ("engine", "dp_rank")
+
+PromSeries = List[Tuple[str, Dict[str, str], float]]
 
 
 @dataclass
@@ -32,6 +40,10 @@ class KVMetricsSnapshot:
     status: str = "HEALTHY"
     phase_label: str = ""
     raw_metrics: Dict[str, float] = field(default_factory=dict)
+    # One entry per engine replica when the server exposes more than one (e.g. vLLM DP).
+    per_engine: List[Dict[str, object]] = field(default_factory=list)
+    # KV offload tiers, PD-disaggregation transfer and block-lifetime stats, when exposed.
+    kv_tiers: Dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -39,33 +51,23 @@ class KVMetricsSnapshot:
             "engine": self.engine,
             "kv_cache_usage": round(self.kv_cache_usage, 4),
             "prefix_cache_hit_rate": (
-                round(self.prefix_cache_hit_rate, 4)
-                if self.prefix_cache_hit_rate is not None
-                else None
+                round(self.prefix_cache_hit_rate, 4) if self.prefix_cache_hit_rate is not None else None
             ),
             "requests_running": self.requests_running,
             "requests_waiting": self.requests_waiting,
             "preemptions_total": round(self.preemptions_total, 2),
             "preemptions_per_sec": round(self.preemptions_per_sec, 3),
-            "oom_eta_seconds": (
-                round(self.oom_eta_seconds, 1)
-                if self.oom_eta_seconds is not None
-                else None
-            ),
+            "oom_eta_seconds": (round(self.oom_eta_seconds, 1) if self.oom_eta_seconds is not None else None),
             "status": self.status,
             "phase_label": self.phase_label,
+            "per_engine": self.per_engine,
+            "kv_tiers": {k: round(v, 4) for k, v in self.kv_tiers.items()},
         }
 
 
-def parse_prometheus_text(text: str) -> Dict[str, float]:
-    """Parse Prometheus exposition text into a metric_name -> float dictionary.
-
-    Multiple label series for the same gauge/counter are aggregated:
-    rates/ratios/percentages are averaged, while counters/queues are summed.
-    """
-    sums: Dict[str, float] = {}
-    counts: Dict[str, int] = {}
-
+def parse_prometheus_series(text: str) -> PromSeries:
+    """Parse Prometheus exposition text into (name, labels, value) series, one per sample line."""
+    series: PromSeries = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#"):
@@ -73,26 +75,153 @@ def parse_prometheus_text(text: str) -> Dict[str, float]:
         m = _PROM_LINE_RE.match(line)
         if not m:
             continue
-        name = m.group("name")
         try:
             val = float(m.group("value"))
         except ValueError:
             continue
         if math.isnan(val) or math.isinf(val):
             continue
+        labels = dict(_LABEL_RE.findall(m.group("labels") or ""))
+        series.append((m.group("name"), labels, val))
+    return series
+
+
+def aggregate_series(series: PromSeries) -> Dict[str, float]:
+    """Collapse label series into one value per metric name.
+
+    Occupancy gauges (usage / perc / utilization) take the MAX across series, so one
+    replica close to OOM is never averaged away by idle replicas. Ratios (rate / ratio)
+    are averaged; counters, queues and histogram _sum/_count are summed.
+    """
+    sums: Dict[str, float] = {}
+    maxes: Dict[str, float] = {}
+    counts: Dict[str, int] = {}
+    for name, _labels, val in series:
         sums[name] = sums.get(name, 0.0) + val
+        maxes[name] = max(maxes.get(name, val), val)
         counts[name] = counts.get(name, 0) + 1
 
     result: Dict[str, float] = {}
     for name, total in sums.items():
         cnt = counts[name]
-        if cnt > 1 and any(
-            tok in name for tok in ("perc", "usage", "rate", "ratio", "utilization")
-        ):
+        if cnt > 1 and any(tok in name for tok in ("perc", "usage", "utilization")):
+            result[name] = maxes[name]
+        elif cnt > 1 and any(tok in name for tok in ("rate", "ratio")):
             result[name] = total / cnt
         else:
             result[name] = total
     return result
+
+
+def parse_prometheus_text(text: str) -> Dict[str, float]:
+    """Parse Prometheus exposition text into a metric_name -> float dictionary."""
+    return aggregate_series(parse_prometheus_series(text))
+
+
+# (usage metric, running metric, waiting metric) per engine family, for the per-replica view.
+_REPLICA_METRICS: Tuple[Tuple[str, str, str], ...] = (
+    ("vllm:kv_cache_usage_perc", "vllm:num_requests_running", "vllm:num_requests_waiting"),
+    ("vllm:gpu_cache_usage_perc", "vllm:num_requests_running", "vllm:num_requests_waiting"),
+    ("sglang:token_usage", "sglang:num_running_reqs", "sglang:num_queue_reqs"),
+)
+
+
+def extract_per_engine(series: Optional[PromSeries]) -> List[Dict[str, object]]:
+    """Return per-replica KV usage / queue rows when the server exposes 2+ engine replicas."""
+    if not series:
+        return []
+    for usage_name, running_name, waiting_name in _REPLICA_METRICS:
+        rows: Dict[str, Dict[str, object]] = {}
+        for name, labels, val in series:
+            key = next((labels[k] for k in _REPLICA_LABEL_KEYS if k in labels), None)
+            if key is None:
+                continue
+            row = rows.setdefault(key, {"engine": key, "kv_cache_usage": None, "running": 0, "waiting": 0})
+            if name == usage_name:
+                usage = _normalize_ratio(val) or 0.0
+                prev = row["kv_cache_usage"]
+                row["kv_cache_usage"] = usage if prev is None else max(float(prev), usage)  # type: ignore[arg-type]
+            elif name == running_name:
+                row["running"] = int(row["running"]) + int(round(val))  # type: ignore[call-overload]
+            elif name == waiting_name:
+                row["waiting"] = int(row["waiting"]) + int(round(val))  # type: ignore[call-overload]
+        rows = {k: r for k, r in rows.items() if r["kv_cache_usage"] is not None}
+        if len(rows) > 1:
+
+            def _sort_key(k: str) -> Tuple[int, object]:
+                return (0, int(k)) if k.isdigit() else (1, k)
+
+            return [rows[k] for k in sorted(rows, key=_sort_key)]
+    return []
+
+
+def _windowed_ratio(
+    metrics: Dict[str, float],
+    prev: Optional[Dict[str, float]],
+    num_key: str,
+    den_key: str,
+) -> Optional[float]:
+    """num/den over the last scrape interval, falling back to the cumulative ratio."""
+    if num_key not in metrics or den_key not in metrics:
+        return None
+    num, den = metrics[num_key], metrics[den_key]
+    if prev is not None and num_key in prev and den_key in prev:
+        d_num, d_den = num - prev[num_key], den - prev[den_key]
+        if d_den > 0 and d_num >= 0:
+            return d_num / d_den
+    return num / den if den > 0 else None
+
+
+def extract_kv_tiers(
+    metrics: Dict[str, float],
+    prev: Optional[Dict[str, float]] = None,
+) -> Dict[str, float]:
+    """KV offload-tier, PD-transfer and block-lifetime stats, only for metrics the server exposes.
+
+    vLLM: external prefix cache (KV connectors such as LMCache / CPU offloading) and the
+    block lifetime histograms enabled by ``--kv-cache-metrics``.
+    SGLang: HiCache host tier occupancy and PD-disaggregation KV transfer histograms.
+    """
+    tiers: Dict[str, float] = {}
+
+    def put(key: str, value: Optional[float]) -> None:
+        if value is not None and not math.isnan(value):
+            tiers[key] = value
+
+    ext_hit = _windowed_ratio(
+        metrics, prev, "vllm:external_prefix_cache_hits_total", "vllm:external_prefix_cache_queries_total"
+    )
+    put("external_prefix_hit_rate", None if ext_hit is None else max(0.0, min(1.0, ext_hit)))
+    put(
+        "block_lifetime_s",
+        _windowed_ratio(metrics, prev, "vllm:kv_block_lifetime_seconds_sum", "vllm:kv_block_lifetime_seconds_count"),
+    )
+    put(
+        "block_idle_before_evict_s",
+        _windowed_ratio(
+            metrics,
+            prev,
+            "vllm:kv_block_idle_before_evict_seconds_sum",
+            "vllm:kv_block_idle_before_evict_seconds_count",
+        ),
+    )
+    put(
+        "block_reuse_gap_s",
+        _windowed_ratio(metrics, prev, "vllm:kv_block_reuse_gap_seconds_sum", "vllm:kv_block_reuse_gap_seconds_count"),
+    )
+
+    used, total = metrics.get("sglang:hicache_host_used_tokens"), metrics.get("sglang:hicache_host_total_tokens")
+    if used is not None and total:
+        put("host_tier_usage", max(0.0, min(1.0, used / total)))
+    put(
+        "kv_transfer_gb_s",
+        _windowed_ratio(metrics, prev, "sglang:kv_transfer_speed_gb_s_sum", "sglang:kv_transfer_speed_gb_s_count"),
+    )
+    put(
+        "kv_transfer_latency_ms",
+        _windowed_ratio(metrics, prev, "sglang:kv_transfer_latency_ms_sum", "sglang:kv_transfer_latency_ms_count"),
+    )
+    return tiers
 
 
 def _normalize_ratio(value: Optional[float]) -> Optional[float]:
@@ -176,8 +305,12 @@ def extract_kv_snapshot(
     metrics: Dict[str, float],
     timestamp: Optional[float] = None,
     history: Optional[Sequence[KVMetricsSnapshot]] = None,
+    series: Optional[PromSeries] = None,
 ) -> KVMetricsSnapshot:
-    """Auto-detect engine (vLLM / SGLang / paged-infer) and extract a KVMetricsSnapshot."""
+    """Auto-detect engine (vLLM / SGLang / paged-infer) and extract a KVMetricsSnapshot.
+
+    Pass the raw label ``series`` to also get the per-replica breakdown.
+    """
     ts = timestamp if timestamp is not None else time.time()
 
     has_vllm = any(k.startswith("vllm:") for k in metrics)
@@ -205,11 +338,7 @@ def extract_kv_snapshot(
         counter_pair = _extract_vllm_prefix_counters(metrics)
         if counter_pair is not None:
             pair_key, hits, queries = counter_pair
-            prev_pair = (
-                _extract_vllm_prefix_counters(history[-1].raw_metrics)
-                if history
-                else None
-            )
+            prev_pair = _extract_vllm_prefix_counters(history[-1].raw_metrics) if history else None
             if prev_pair is not None and prev_pair[0] == pair_key:
                 d_hits = hits - prev_pair[1]
                 d_queries = queries - prev_pair[2]
@@ -238,17 +367,22 @@ def extract_kv_snapshot(
         prefix_hit = _normalize_ratio(metrics.get("sglang:cache_hit_rate"))
         waiting = int(round(metrics.get("sglang:num_queue_reqs", 0.0)))
         running = int(round(metrics.get("sglang:num_running_reqs", 0.0)))
-        preemptions = float(metrics.get("sglang:num_preemptions_total", 0.0))
+        # SGLang calls preemption "retraction". Newer releases export a counter; v0.5.x
+        # exports a per-request histogram whose _sum is the total number of retractions.
+        preemptions = 0.0
+        for key in (
+            "sglang:num_retracted_requests_total",
+            "sglang:num_retractions_sum",
+            "sglang:num_preemptions_total",
+        ):
+            if key in metrics:
+                preemptions = float(metrics[key])
+                break
 
     elif has_paged:
         engine = "paged-infer"
-        kv_usage = (
-            _normalize_ratio(metrics.get("paged_infer_kv_cache_utilization", 0.0))
-            or 0.0
-        )
-        prefix_hit = _normalize_ratio(
-            metrics.get("paged_infer_prefix_cache_hit_ratio")
-        )
+        kv_usage = _normalize_ratio(metrics.get("paged_infer_kv_cache_utilization", 0.0)) or 0.0
+        prefix_hit = _normalize_ratio(metrics.get("paged_infer_prefix_cache_hit_ratio"))
         running = int(round(metrics.get("paged_infer_requests_running", 0.0)))
         waiting = int(round(metrics.get("paged_infer_requests_waiting", 0.0)))
         preemptions = float(metrics.get("paged_infer_preemptions_total", 0.0))
@@ -279,6 +413,8 @@ def extract_kv_snapshot(
         oom_eta_seconds=oom_eta,
         status=status,
         raw_metrics=metrics,
+        per_engine=extract_per_engine(series),
+        kv_tiers=extract_kv_tiers(metrics, history[-1].raw_metrics if history else None),
     )
 
 
@@ -293,18 +429,14 @@ def validate_http_url(url: str) -> str:
     if "://" in raw:
         parsed = urllib.parse.urlparse(raw)
         if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
-            raise ValueError(
-                f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
-            )
+            raise ValueError(f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed.")
         if not parsed.netloc:
             raise ValueError(f"Invalid URL (missing host): {raw!r}")
         return raw
     # Reject scheme-like prefixes without '://' such as 'file:/etc/passwd' or 'javascript:...'
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\d+(?:/|$))", raw):
         scheme = raw.split(":", 1)[0]
-        raise ValueError(
-            f"Unsupported URL scheme {scheme!r}: only http and https are allowed."
-        )
+        raise ValueError(f"Unsupported URL scheme {scheme!r}: only http and https are allowed.")
     candidate = "http://" + raw
     parsed = urllib.parse.urlparse(candidate)
     if parsed.scheme.lower() not in _ALLOWED_SCHEMES or not parsed.netloc:
@@ -328,18 +460,16 @@ def scrape_url(
     endpoint = normalize_metrics_url(url)
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
-        raise ValueError(
-            f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
-        )
-    req = urllib.request.Request(endpoint, headers={"User-Agent": "kvtop/0.2.0"})
+        raise ValueError(f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed.")
+    req = urllib.request.Request(endpoint, headers={"User-Agent": f"kvscope/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
             body = resp.read().decode("utf-8", errors="replace")
     except urllib.error.URLError as exc:
         raise ConnectionError(f"Failed to scrape {endpoint}: {exc}") from exc
 
-    metrics = parse_prometheus_text(body)
-    return extract_kv_snapshot(metrics, history=history)
+    series = parse_prometheus_series(body)
+    return extract_kv_snapshot(aggregate_series(series), history=history, series=series)
 
 
 class MetricsScraper:
@@ -356,8 +486,8 @@ class MetricsScraper:
         timestamp: Optional[float] = None,
     ) -> KVMetricsSnapshot:
         """Parse Prometheus exposition text using stateful history for windowed delta rates."""
-        metrics = parse_prometheus_text(prometheus_text)
-        snap = extract_kv_snapshot(metrics, timestamp=timestamp, history=self.history)
+        series = parse_prometheus_series(prometheus_text)
+        snap = extract_kv_snapshot(aggregate_series(series), timestamp=timestamp, history=self.history, series=series)
         self.history.append(snap)
         return snap
 
@@ -369,7 +499,7 @@ class MetricsScraper:
 
 
 class DemoWorkloadGenerator:
-    """Deterministic bursty-workload replay generator for `kvtop --demo` (zero GPU needed)."""
+    """Deterministic bursty-workload replay generator for `kvscope --demo` (zero GPU needed)."""
 
     # (phase_label, kv_usage, prefix_hit, running, waiting, preemption_delta)
     _SCRIPT: List[Tuple[str, float, float, int, int, int]] = [
@@ -377,7 +507,7 @@ class DemoWorkloadGenerator:
         ("Shared-Prefix Steady State", 0.41, 0.90, 16, 0, 0),
         ("1-Token Timestamp Jitter Injected", 0.56, 0.42, 22, 1, 0),
         ("Silent Prefix-Cache Miss Cascade", 0.72, 0.14, 28, 4, 1),
-        ("KV Fragmentation & Queue Buildup", 0.84, 0.11, 31, 9, 3),
+        ("KV Pressure & Queue Buildup", 0.84, 0.11, 31, 9, 3),
         ("PREEMPTION STORM (Swap/Recompute)", 0.93, 0.08, 32, 18, 7),
         ("OOM IMMINENT — Blocks Exhausted", 0.97, 0.06, 32, 26, 11),
         ("APC / Prefix Stabilized — Draining", 0.79, 0.68, 24, 6, 1),
@@ -389,7 +519,7 @@ class DemoWorkloadGenerator:
             "culprit": "timestamp_jitter",
             "offset_tok": 18,
             "hit_drop": "-79%",
-            "detail": 'System prompt embeds `Current time: 2026-12-03T04:12:09Z` at token 18',
+            "detail": "System prompt embeds `Current time: 2026-12-03T04:12:09Z` at token 18",
         },
         {
             "culprit": "reordered_json_tools",
@@ -413,9 +543,7 @@ class DemoWorkloadGenerator:
         self.history: List[KVMetricsSnapshot] = []
 
     def next_snapshot(self) -> KVMetricsSnapshot:
-        phase, usage, hit, running, waiting, p_delta = self._SCRIPT[
-            self._tick % len(self._SCRIPT)
-        ]
+        phase, usage, hit, running, waiting, p_delta = self._SCRIPT[self._tick % len(self._SCRIPT)]
         self._preemptions += p_delta
         ts = self._start_time + self._tick * 2.0
         self._tick += 1

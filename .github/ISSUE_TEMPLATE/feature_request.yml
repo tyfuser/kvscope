@@ -1,0 +1,15 @@
+name: Feature request
+description: A metric, engine or view you would like kvscope to show
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to find out about your server?
+    validations:
+      required: true
+  - type: textarea
+    id: metric
+    attributes:
+      label: Which metric exposes it?
+      description: Metric name and, if you know it, a link to where the engine defines it.

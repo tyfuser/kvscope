@@ -1,4 +1,4 @@
-"""Command-line interface for kvtop."""
+"""Command-line interface for kvscope."""
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ import time
 from pathlib import Path
 from typing import List, Optional, Sequence
 
-from kvtop import __version__
-from kvtop.mcp_server import run_mcp_server
-from kvtop.prefix_xray import analyze_prompts, format_xray_report
-from kvtop.proxy import create_proxy_server
-from kvtop.scraper import DemoWorkloadGenerator, KVMetricsSnapshot, MetricsScraper
-from kvtop.tui import render_dashboard
+from kvscope import __version__
+from kvscope.mcp_server import run_mcp_server
+from kvscope.prefix_xray import analyze_prompts, format_xray_report
+from kvscope.proxy import create_proxy_server
+from kvscope.scraper import DemoWorkloadGenerator, KVMetricsSnapshot, MetricsScraper
+from kvscope.tui import render_dashboard
 
 
 def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="kvtop prefix-xray",
+        prog="kvscope prefix-xray",
         description="Diagnose exact byte/token offset of silent KV prefix-cache misses.",
     )
     parser.add_argument(
@@ -44,14 +44,14 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
     args = parser.parse_args(argv)
 
     if len(args.files) < 2:
-        print("kvtop prefix-xray: error: provide at least 2 prompt files.", file=sys.stderr)
+        print("kvscope prefix-xray: error: provide at least 2 prompt files.", file=sys.stderr)
         return 2
 
     prompts: List[str] = []
     for raw_path in args.files:
         p = Path(raw_path)
         if not p.exists():
-            print(f"kvtop prefix-xray: error: file not found: {raw_path}", file=sys.stderr)
+            print(f"kvscope prefix-xray: error: file not found: {raw_path}", file=sys.stderr)
             return 2
         prompts.append(p.read_text(encoding="utf-8", errors="replace"))
 
@@ -70,10 +70,11 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
 
 def _run_monitor_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="kvtop",
+        prog="kvscope",
         description=(
-            "nvtop for vLLM, SGLang & paged-infer KV-cache fragmentation, "
-            "preemption storms, and silent prefix-cache misses."
+            "nvtop for the KV cache of vLLM, SGLang & paged-infer: per-replica KV "
+            "usage, preemptions, KV offload tiers, PD transfer, and silent "
+            "prefix-cache misses."
         ),
     )
     parser.add_argument(
@@ -122,7 +123,7 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
         try:
             scraper = MetricsScraper(args.url)
         except ValueError as exc:
-            print(f"kvtop: error: {exc}", file=sys.stderr)
+            print(f"kvscope: error: {exc}", file=sys.stderr)
             return 2
     target = f"demo ({args.engine})" if args.demo else args.url
     culprits = DemoWorkloadGenerator.DEMO_CULPRITS if args.demo else None
@@ -144,7 +145,7 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
                 try:
                     snap = scraper.scrape()
                 except (ConnectionError, ValueError) as exc:
-                    print(f"kvtop: error: {exc}", file=sys.stderr)
+                    print(f"kvscope: error: {exc}", file=sys.stderr)
                     return 1
                 history = scraper.history[:-1]
 
@@ -176,11 +177,11 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
 
 def _run_proxy_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="kvtop proxy",
+        prog="kvscope proxy",
         description=(
             "Zero-dependency HTTP reverse proxy ('Wireshark for KV Prefix Cache') "
             "that intercepts /v1/chat/completions, detects prefix divergence via "
-            "prefix-xray, and serves live JSON stats at GET /kvtop/stats."
+            "prefix-xray, and serves live JSON stats at GET /kvscope/stats."
         ),
     )
     parser.add_argument(
@@ -222,13 +223,13 @@ def _run_proxy_cmd(argv: Sequence[str]) -> int:
             prefill_tok_per_sec=args.prefill_tps,
         )
     except ValueError as exc:
-        print(f"kvtop proxy: error: {exc}", file=sys.stderr)
+        print(f"kvscope proxy: error: {exc}", file=sys.stderr)
         return 2
 
     host, port = server.server_address[:2]
     print(
-        f"kvtop proxy listening on http://{host}:{port} -> {server.proxy_state.upstream_url} "
-        f"(stats: http://{host}:{port}/kvtop/stats)",
+        f"kvscope proxy listening on http://{host}:{port} -> {server.proxy_state.upstream_url} "
+        f"(stats: http://{host}:{port}/kvscope/stats)",
         file=sys.stderr,
         flush=True,
     )

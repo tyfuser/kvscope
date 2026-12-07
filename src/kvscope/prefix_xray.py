@@ -14,12 +14,8 @@ _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+|[^\sA-Za-z0-9_]|\s+")
 _ISO_TS_RE = re.compile(
     r"\b20\d{2}[-/]\d{2}[-/]\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b"
 )
-_TIME_LABEL_RE = re.compile(
-    r"\b(?:current\s+time|timestamp|utc|gmt|now|date)\b", re.IGNORECASE
-)
-_UUID_RE = re.compile(
-    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
-)
+_TIME_LABEL_RE = re.compile(r"\b(?:current\s+time|timestamp|utc|gmt|now|date)\b", re.IGNORECASE)
+_UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 _REQ_ID_RE = re.compile(
     r"\b(?:req(?:uest)?[_-]?id|trace[_-]?id|session[_-]?id|span[_-]?id|correlation[_-]?id)\b"
     r"|\breq_[A-Za-z0-9]{6,}\b",
@@ -137,9 +133,7 @@ def _lcp_tokens(toks_a: Sequence[str], toks_b: Sequence[str]) -> int:
     return i
 
 
-def _has_reordered_tools_or_keys(
-    raw_a: Union[str, Dict[str, Any]], raw_b: Union[str, Dict[str, Any]]
-) -> bool:
+def _has_reordered_tools_or_keys(raw_a: Union[str, Dict[str, Any]], raw_b: Union[str, Dict[str, Any]]) -> bool:
     obj_a = _try_parse_json(raw_a)
     obj_b = _try_parse_json(raw_b)
     if obj_a is None or obj_b is None:
@@ -213,9 +207,7 @@ def _diagnose_culprit(
             ),
         )
 
-    if (_UUID_RE.search(win_a) and _UUID_RE.search(win_b)) or (
-        _REQ_ID_RE.search(win_a) and _REQ_ID_RE.search(win_b)
-    ):
+    if (_UUID_RE.search(win_a) and _UUID_RE.search(win_b)) or (_REQ_ID_RE.search(win_a) and _REQ_ID_RE.search(win_b)):
         return (
             "request_id_or_uuid",
             (
@@ -242,10 +234,7 @@ def _diagnose_culprit(
                 "Trailing whitespace, double spaces, or newline differences diverge the token "
                 "stream even though the semantic text matches."
             ),
-            (
-                "Normalize prompt templates (strip trailing spaces, standardize LF newlines) "
-                "prior to tokenization."
-            ),
+            ("Normalize prompt templates (strip trailing spaces, standardize LF newlines) prior to tokenization."),
         )
 
     prefix_so_far = text_a[:lcp_chars]
@@ -264,10 +253,7 @@ def _diagnose_culprit(
 
     return (
         "content_divergence",
-        (
-            f"Prompts diverge at character {lcp_chars}, invalidating the remaining uncached "
-            "suffix tokens."
-        ),
+        (f"Prompts diverge at character {lcp_chars}, invalidating the remaining uncached suffix tokens."),
         (
             "Place static instructions, tool schemas, and shared RAG context at the very start "
             "of the prompt, and append dynamic per-request fields at the end."
@@ -309,9 +295,7 @@ def analyze_prompts(
     shared_ratio = lcp_tokens / denom_toks
 
     wasted_tokens = max(0, len(toks_b) - lcp_tokens)
-    wasted_ttft_ms = (
-        (wasted_tokens / prefill_tok_per_sec) * 1000.0 if prefill_tok_per_sec > 0 else 0.0
-    )
+    wasted_ttft_ms = (wasted_tokens / prefill_tok_per_sec) * 1000.0 if prefill_tok_per_sec > 0 else 0.0
     # 2 * N_params FLOPs per token for dense transformer forward prefill
     wasted_tflops = (2.0 * (model_params_b * 1e9) * wasted_tokens) / 1e12
 
@@ -319,9 +303,7 @@ def analyze_prompts(
     ctx_a = text_a[ctx_start : min(len(text_a), lcp_chars + 45)]
     ctx_b = text_b[ctx_start : min(len(text_b), lcp_chars + 45)]
 
-    culprit, explanation, suggestion = _diagnose_culprit(
-        prompts[0], prompts[best_idx], text_a, text_b, lcp_chars
-    )
+    culprit, explanation, suggestion = _diagnose_culprit(prompts[0], prompts[best_idx], text_a, text_b, lcp_chars)
 
     diff_lines = list(
         difflib.unified_diff(
@@ -372,7 +354,7 @@ def format_xray_report(report: XRayReport, color: bool = True) -> str:
     ratio_color = GREEN if ratio_pct >= 80 else (YELLOW if ratio_pct >= 40 else RED)
 
     lines: List[str] = [
-        f"{BOLD}{CYAN}kvtop prefix-xray — Silent KV Prefix-Cache Miss Diagnostic{RST}",
+        f"{BOLD}{CYAN}kvscope prefix-xray — Silent KV Prefix-Cache Miss Diagnostic{RST}",
         f"{DIM}{'-' * 72}{RST}",
         f"  Prompts compared   : {report.prompt_count}",
         f"  Shared prefix (LCP): {ratio_color}{BOLD}{ratio_pct:.1f}%{RST} "
@@ -384,6 +366,7 @@ def format_xray_report(report: XRayReport, color: bool = True) -> str:
         f"  Wasted prefill     : {report.wasted_prefill_tokens} tokens "
         f"(~{report.estimated_wasted_ttft_ms:.1f} ms TTFT, "
         f"~{report.estimated_wasted_tflops:.2f} TFLOPs @ 70B)",
+        f"  {DIM}Token counts use a built-in approximate tokenizer; the byte offset is exact.{RST}",
         "",
         f"  {BOLD}Why:{RST} {report.culprit_explanation}",
         f"  {BOLD}Fix:{RST} {GREEN}{report.fix_suggestion}{RST}",
