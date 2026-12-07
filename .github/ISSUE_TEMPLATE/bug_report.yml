@@ -1,0 +1,35 @@
+name: Bug report
+description: kvscope shows something wrong, crashes, or misses a metric
+labels: [bug]
+body:
+  - type: input
+    id: engine
+    attributes:
+      label: Engine and version
+      placeholder: vLLM 0.32.0 / SGLang 0.5.6 / paged-infer
+    validations:
+      required: true
+  - type: input
+    id: kvscope
+    attributes:
+      label: kvscope version
+      description: Output of `kvscope --version`
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      render: shell
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Relevant /metrics lines
+      description: "Output of `curl -s http://<server>/metrics | grep -E '^(vllm|sglang):'` (trim what is not relevant)"
+      render: text

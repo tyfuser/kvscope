@@ -36,6 +36,8 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: System :: Monitoring",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
 
 [project.urls]
@@ -53,6 +55,9 @@ version = {attr = "kvscope.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+kvscope = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

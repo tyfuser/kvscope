@@ -6,7 +6,18 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check src tests
+      - run: uvx ruff format --check src tests
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -28,3 +39,11 @@ jobs:
           uv pip install --python .smoke .
           .smoke/bin/kvscope --demo --once --no-color
           .smoke/bin/kvscope prefix-xray examples/prompt_a.json examples/prompt_b.json --no-color
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uvx twine check --strict dist/*

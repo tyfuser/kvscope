@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="432" viewBox="0 0 872 432" role="img" aria-label="kvscope dashboard recorded against vLLM">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:14px;white-space:pre}.f{opacity:0;animation:show 12.5s steps(1,end) infinite}@keyframes show{0%{opacity:1}20.0000%{opacity:0}100%{opacity:0}}</style>
+<rect width="100%" height="100%" rx="10" fill="#0d1117"/>
+<circle cx="20" cy="20" r="6" fill="#ff5f57"/><circle cx="40" cy="20" r="6" fill="#febc2e"/><circle cx="60" cy="20" r="6" fill="#28c840"/>
+<text x="436" y="25" fill="#7d8590" text-anchor="middle">kvscope --url http://127.0.0.1:18000   (vLLM 0.32 · 2 DP engines · CPU KV offload)</text>
+<g class="f" style="animation-delay:0.0s">
+<text x="16.0" y="70.0" fill="#4dabf7" font-weight="700" textLength="58.8" lengthAdjust="spacingAndGlyphs">kvscope</text>
+<text x="74.8" y="70.0" fill="#d0d7de" textLength="386.4" lengthAdjust="spacingAndGlyphs"> — nvtop for LLM KV-Cache &amp; Prefix Stability  </text>
+<text x="461.2" y="70.0" fill="#7d8590" textLength="394.8" lengthAdjust="spacingAndGlyphs">[engine: vllm | target: http://127.0.0.1:18000]</text>
+<text x="16.0" y="88.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+<text x="16.0" y="106.0" fill="#d0d7de" textLength="92.4" lengthAdjust="spacingAndGlyphs">  Status : </text>
+<text x="108.4" y="106.0" fill="#ff6b6b" font-weight="700" textLength="117.6" lengthAdjust="spacingAndGlyphs">[OOM_IMMINENT]</text>
+<text x="16.0" y="142.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  KV Usage (max)  : [</text>
+<text x="192.4" y="142.0" fill="#ff6b6b" textLength="235.2" lengthAdjust="spacingAndGlyphs">████████████████████████████</text>
+<text x="427.6" y="142.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">] </text>
+<text x="444.4" y="142.0" fill="#ff6b6b" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 99.2%</text>
+<text x="494.8" y="142.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">   Trend: </text>
+<text x="578.8" y="142.0" fill="#4dabf7" textLength="8.4" lengthAdjust="spacingAndGlyphs">█</text>
+<text x="16.0" y="160.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  Prefix Hit Rate : [</text>
+<text x="192.4" y="160.0" fill="#fcc419" textLength="109.2" lengthAdjust="spacingAndGlyphs">█████████████</text>
+<text x="301.6" y="160.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">░░░░░░░░░░░░░░░] </text>
+<text x="444.4" y="160.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 46.1%</text>
+<text x="16.0" y="196.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  Requests Running: </text>
+<text x="184.0" y="196.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">13    </text>
+<text x="234.4" y="196.0" fill="#d0d7de" textLength="126.0" lengthAdjust="spacingAndGlyphs">Waiting Queue: </text>
+<text x="360.4" y="196.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">18    </text>
+<text x="410.8" y="196.0" fill="#d0d7de" textLength="109.2" lengthAdjust="spacingAndGlyphs">Preemptions: </text>
+<text x="520.0" y="196.0" fill="#51cf66" font-weight="700" textLength="100.8" lengthAdjust="spacingAndGlyphs">382 (0.00/s)</text>
+<text x="16.0" y="214.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  OOM ETA         : </text>
+<text x="184.0" y="214.0" fill="#ff6b6b" font-weight="700" textLength="84.0" lengthAdjust="spacingAndGlyphs">NOW (&lt;1s!)</text>
+<text x="16.0" y="250.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="250.0" fill="#d0d7de" font-weight="700" textLength="151.2" lengthAdjust="spacingAndGlyphs">Per engine replica</text>
+<text x="184.0" y="250.0" fill="#d0d7de" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="192.4" y="250.0" fill="#7d8590" textLength="100.8" lengthAdjust="spacingAndGlyphs">(2 replicas)</text>
+<text x="16.0" y="268.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       0 [</text>
+<text x="100.0" y="268.0" fill="#fcc419" textLength="151.2" lengthAdjust="spacingAndGlyphs">██████████████████</text>
+<text x="251.2" y="268.0" fill="#d0d7de" textLength="33.6" lengthAdjust="spacingAndGlyphs">░░] </text>
+<text x="284.8" y="268.0" fill="#fcc419" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 89.0%</text>
+<text x="335.2" y="268.0" fill="#d0d7de" textLength="151.2" lengthAdjust="spacingAndGlyphs">  run 5    wait 10</text>
+<text x="16.0" y="286.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       1 [</text>
+<text x="100.0" y="286.0" fill="#ff6b6b" textLength="168.0" lengthAdjust="spacingAndGlyphs">████████████████████</text>
+<text x="268.0" y="286.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">] </text>
+<text x="284.8" y="286.0" fill="#ff6b6b" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 99.2%</text>
+<text x="335.2" y="286.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 8    wait 8</text>
+<text x="16.0" y="322.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="322.0" fill="#d0d7de" font-weight="700" textLength="252.0" lengthAdjust="spacingAndGlyphs">KV lifecycle, tiers &amp; transfer</text>
+<text x="16.0" y="340.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    External KV hit (connector) : </text>
+<text x="301.6" y="340.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">  2.8%</text>
+<text x="16.0" y="358.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block lifetime          : </text>
+<text x="301.6" y="358.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">611 ms</text>
+<text x="16.0" y="376.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg idle before evict       : </text>
+<text x="301.6" y="376.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">481 ms</text>
+<text x="16.0" y="394.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block reuse gap         : </text>
+<text x="301.6" y="394.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">144 ms</text>
+<text x="16.0" y="412.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+</g>
+<g class="f" style="animation-delay:2.5s">
+<text x="16.0" y="70.0" fill="#4dabf7" font-weight="700" textLength="58.8" lengthAdjust="spacingAndGlyphs">kvscope</text>
+<text x="74.8" y="70.0" fill="#d0d7de" textLength="386.4" lengthAdjust="spacingAndGlyphs"> — nvtop for LLM KV-Cache &amp; Prefix Stability  </text>
+<text x="461.2" y="70.0" fill="#7d8590" textLength="394.8" lengthAdjust="spacingAndGlyphs">[engine: vllm | target: http://127.0.0.1:18000]</text>
+<text x="16.0" y="88.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+<text x="16.0" y="106.0" fill="#d0d7de" textLength="92.4" lengthAdjust="spacingAndGlyphs">  Status : </text>
+<text x="108.4" y="106.0" fill="#ff6b6b" font-weight="700" textLength="117.6" lengthAdjust="spacingAndGlyphs">[OOM_IMMINENT]</text>
+<text x="16.0" y="142.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  KV Usage (max)  : [</text>
+<text x="192.4" y="142.0" fill="#ff6b6b" textLength="235.2" lengthAdjust="spacingAndGlyphs">████████████████████████████</text>
+<text x="427.6" y="142.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">] </text>
+<text x="444.4" y="142.0" fill="#ff6b6b" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 98.5%</text>
+<text x="494.8" y="142.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">   Trend: </text>
+<text x="578.8" y="142.0" fill="#4dabf7" textLength="16.8" lengthAdjust="spacingAndGlyphs">██</text>
+<text x="16.0" y="160.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  Prefix Hit Rate : [</text>
+<text x="192.4" y="160.0" fill="#fcc419" textLength="117.6" lengthAdjust="spacingAndGlyphs">██████████████</text>
+<text x="310.0" y="160.0" fill="#d0d7de" textLength="134.4" lengthAdjust="spacingAndGlyphs">░░░░░░░░░░░░░░] </text>
+<text x="444.4" y="160.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 51.6%</text>
+<text x="16.0" y="196.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  Requests Running: </text>
+<text x="184.0" y="196.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">12    </text>
+<text x="234.4" y="196.0" fill="#d0d7de" textLength="126.0" lengthAdjust="spacingAndGlyphs">Waiting Queue: </text>
+<text x="360.4" y="196.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">20    </text>
+<text x="410.8" y="196.0" fill="#d0d7de" textLength="109.2" lengthAdjust="spacingAndGlyphs">Preemptions: </text>
+<text x="520.0" y="196.0" fill="#ff6b6b" font-weight="700" textLength="109.2" lengthAdjust="spacingAndGlyphs">414 (10.57/s)</text>
+<text x="16.0" y="214.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  OOM ETA         : </text>
+<text x="184.0" y="214.0" fill="#ff6b6b" font-weight="700" textLength="84.0" lengthAdjust="spacingAndGlyphs">NOW (&lt;1s!)</text>
+<text x="16.0" y="250.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="250.0" fill="#d0d7de" font-weight="700" textLength="151.2" lengthAdjust="spacingAndGlyphs">Per engine replica</text>
+<text x="184.0" y="250.0" fill="#d0d7de" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="192.4" y="250.0" fill="#7d8590" textLength="100.8" lengthAdjust="spacingAndGlyphs">(2 replicas)</text>
+<text x="16.0" y="268.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       0 [</text>
+<text x="100.0" y="268.0" fill="#ff6b6b" textLength="168.0" lengthAdjust="spacingAndGlyphs">████████████████████</text>
+<text x="268.0" y="268.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">] </text>
+<text x="284.8" y="268.0" fill="#ff6b6b" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 98.5%</text>
+<text x="335.2" y="268.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 7    wait 9</text>
+<text x="16.0" y="286.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       1 [</text>
+<text x="100.0" y="286.0" fill="#ff6b6b" textLength="159.6" lengthAdjust="spacingAndGlyphs">███████████████████</text>
+<text x="259.6" y="286.0" fill="#d0d7de" textLength="25.2" lengthAdjust="spacingAndGlyphs">░] </text>
+<text x="284.8" y="286.0" fill="#ff6b6b" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 93.7%</text>
+<text x="335.2" y="286.0" fill="#d0d7de" textLength="151.2" lengthAdjust="spacingAndGlyphs">  run 5    wait 11</text>
+<text x="16.0" y="322.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="322.0" fill="#d0d7de" font-weight="700" textLength="252.0" lengthAdjust="spacingAndGlyphs">KV lifecycle, tiers &amp; transfer</text>
+<text x="16.0" y="340.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    External KV hit (connector) : </text>
+<text x="301.6" y="340.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">  1.8%</text>
+<text x="16.0" y="358.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block lifetime          : </text>
+<text x="301.6" y="358.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">666 ms</text>
+<text x="16.0" y="376.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg idle before evict       : </text>
+<text x="301.6" y="376.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">424 ms</text>
+<text x="16.0" y="394.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block reuse gap         : </text>
+<text x="301.6" y="394.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">171 ms</text>
+<text x="16.0" y="412.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+</g>
+<g class="f" style="animation-delay:5.0s">
+<text x="16.0" y="70.0" fill="#4dabf7" font-weight="700" textLength="58.8" lengthAdjust="spacingAndGlyphs">kvscope</text>
+<text x="74.8" y="70.0" fill="#d0d7de" textLength="386.4" lengthAdjust="spacingAndGlyphs"> — nvtop for LLM KV-Cache &amp; Prefix Stability  </text>
+<text x="461.2" y="70.0" fill="#7d8590" textLength="394.8" lengthAdjust="spacingAndGlyphs">[engine: vllm | target: http://127.0.0.1:18000]</text>
+<text x="16.0" y="88.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+<text x="16.0" y="106.0" fill="#d0d7de" textLength="92.4" lengthAdjust="spacingAndGlyphs">  Status : </text>
+<text x="108.4" y="106.0" fill="#ff6b6b" font-weight="700" textLength="117.6" lengthAdjust="spacingAndGlyphs">[OOM_IMMINENT]</text>
+<text x="16.0" y="142.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  KV Usage (max)  : [</text>
+<text x="192.4" y="142.0" fill="#ff6b6b" textLength="235.2" lengthAdjust="spacingAndGlyphs">████████████████████████████</text>
+<text x="427.6" y="142.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">] </text>
+<text x="444.4" y="142.0" fill="#ff6b6b" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 99.2%</text>
+<text x="494.8" y="142.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">   Trend: </text>
+<text x="578.8" y="142.0" fill="#4dabf7" textLength="25.2" lengthAdjust="spacingAndGlyphs">███</text>
+<text x="16.0" y="160.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  Prefix Hit Rate : [</text>
+<text x="192.4" y="160.0" fill="#fcc419" textLength="100.8" lengthAdjust="spacingAndGlyphs">████████████</text>
+<text x="293.2" y="160.0" fill="#d0d7de" textLength="151.2" lengthAdjust="spacingAndGlyphs">░░░░░░░░░░░░░░░░] </text>
+<text x="444.4" y="160.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 42.2%</text>
+<text x="16.0" y="196.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  Requests Running: </text>
+<text x="184.0" y="196.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">16    </text>
+<text x="234.4" y="196.0" fill="#d0d7de" textLength="126.0" lengthAdjust="spacingAndGlyphs">Waiting Queue: </text>
+<text x="360.4" y="196.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">15    </text>
+<text x="410.8" y="196.0" fill="#d0d7de" textLength="109.2" lengthAdjust="spacingAndGlyphs">Preemptions: </text>
+<text x="520.0" y="196.0" fill="#ff6b6b" font-weight="700" textLength="100.8" lengthAdjust="spacingAndGlyphs">439 (8.19/s)</text>
+<text x="16.0" y="214.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  OOM ETA         : </text>
+<text x="184.0" y="214.0" fill="#ff6b6b" font-weight="700" textLength="84.0" lengthAdjust="spacingAndGlyphs">NOW (&lt;1s!)</text>
+<text x="16.0" y="250.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="250.0" fill="#d0d7de" font-weight="700" textLength="151.2" lengthAdjust="spacingAndGlyphs">Per engine replica</text>
+<text x="184.0" y="250.0" fill="#d0d7de" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="192.4" y="250.0" fill="#7d8590" textLength="100.8" lengthAdjust="spacingAndGlyphs">(2 replicas)</text>
+<text x="16.0" y="268.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       0 [</text>
+<text x="100.0" y="268.0" fill="#ff6b6b" textLength="159.6" lengthAdjust="spacingAndGlyphs">███████████████████</text>
+<text x="259.6" y="268.0" fill="#d0d7de" textLength="25.2" lengthAdjust="spacingAndGlyphs">░] </text>
+<text x="284.8" y="268.0" fill="#ff6b6b" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 97.2%</text>
+<text x="335.2" y="268.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 9    wait 7</text>
+<text x="16.0" y="286.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       1 [</text>
+<text x="100.0" y="286.0" fill="#ff6b6b" textLength="168.0" lengthAdjust="spacingAndGlyphs">████████████████████</text>
+<text x="268.0" y="286.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">] </text>
+<text x="284.8" y="286.0" fill="#ff6b6b" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 99.2%</text>
+<text x="335.2" y="286.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 7    wait 8</text>
+<text x="16.0" y="322.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="322.0" fill="#d0d7de" font-weight="700" textLength="252.0" lengthAdjust="spacingAndGlyphs">KV lifecycle, tiers &amp; transfer</text>
+<text x="16.0" y="340.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    External KV hit (connector) : </text>
+<text x="301.6" y="340.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">  5.7%</text>
+<text x="16.0" y="358.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block lifetime          : </text>
+<text x="301.6" y="358.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">583 ms</text>
+<text x="16.0" y="376.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg idle before evict       : </text>
+<text x="301.6" y="376.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">536 ms</text>
+<text x="16.0" y="394.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block reuse gap         : </text>
+<text x="301.6" y="394.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">256 ms</text>
+<text x="16.0" y="412.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+</g>
+<g class="f" style="animation-delay:7.5s">
+<text x="16.0" y="70.0" fill="#4dabf7" font-weight="700" textLength="58.8" lengthAdjust="spacingAndGlyphs">kvscope</text>
+<text x="74.8" y="70.0" fill="#d0d7de" textLength="386.4" lengthAdjust="spacingAndGlyphs"> — nvtop for LLM KV-Cache &amp; Prefix Stability  </text>
+<text x="461.2" y="70.0" fill="#7d8590" textLength="394.8" lengthAdjust="spacingAndGlyphs">[engine: vllm | target: http://127.0.0.1:18000]</text>
+<text x="16.0" y="88.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+<text x="16.0" y="106.0" fill="#d0d7de" textLength="92.4" lengthAdjust="spacingAndGlyphs">  Status : </text>
+<text x="108.4" y="106.0" fill="#ff6b6b" font-weight="700" textLength="117.6" lengthAdjust="spacingAndGlyphs">[OOM_IMMINENT]</text>
+<text x="16.0" y="142.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  KV Usage (max)  : [</text>
+<text x="192.4" y="142.0" fill="#ff6b6b" textLength="226.8" lengthAdjust="spacingAndGlyphs">███████████████████████████</text>
+<text x="419.2" y="142.0" fill="#d0d7de" textLength="25.2" lengthAdjust="spacingAndGlyphs">░] </text>
+<text x="444.4" y="142.0" fill="#ff6b6b" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 95.7%</text>
+<text x="494.8" y="142.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">   Trend: </text>
+<text x="578.8" y="142.0" fill="#4dabf7" textLength="33.6" lengthAdjust="spacingAndGlyphs">████</text>
+<text x="16.0" y="160.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  Prefix Hit Rate : [</text>
+<text x="192.4" y="160.0" fill="#fcc419" textLength="109.2" lengthAdjust="spacingAndGlyphs">█████████████</text>
+<text x="301.6" y="160.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">░░░░░░░░░░░░░░░] </text>
+<text x="444.4" y="160.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 47.6%</text>
+<text x="16.0" y="196.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  Requests Running: </text>
+<text x="184.0" y="196.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">15    </text>
+<text x="234.4" y="196.0" fill="#d0d7de" textLength="126.0" lengthAdjust="spacingAndGlyphs">Waiting Queue: </text>
+<text x="360.4" y="196.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">17    </text>
+<text x="410.8" y="196.0" fill="#d0d7de" textLength="109.2" lengthAdjust="spacingAndGlyphs">Preemptions: </text>
+<text x="520.0" y="196.0" fill="#ff6b6b" font-weight="700" textLength="109.2" lengthAdjust="spacingAndGlyphs">484 (14.57/s)</text>
+<text x="16.0" y="214.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  OOM ETA         : </text>
+<text x="184.0" y="214.0" fill="#51cf66" font-weight="700" textLength="84.0" lengthAdjust="spacingAndGlyphs">stable (∞)</text>
+<text x="16.0" y="250.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="250.0" fill="#d0d7de" font-weight="700" textLength="151.2" lengthAdjust="spacingAndGlyphs">Per engine replica</text>
+<text x="184.0" y="250.0" fill="#d0d7de" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="192.4" y="250.0" fill="#7d8590" textLength="100.8" lengthAdjust="spacingAndGlyphs">(2 replicas)</text>
+<text x="16.0" y="268.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       0 [</text>
+<text x="100.0" y="268.0" fill="#fcc419" textLength="142.8" lengthAdjust="spacingAndGlyphs">█████████████████</text>
+<text x="242.8" y="268.0" fill="#d0d7de" textLength="42.0" lengthAdjust="spacingAndGlyphs">░░░] </text>
+<text x="284.8" y="268.0" fill="#fcc419" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 87.0%</text>
+<text x="335.2" y="268.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 8    wait 8</text>
+<text x="16.0" y="286.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       1 [</text>
+<text x="100.0" y="286.0" fill="#ff6b6b" textLength="159.6" lengthAdjust="spacingAndGlyphs">███████████████████</text>
+<text x="259.6" y="286.0" fill="#d0d7de" textLength="25.2" lengthAdjust="spacingAndGlyphs">░] </text>
+<text x="284.8" y="286.0" fill="#ff6b6b" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 95.7%</text>
+<text x="335.2" y="286.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 7    wait 9</text>
+<text x="16.0" y="322.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="322.0" fill="#d0d7de" font-weight="700" textLength="252.0" lengthAdjust="spacingAndGlyphs">KV lifecycle, tiers &amp; transfer</text>
+<text x="16.0" y="340.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    External KV hit (connector) : </text>
+<text x="301.6" y="340.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">  1.8%</text>
+<text x="16.0" y="358.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block lifetime          : </text>
+<text x="301.6" y="358.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">412 ms</text>
+<text x="16.0" y="376.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg idle before evict       : </text>
+<text x="301.6" y="376.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">383 ms</text>
+<text x="16.0" y="394.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block reuse gap         : </text>
+<text x="301.6" y="394.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">154 ms</text>
+<text x="16.0" y="412.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+</g>
+<g class="f" style="animation-delay:10.0s">
+<text x="16.0" y="70.0" fill="#4dabf7" font-weight="700" textLength="58.8" lengthAdjust="spacingAndGlyphs">kvscope</text>
+<text x="74.8" y="70.0" fill="#d0d7de" textLength="386.4" lengthAdjust="spacingAndGlyphs"> — nvtop for LLM KV-Cache &amp; Prefix Stability  </text>
+<text x="461.2" y="70.0" fill="#7d8590" textLength="394.8" lengthAdjust="spacingAndGlyphs">[engine: vllm | target: http://127.0.0.1:18000]</text>
+<text x="16.0" y="88.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+<text x="16.0" y="106.0" fill="#d0d7de" textLength="92.4" lengthAdjust="spacingAndGlyphs">  Status : </text>
+<text x="108.4" y="106.0" fill="#ff6b6b" font-weight="700" textLength="151.2" lengthAdjust="spacingAndGlyphs">[PREEMPTION_STORM]</text>
+<text x="16.0" y="142.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  KV Usage (max)  : [</text>
+<text x="192.4" y="142.0" fill="#fcc419" textLength="201.6" lengthAdjust="spacingAndGlyphs">████████████████████████</text>
+<text x="394.0" y="142.0" fill="#d0d7de" textLength="50.4" lengthAdjust="spacingAndGlyphs">░░░░] </text>
+<text x="444.4" y="142.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 85.2%</text>
+<text x="494.8" y="142.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">   Trend: </text>
+<text x="578.8" y="142.0" fill="#4dabf7" textLength="42.0" lengthAdjust="spacingAndGlyphs">████▇</text>
+<text x="16.0" y="160.0" fill="#d0d7de" textLength="176.4" lengthAdjust="spacingAndGlyphs">  Prefix Hit Rate : [</text>
+<text x="192.4" y="160.0" fill="#fcc419" textLength="109.2" lengthAdjust="spacingAndGlyphs">█████████████</text>
+<text x="301.6" y="160.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">░░░░░░░░░░░░░░░] </text>
+<text x="444.4" y="160.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 47.5%</text>
+<text x="16.0" y="196.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  Requests Running: </text>
+<text x="184.0" y="196.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">15    </text>
+<text x="234.4" y="196.0" fill="#d0d7de" textLength="126.0" lengthAdjust="spacingAndGlyphs">Waiting Queue: </text>
+<text x="360.4" y="196.0" fill="#fcc419" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">16    </text>
+<text x="410.8" y="196.0" fill="#d0d7de" textLength="109.2" lengthAdjust="spacingAndGlyphs">Preemptions: </text>
+<text x="520.0" y="196.0" fill="#ff6b6b" font-weight="700" textLength="109.2" lengthAdjust="spacingAndGlyphs">524 (12.84/s)</text>
+<text x="16.0" y="214.0" fill="#d0d7de" textLength="168.0" lengthAdjust="spacingAndGlyphs">  OOM ETA         : </text>
+<text x="184.0" y="214.0" fill="#51cf66" font-weight="700" textLength="84.0" lengthAdjust="spacingAndGlyphs">stable (∞)</text>
+<text x="16.0" y="250.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="250.0" fill="#d0d7de" font-weight="700" textLength="151.2" lengthAdjust="spacingAndGlyphs">Per engine replica</text>
+<text x="184.0" y="250.0" fill="#d0d7de" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="192.4" y="250.0" fill="#7d8590" textLength="100.8" lengthAdjust="spacingAndGlyphs">(2 replicas)</text>
+<text x="16.0" y="268.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       0 [</text>
+<text x="100.0" y="268.0" fill="#fcc419" textLength="142.8" lengthAdjust="spacingAndGlyphs">█████████████████</text>
+<text x="242.8" y="268.0" fill="#d0d7de" textLength="42.0" lengthAdjust="spacingAndGlyphs">░░░] </text>
+<text x="284.8" y="268.0" fill="#fcc419" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 85.2%</text>
+<text x="335.2" y="268.0" fill="#d0d7de" textLength="151.2" lengthAdjust="spacingAndGlyphs">  run 5    wait 10</text>
+<text x="16.0" y="286.0" fill="#d0d7de" textLength="84.0" lengthAdjust="spacingAndGlyphs">       1 [</text>
+<text x="100.0" y="286.0" fill="#fcc419" textLength="142.8" lengthAdjust="spacingAndGlyphs">█████████████████</text>
+<text x="242.8" y="286.0" fill="#d0d7de" textLength="42.0" lengthAdjust="spacingAndGlyphs">░░░] </text>
+<text x="284.8" y="286.0" fill="#fcc419" textLength="50.4" lengthAdjust="spacingAndGlyphs"> 84.5%</text>
+<text x="335.2" y="286.0" fill="#d0d7de" textLength="142.8" lengthAdjust="spacingAndGlyphs">  run 10   wait 6</text>
+<text x="16.0" y="322.0" fill="#d0d7de" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="32.8" y="322.0" fill="#d0d7de" font-weight="700" textLength="252.0" lengthAdjust="spacingAndGlyphs">KV lifecycle, tiers &amp; transfer</text>
+<text x="16.0" y="340.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    External KV hit (connector) : </text>
+<text x="301.6" y="340.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">  3.2%</text>
+<text x="16.0" y="358.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block lifetime          : </text>
+<text x="301.6" y="358.0" fill="#d0d7de" font-weight="700" textLength="42.0" lengthAdjust="spacingAndGlyphs">1.1 s</text>
+<text x="16.0" y="376.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg idle before evict       : </text>
+<text x="301.6" y="376.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">482 ms</text>
+<text x="16.0" y="394.0" fill="#d0d7de" textLength="285.6" lengthAdjust="spacingAndGlyphs">    Avg block reuse gap         : </text>
+<text x="301.6" y="394.0" fill="#d0d7de" font-weight="700" textLength="50.4" lengthAdjust="spacingAndGlyphs">168 ms</text>
+<text x="16.0" y="412.0" fill="#7d8590" textLength="655.2" lengthAdjust="spacingAndGlyphs">==============================================================================</text>
+</g>
+</svg>
