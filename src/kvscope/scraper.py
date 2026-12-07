@@ -51,19 +51,13 @@ class KVMetricsSnapshot:
             "engine": self.engine,
             "kv_cache_usage": round(self.kv_cache_usage, 4),
             "prefix_cache_hit_rate": (
-                round(self.prefix_cache_hit_rate, 4)
-                if self.prefix_cache_hit_rate is not None
-                else None
+                round(self.prefix_cache_hit_rate, 4) if self.prefix_cache_hit_rate is not None else None
             ),
             "requests_running": self.requests_running,
             "requests_waiting": self.requests_waiting,
             "preemptions_total": round(self.preemptions_total, 2),
             "preemptions_per_sec": round(self.preemptions_per_sec, 3),
-            "oom_eta_seconds": (
-                round(self.oom_eta_seconds, 1)
-                if self.oom_eta_seconds is not None
-                else None
-            ),
+            "oom_eta_seconds": (round(self.oom_eta_seconds, 1) if self.oom_eta_seconds is not None else None),
             "status": self.status,
             "phase_label": self.phase_label,
             "per_engine": self.per_engine,
@@ -153,8 +147,10 @@ def extract_per_engine(series: Optional[PromSeries]) -> List[Dict[str, object]]:
                 row["waiting"] = int(row["waiting"]) + int(round(val))  # type: ignore[call-overload]
         rows = {k: r for k, r in rows.items() if r["kv_cache_usage"] is not None}
         if len(rows) > 1:
+
             def _sort_key(k: str) -> Tuple[int, object]:
                 return (0, int(k)) if k.isdigit() else (1, k)
+
             return [rows[k] for k in sorted(rows, key=_sort_key)]
     return []
 
@@ -196,21 +192,35 @@ def extract_kv_tiers(
         metrics, prev, "vllm:external_prefix_cache_hits_total", "vllm:external_prefix_cache_queries_total"
     )
     put("external_prefix_hit_rate", None if ext_hit is None else max(0.0, min(1.0, ext_hit)))
-    put("block_lifetime_s", _windowed_ratio(
-        metrics, prev, "vllm:kv_block_lifetime_seconds_sum", "vllm:kv_block_lifetime_seconds_count"))
-    put("block_idle_before_evict_s", _windowed_ratio(
-        metrics, prev, "vllm:kv_block_idle_before_evict_seconds_sum",
-        "vllm:kv_block_idle_before_evict_seconds_count"))
-    put("block_reuse_gap_s", _windowed_ratio(
-        metrics, prev, "vllm:kv_block_reuse_gap_seconds_sum", "vllm:kv_block_reuse_gap_seconds_count"))
+    put(
+        "block_lifetime_s",
+        _windowed_ratio(metrics, prev, "vllm:kv_block_lifetime_seconds_sum", "vllm:kv_block_lifetime_seconds_count"),
+    )
+    put(
+        "block_idle_before_evict_s",
+        _windowed_ratio(
+            metrics,
+            prev,
+            "vllm:kv_block_idle_before_evict_seconds_sum",
+            "vllm:kv_block_idle_before_evict_seconds_count",
+        ),
+    )
+    put(
+        "block_reuse_gap_s",
+        _windowed_ratio(metrics, prev, "vllm:kv_block_reuse_gap_seconds_sum", "vllm:kv_block_reuse_gap_seconds_count"),
+    )
 
     used, total = metrics.get("sglang:hicache_host_used_tokens"), metrics.get("sglang:hicache_host_total_tokens")
     if used is not None and total:
         put("host_tier_usage", max(0.0, min(1.0, used / total)))
-    put("kv_transfer_gb_s", _windowed_ratio(
-        metrics, prev, "sglang:kv_transfer_speed_gb_s_sum", "sglang:kv_transfer_speed_gb_s_count"))
-    put("kv_transfer_latency_ms", _windowed_ratio(
-        metrics, prev, "sglang:kv_transfer_latency_ms_sum", "sglang:kv_transfer_latency_ms_count"))
+    put(
+        "kv_transfer_gb_s",
+        _windowed_ratio(metrics, prev, "sglang:kv_transfer_speed_gb_s_sum", "sglang:kv_transfer_speed_gb_s_count"),
+    )
+    put(
+        "kv_transfer_latency_ms",
+        _windowed_ratio(metrics, prev, "sglang:kv_transfer_latency_ms_sum", "sglang:kv_transfer_latency_ms_count"),
+    )
     return tiers
 
 
@@ -328,11 +338,7 @@ def extract_kv_snapshot(
         counter_pair = _extract_vllm_prefix_counters(metrics)
         if counter_pair is not None:
             pair_key, hits, queries = counter_pair
-            prev_pair = (
-                _extract_vllm_prefix_counters(history[-1].raw_metrics)
-                if history
-                else None
-            )
+            prev_pair = _extract_vllm_prefix_counters(history[-1].raw_metrics) if history else None
             if prev_pair is not None and prev_pair[0] == pair_key:
                 d_hits = hits - prev_pair[1]
                 d_queries = queries - prev_pair[2]
@@ -375,13 +381,8 @@ def extract_kv_snapshot(
 
     elif has_paged:
         engine = "paged-infer"
-        kv_usage = (
-            _normalize_ratio(metrics.get("paged_infer_kv_cache_utilization", 0.0))
-            or 0.0
-        )
-        prefix_hit = _normalize_ratio(
-            metrics.get("paged_infer_prefix_cache_hit_ratio")
-        )
+        kv_usage = _normalize_ratio(metrics.get("paged_infer_kv_cache_utilization", 0.0)) or 0.0
+        prefix_hit = _normalize_ratio(metrics.get("paged_infer_prefix_cache_hit_ratio"))
         running = int(round(metrics.get("paged_infer_requests_running", 0.0)))
         waiting = int(round(metrics.get("paged_infer_requests_waiting", 0.0)))
         preemptions = float(metrics.get("paged_infer_preemptions_total", 0.0))
@@ -428,18 +429,14 @@ def validate_http_url(url: str) -> str:
     if "://" in raw:
         parsed = urllib.parse.urlparse(raw)
         if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
-            raise ValueError(
-                f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
-            )
+            raise ValueError(f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed.")
         if not parsed.netloc:
             raise ValueError(f"Invalid URL (missing host): {raw!r}")
         return raw
     # Reject scheme-like prefixes without '://' such as 'file:/etc/passwd' or 'javascript:...'
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\d+(?:/|$))", raw):
         scheme = raw.split(":", 1)[0]
-        raise ValueError(
-            f"Unsupported URL scheme {scheme!r}: only http and https are allowed."
-        )
+        raise ValueError(f"Unsupported URL scheme {scheme!r}: only http and https are allowed.")
     candidate = "http://" + raw
     parsed = urllib.parse.urlparse(candidate)
     if parsed.scheme.lower() not in _ALLOWED_SCHEMES or not parsed.netloc:
@@ -463,9 +460,7 @@ def scrape_url(
     endpoint = normalize_metrics_url(url)
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
-        raise ValueError(
-            f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
-        )
+        raise ValueError(f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed.")
     req = urllib.request.Request(endpoint, headers={"User-Agent": f"kvscope/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
@@ -492,9 +487,7 @@ class MetricsScraper:
     ) -> KVMetricsSnapshot:
         """Parse Prometheus exposition text using stateful history for windowed delta rates."""
         series = parse_prometheus_series(prometheus_text)
-        snap = extract_kv_snapshot(
-            aggregate_series(series), timestamp=timestamp, history=self.history, series=series
-        )
+        snap = extract_kv_snapshot(aggregate_series(series), timestamp=timestamp, history=self.history, series=series)
         self.history.append(snap)
         return snap
 
@@ -526,7 +519,7 @@ class DemoWorkloadGenerator:
             "culprit": "timestamp_jitter",
             "offset_tok": 18,
             "hit_drop": "-79%",
-            "detail": 'System prompt embeds `Current time: 2026-12-03T04:12:09Z` at token 18',
+            "detail": "System prompt embeds `Current time: 2026-12-03T04:12:09Z` at token 18",
         },
         {
             "culprit": "reordered_json_tools",
@@ -550,9 +543,7 @@ class DemoWorkloadGenerator:
         self.history: List[KVMetricsSnapshot] = []
 
     def next_snapshot(self) -> KVMetricsSnapshot:
-        phase, usage, hit, running, waiting, p_delta = self._SCRIPT[
-            self._tick % len(self._SCRIPT)
-        ]
+        phase, usage, hit, running, waiting, p_delta = self._SCRIPT[self._tick % len(self._SCRIPT)]
         self._preemptions += p_delta
         ts = self._start_time + self._tick * 2.0
         self._tick += 1

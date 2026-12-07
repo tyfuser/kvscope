@@ -121,9 +121,7 @@ def handle_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if tool_name == "check_prefix_stability":
             prompts = arguments.get("prompts")
             if not isinstance(prompts, list) or len(prompts) < 2:
-                return _jsonrpc_error(
-                    req_id, -32602, "check_prefix_stability requires 'prompts' list with >= 2 items"
-                )
+                return _jsonrpc_error(req_id, -32602, "check_prefix_stability requires 'prompts' list with >= 2 items")
             try:
                 report = analyze_prompts(
                     prompts,

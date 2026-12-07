@@ -314,9 +314,7 @@ vllm:num_preemptions_total 1
     # Also verify legacy gpu_prefix_cache_hits_total / queries_total counter pair
     scraper_legacy = MetricsScraper("http://localhost:8000")
     l1 = scraper_legacy.parse_snapshot(
-        "vllm:gpu_cache_usage_perc 0.5\n"
-        "vllm:gpu_prefix_cache_hits_total 80\n"
-        "vllm:gpu_prefix_cache_queries_total 100\n",
+        "vllm:gpu_cache_usage_perc 0.5\nvllm:gpu_prefix_cache_hits_total 80\nvllm:gpu_prefix_cache_queries_total 100\n",
         timestamp=200.0,
     )
     assert l1.prefix_cache_hit_rate == pytest.approx(0.80)
@@ -400,6 +398,7 @@ sglang:num_retractions_sum{tp_rank="0"} 9
 
 def test_kv_tiers_vllm_connector_and_block_lifetime() -> None:
     scraper = MetricsScraper("http://localhost:8000")
+
     def page(ext_hits: int, ext_q: int, idle_sum: float, idle_n: int) -> str:
         return (
             'vllm:kv_cache_usage_perc{engine="0"} 0.4\n'
@@ -409,6 +408,7 @@ def test_kv_tiers_vllm_connector_and_block_lifetime() -> None:
             f'vllm:kv_block_idle_before_evict_seconds_count{{engine="0"}} {idle_n}\n'
             'vllm:kv_block_idle_before_evict_seconds_bucket{engine="0",le="1.0"} 3\n'
         )
+
     first = scraper.parse_snapshot(page(100, 400, 20.0, 10), timestamp=0.0)
     assert first.kv_tiers["external_prefix_hit_rate"] == pytest.approx(0.25)
     snap = scraper.parse_snapshot(page(190, 500, 20.5, 20), timestamp=1.0)
@@ -437,9 +437,7 @@ sglang:kv_transfer_latency_ms_count 10
 
 
 def test_no_tier_section_when_metrics_absent() -> None:
-    snap = MetricsScraper("http://localhost:8000").parse_snapshot(
-        "vllm:kv_cache_usage_perc 0.3\n", timestamp=0.0
-    )
+    snap = MetricsScraper("http://localhost:8000").parse_snapshot("vllm:kv_cache_usage_perc 0.3\n", timestamp=0.0)
     assert snap.kv_tiers == {}
     assert "KV tiers" not in render_dashboard(snap, history=[], target="t", color=False)
 

@@ -83,7 +83,8 @@ def render_dashboard(
     kv_color = GREEN if snapshot.kv_cache_usage < 0.75 else (YELLOW if snapshot.kv_cache_usage < 0.90 else RED)
     hit_val = snapshot.prefix_cache_hit_rate
     hit_color = (
-        GREEN if (hit_val is not None and hit_val >= 0.70)
+        GREEN
+        if (hit_val is not None and hit_val >= 0.70)
         else (YELLOW if (hit_val is not None and hit_val >= 0.35) else RED)
     )
 
@@ -133,7 +134,9 @@ def render_dashboard(
 
     if culprits:
         lines.append("")
-        lines.append(f"  {BOLD}Example prefix-busting culprits (demo data; run `kvscope prefix-xray` on your prompts):{RST}")
+        lines.append(
+            f"  {BOLD}Example prefix-busting culprits (demo data; run `kvscope prefix-xray` on your prompts):{RST}"
+        )
         for c in culprits[:3]:
             lines.append(
                 f"    {RED}•{RST} {BOLD}{c['culprit']}{RST} "
