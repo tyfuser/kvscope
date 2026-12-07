@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **`kvscope tune`**: load-tests a running vLLM / SGLang server and reports the highest request
+  rate that still meets TTFT and TPOT SLOs, plus the bottleneck behind it (KV memory, the
+  engine's batch cap, prefill compute or decode compute) and the flag that moves it.
+  - Closed-loop capacity probe, then an open-loop Poisson goodput sweep with latency measured
+    from the scheduled arrival (no coordinated omission), warm-up exclusion and drain.
+  - SLO attainment with bootstrap 95% confidence intervals, a steady-state check that rejects
+    rates whose queue keeps growing, and bisection to the max sustainable rate.
+  - A Little's-law self-check comparing client-side in-flight requests with the server's
+    running + waiting.
+  - Synthetic fixed or log-normal lengths without shared prefixes, or `--dataset` JSONL
+    (ShareGPT format accepted); `--out` writes a reproducible JSON report.
+  - Method write-up: [docs/tune-methodology.md](docs/tune-methodology.md).
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

@@ -1,0 +1,218 @@
+"""Tests for kvscope autotune: command editing, the search policy, and real launches of a fake engine."""
+
+from __future__ import annotations
+
+import io
+import json
+import socket
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+import pytest
+
+from kvscope.autotune import (
+    LaunchError,
+    ServerProcess,
+    autotune,
+    detect_engine,
+    format_result,
+    get_flag,
+    port_in_use,
+    prepare_command,
+    propose_moves,
+    read_resolved_settings,
+    set_flags,
+)
+from kvscope.cli import main
+from kvscope.tune import SchedSummary, TuneConfig, TuneReport, Workload
+
+FAKE = str(Path(__file__).with_name("fake_engine.py"))
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+# ----------------------------------------------------------------------------- command editing
+
+
+def test_detect_engine():
+    assert detect_engine(["vllm", "serve", "m"]) == "vllm"
+    assert detect_engine(["python", "-m", "sglang.launch_server"]) == "sglang"
+    assert detect_engine(["docker", "run", "vllm/vllm-openai:v0.32.0", "--model", "m"]) == "vllm"
+    assert detect_engine(["python", "server.py"]) is None
+
+
+def test_set_and_get_flags_both_spellings():
+    cmd = ["vllm", "serve", "m", "--max-num-seqs", "8", "--gpu-memory-utilization=0.8"]
+    out = set_flags(cmd, {"--max-num-seqs": "64", "--gpu-memory-utilization": "0.9", "--kv-cache-dtype": "fp8"})
+    assert out == [
+        "vllm", "serve", "m", "--max-num-seqs", "64", "--gpu-memory-utilization=0.9", "--kv-cache-dtype", "fp8",
+    ]  # fmt: skip
+    assert get_flag(out, "--gpu-memory-utilization") == "0.9"
+    assert get_flag(out, "--nope") is None
+    assert cmd[4] == "8"  # input not mutated
+
+
+def test_prepare_command_adds_port_and_sglang_metrics():
+    cmd, port = prepare_command(["vllm", "serve", "m"], "vllm")
+    assert port == 8000 and cmd[-2:] == ["--port", "8000"]
+    cmd, port = prepare_command(["python", "-m", "sglang.launch_server", "--port", "31000"], "sglang")
+    assert port == 31000 and cmd[-1] == "--enable-metrics"
+
+
+def test_read_resolved_settings(tmp_path):
+    log = tmp_path / "l.log"
+    log.write_text(
+        "INFO Chunked prefill is enabled with max_num_batched_tokens=8192.\n"
+        "INFO non-default args: {'max_num_seqs': 64, 'gpu_memory_utilization': 0.85}\n"
+        "server_args: chunked_prefill_size=4096, mem_fraction_static=0.871, max_running_requests=None\n"
+    )
+    got = read_resolved_settings(log)
+    assert got["--max-num-batched-tokens"] == 8192
+    assert got["--max-num-seqs"] == 64
+    assert got["--gpu-memory-utilization"] == 0.85
+    assert got["--chunked-prefill-size"] == 4096
+    assert got["--mem-fraction-static"] == 0.871
+    assert "--max-running-requests" not in got
+
+
+# ----------------------------------------------------------------------------- search policy
+
+
+def _report(bottleneck, cap=64, running=60.0):
+    r = TuneReport(target="x", model="m", engine="vllm", server_version="", workload="w", config=TuneConfig())
+    r.bottleneck = bottleneck
+    r.observed_batch_cap = cap
+    r.knee_sched = SchedSummary(samples=5, mean_running=running, max_running=cap)
+    return r
+
+
+def test_moves_batch_limit_doubles_observed_cap():
+    (m,) = propose_moves("vllm", _report("batch_limit", cap=48), {})
+    assert m.overrides == {"--max-num-seqs": "128"}
+    (m,) = propose_moves("sglang", _report("batch_limit", cap=8), {})
+    assert m.overrides == {"--max-running-requests": "16"}
+
+
+def test_moves_kv_memory_order_and_lossy_opt_in():
+    moves = propose_moves("vllm", _report("kv_memory", running=50), {"--gpu-memory-utilization": 0.9})
+    assert [m.overrides for m in moves] == [{"--gpu-memory-utilization": "0.95"}, {"--max-num-seqs": "40"}]
+    moves = propose_moves("vllm", _report("kv_memory"), {"--gpu-memory-utilization": 0.95}, allow_lossy=True)
+    assert moves[0].overrides == {"--kv-cache-dtype": "fp8"}
+    moves = propose_moves("sglang", _report("kv_memory"), {"--mem-fraction-static": 0.8}, allow_lossy=True)
+    assert moves[0].overrides == {"--mem-fraction-static": "0.85"}
+    assert moves[1].overrides == {"--kv-cache-dtype": "fp8_e5m2"}
+
+
+def test_moves_decode_and_prefill_and_terminal_states():
+    moves = propose_moves("vllm", _report("decode_compute", running=100), {"--max-num-batched-tokens": 8192})
+    assert moves[0].overrides == {"--max-num-seqs": "72"}
+    assert moves[1].overrides == {"--max-num-batched-tokens": "4096"}
+    moves = propose_moves("sglang", _report("prefill_compute"), {"--chunked-prefill-size": 2048})
+    assert [m.overrides for m in moves] == [{"--chunked-prefill-size": "4096"}, {"--chunked-prefill-size": "8192"}]
+    assert propose_moves("vllm", _report("none"), {}) == []
+    assert propose_moves("vllm", _report("unknown"), {}) == []
+
+
+# ----------------------------------------------------------------------------- process handling
+
+
+def test_server_process_refuses_busy_port(tmp_path):
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        srv = ServerProcess([sys.executable, FAKE, "--port", str(port)], port, tmp_path / "a.log", 10)
+        with pytest.raises(LaunchError, match="already in use"):
+            srv.start()
+
+
+def test_server_process_reports_crash_with_log_tail(tmp_path):
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--port", str(port), "--max-num-seqs", "99", "--fail-if-seqs-above", "8"]
+    srv = ServerProcess(cmd, port, tmp_path / "b.log", 30)
+    srv.start()
+    with pytest.raises(LaunchError, match="max_num_seqs too large"):
+        srv.wait_ready()
+    srv.stop()
+
+
+def test_server_process_starts_and_stops_cleanly(tmp_path):
+    port = _free_port()
+    with ServerProcess([sys.executable, FAKE, "--port", str(port)], port, tmp_path / "c.log", 30) as srv:
+        srv.wait_ready()
+        assert port_in_use(port)
+    assert not port_in_use(port)
+    assert "max_num_seqs=4" in (tmp_path / "c.log").read_text()
+
+
+# ----------------------------------------------------------------------------- end to end
+
+
+def _cfg():
+    return TuneConfig(slo_ttft=0.15, slo_tpot=0.08, duration=1.5, warmup=0.3, max_concurrency=32, bisect_steps=1)
+
+
+def test_autotune_raises_batch_cap_and_skips_a_config_that_will_not_start(tmp_path):
+    """Fake engine: capacity grows with --max-num-seqs, but it refuses to start above 8.
+    Expected: baseline 4 -> keep 8 (batch limit, ~2x) -> 16 fails to start -> stop."""
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--max-num-seqs", "4", "--step-ms", "20", "--fail-if-seqs-above", "8"]
+    lines = []
+    result = autotune(
+        cmd + ["--port", str(port)],
+        Workload(32, 8),
+        _cfg(),
+        engine="vllm",
+        max_trials=4,
+        log_dir=tmp_path / "logs",
+        ready_timeout=30,
+        progress=lines.append,
+    )
+    t = result.trials
+    assert [tr.change for tr in t[:3]] == [{}, {"--max-num-seqs": "8"}, {"--max-num-seqs": "16"}]
+    assert t[0].report.bottleneck == "batch_limit"
+    assert t[1].decision.startswith("kept")
+    assert t[2].status == "failed" and "too large" in t[2].error
+    assert result.best is t[1]
+    assert result.speedup > 1.5, result.speedup  # goodput can grow faster than capacity (tight TTFT)
+    assert "--max-num-seqs 8" in " ".join(result.best.command)
+    assert result.stop_reason == "every change for the remaining bottleneck (batch_limit) was tried without gain"
+    text = format_result(result, _cfg(), color=False)
+    assert "Best:" in text and "failed" in text
+    assert not port_in_use(port)  # every server was stopped
+    data = result.to_dict()
+    assert data["best_overrides"] == {"--max-num-seqs": "8"}
+    assert len(data["trials"]) == len(t)
+
+
+def test_cli_autotune_dry_run_and_usage_errors():
+    out = io.StringIO()
+    with redirect_stdout(out):
+        assert main(["autotune", "--dry-run", "--", "vllm", "serve", "m"]) == 0
+    assert "vllm serve m --port 8000" in out.getvalue()
+    err = io.StringIO()
+    with redirect_stderr(err), pytest.raises(SystemExit):
+        main(["autotune"])
+    assert 'after "--"' in err.getvalue()
+    with redirect_stderr(io.StringIO()):
+        assert main(["autotune", "--", "python", "server.py"]) == 2
+
+
+def test_cli_autotune_writes_json(tmp_path):
+    port = _free_port()
+    out = tmp_path / "r.json"
+    buf = io.StringIO()
+    with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+        code = main(["autotune", "--engine", "vllm", "--max-trials", "1", "--duration", "1", "--warmup", "0.2",
+                     "--input-len", "32", "--output-len", "4", "--log-dir", str(tmp_path / "l"), "--out", str(out),
+                     "--", sys.executable, FAKE, "--port", str(port)])  # fmt: skip
+    assert code == 0
+    data = json.loads(out.read_text())
+    assert data["engine"] == "vllm" and len(data["trials"]) == 1
+    assert data["trials"][0]["tune"]["model"] == "fake-model"
+    assert "Your command is already the best" in buf.getvalue()

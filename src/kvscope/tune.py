@@ -1,0 +1,1030 @@
+"""`kvscope tune`: measure how much load a running vLLM / SGLang server sustains, and why not more.
+
+Methodology (see docs/tune-methodology.md for the full write-up):
+
+1. Capacity probe (closed loop). Keep c requests in flight for c = 1, 2, 4, ... until
+   throughput stops growing. Gives the peak request rate X_max and a concurrency table.
+2. Goodput sweep (open loop). Requests arrive as a Poisson process at fixed rates around
+   X_max. Arrival times are scheduled in advance and latency is measured from the scheduled
+   arrival, so a slow server cannot slow the client down (no coordinated omission).
+   A request "meets the SLO" when TTFT <= slo_ttft and mean time per output token
+   <= slo_tpot; goodput is the rate of such requests (as in DistServe, OSDI'24).
+3. Max sustainable rate. The highest rate whose SLO attainment is >= the target (90% by
+   default), refined by bisection between the last passing and first failing rate.
+   Attainment carries a bootstrap 95% confidence interval.
+4. Attribution. /metrics is sampled throughout. At the first failing rate the scheduler
+   state (queueing, KV occupancy, preemptions, running vs the batch cap) plus which SLO
+   failed (TTFT or TPOT) names the bottleneck and the engine flags that move it.
+5. Self-check. Little's law: mean in-flight requests seen by the client (lambda * W) should
+   match running + waiting reported by the server. A mismatch flags other traffic on the
+   server or a broken measurement.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+import threading
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+from kvscope import __version__
+from kvscope.scraper import MetricsScraper
+
+# (KV memory flag, batch-size cap flag, prefill chunk flag) per engine.
+TUNE_FLAGS: Dict[str, Tuple[str, str, str]] = {
+    "vllm": ("--gpu-memory-utilization", "--max-num-seqs", "--max-num-batched-tokens"),
+    "sglang": ("--mem-fraction-static", "--max-running-requests", "--chunked-prefill-size"),
+}
+
+_WORDS = (
+    "the cache keeps every token of a request so decoding can reuse attention keys and values "
+    "while the scheduler decides which sequences fit into the next batch on the device"
+).split()
+
+_UA = {"User-Agent": f"kvscope/{__version__}"}
+
+
+# ----------------------------------------------------------------------------- workload
+
+
+class Workload:
+    """Synthetic or dataset-driven requests: (prompt, max_tokens).
+
+    Synthetic prompts start with random numbers, so no two requests share a cached prefix
+    and the prefix cache does not inflate results. Lengths are fixed, or log-normal with
+    the given mean (sigma 0.6, clipped to [1/4, 4] x mean), which is closer to chat traffic.
+    A dataset is a JSONL file with {"prompt": ..., "max_tokens": ...} or ShareGPT-style
+    {"conversations": [{"value": ...}, {"value": ...}]} rows.
+    """
+
+    def __init__(
+        self,
+        input_len: int = 512,
+        output_len: int = 128,
+        dist: str = "fixed",
+        dataset: Optional[str] = None,
+        seed: int = 0,
+    ):
+        if dist not in ("fixed", "lognormal"):
+            raise ValueError(f"unknown length distribution: {dist}")
+        self.input_len = input_len
+        self.output_len = output_len
+        self.dist = dist
+        self.seed = seed
+        self.rows: List[Tuple[str, int]] = []
+        if dataset:
+            self.rows = load_dataset(dataset, output_len)
+            if not self.rows:
+                raise ValueError(f"no usable rows in {dataset}")
+
+    def describe(self) -> str:
+        if self.rows:
+            return f"dataset ({len(self.rows)} rows)"
+        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist})"
+
+    def _length(self, mean: int, rng: random.Random) -> int:
+        if self.dist == "fixed":
+            return mean
+        sigma = 0.6
+        val = rng.lognormvariate(math.log(mean) - sigma * sigma / 2, sigma)
+        return int(min(4 * mean, max(mean / 4, val)))
+
+    def sample(self, rng: random.Random) -> Tuple[str, int]:
+        if self.rows:
+            return rng.choice(self.rows)
+        n_in = max(8, self._length(self.input_len, rng))
+        n_out = max(2, self._length(self.output_len, rng))
+        head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
+        body = " ".join(rng.choice(_WORDS) for _ in range(n_in - 8))
+        return f"{head} {body}", n_out
+
+
+def load_dataset(path: str, default_out: int) -> List[Tuple[str, int]]:
+    rows: List[Tuple[str, int]] = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(obj.get("prompt"), str):
+            rows.append((obj["prompt"], int(obj.get("max_tokens") or default_out)))
+            continue
+        conv = obj.get("conversations") or obj.get("conversation") or []
+        if len(conv) >= 2 and isinstance(conv[0], dict):
+            prompt = conv[0].get("value") or conv[0].get("content") or ""
+            reply = conv[1].get("value") or conv[1].get("content") or ""
+            if prompt:
+                # ~4 characters per token for the reply length, as other serving benchmarks do
+                rows.append((prompt, max(2, min(4 * default_out, len(reply) // 4 or default_out))))
+    return rows
+
+
+# ----------------------------------------------------------------------------- client
+
+
+@dataclass
+class RequestResult:
+    ok: bool
+    ttft: float = 0.0  # seconds from scheduled arrival to the first token
+    latency: float = 0.0  # seconds from scheduled arrival to the last token
+    output_tokens: int = 0
+    error: str = ""
+    prompt_tokens: int = 0  # from the server's usage block, 0 if not reported
+
+    @property
+    def tpot(self) -> float:
+        """Mean seconds per output token after the first."""
+        if self.output_tokens <= 1:
+            return 0.0
+        return (self.latency - self.ttft) / (self.output_tokens - 1)
+
+
+def _base_url(url: str) -> str:
+    url = url.strip().rstrip("/")
+    if "://" not in url:
+        url = "http://" + url
+    for suffix in ("/metrics", "/v1"):
+        if url.endswith(suffix):
+            url = url[: -len(suffix)]
+    return url
+
+
+def _get_json(url: str, timeout: float = 5.0) -> Dict[str, object]:
+    req = urllib.request.Request(url, headers=_UA)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def fetch_model(base_url: str) -> str:
+    try:
+        data = _get_json(base_url + "/v1/models")
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise ConnectionError(f"could not list models at {base_url}/v1/models: {exc}") from exc
+    models = data.get("data") or []
+    if not isinstance(models, list) or not models:
+        raise ConnectionError(f"{base_url}/v1/models lists no models")
+    return str(models[0].get("id"))
+
+
+def fetch_server_version(base_url: str) -> str:
+    for path, key in (("/version", "version"), ("/get_server_info", "version")):
+        try:
+            val = _get_json(base_url + path, timeout=3.0).get(key)
+        except (urllib.error.URLError, OSError, ValueError):
+            continue
+        if val:
+            return str(val)
+    return ""
+
+
+def stream_completion(
+    base_url: str,
+    model: str,
+    prompt: str,
+    max_tokens: int,
+    timeout: float = 300.0,
+    ignore_eos: bool = True,
+    t0: Optional[float] = None,
+) -> RequestResult:
+    """Send one streaming /v1/completions request. Times are measured from t0 (default: now)."""
+    payload: Dict[str, object] = {
+        "model": model,
+        "prompt": prompt,
+        "max_tokens": max_tokens,
+        "temperature": 0.0,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    if ignore_eos:
+        payload["ignore_eos"] = True  # fixed output length, so runs are comparable
+    req = urllib.request.Request(
+        base_url + "/v1/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", **_UA},
+        method="POST",
+    )
+    start = time.perf_counter() if t0 is None else t0
+    ttft = 0.0
+    chunks = 0
+    usage_tokens: Optional[int] = None
+    prompt_tokens = 0
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            for raw in resp:
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(data)
+                except ValueError:
+                    continue
+                usage = obj.get("usage")
+                if isinstance(usage, dict) and usage.get("completion_tokens") is not None:
+                    usage_tokens = int(usage["completion_tokens"])
+                    prompt_tokens = int(usage.get("prompt_tokens") or 0)
+                choices = obj.get("choices") or []
+                if choices and choices[0].get("text"):
+                    if chunks == 0:
+                        ttft = time.perf_counter() - start
+                    chunks += 1
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:200].strip()
+        return RequestResult(ok=False, error=f"HTTP {exc.code}: {body}")
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return RequestResult(ok=False, error=str(exc))
+    latency = time.perf_counter() - start
+    if chunks == 0:
+        return RequestResult(ok=False, latency=latency, error="no tokens streamed")
+    return RequestResult(
+        ok=True, ttft=ttft, latency=latency, output_tokens=usage_tokens or chunks, prompt_tokens=prompt_tokens
+    )
+
+
+Sender = Callable[..., RequestResult]
+
+
+class _Client:
+    """Wraps the sender; drops ignore_eos once if the engine rejects it."""
+
+    def __init__(self, base_url: str, model: str, send: Sender, timeout: float):
+        self.base_url = base_url
+        self.model = model
+        self.send = send
+        self.timeout = timeout
+        self.ignore_eos = True
+        self._lock = threading.Lock()
+        self.n_ok = 0
+        self.prompt_tokens = 0
+        self.output_tokens = 0
+
+    def __call__(self, prompt: str, max_tokens: int, t0: Optional[float] = None) -> RequestResult:
+        res = self.send(
+            self.base_url, self.model, prompt, max_tokens, timeout=self.timeout, ignore_eos=self.ignore_eos, t0=t0
+        )
+        if not res.ok and self.ignore_eos and res.error.startswith(("HTTP 400", "HTTP 422")):
+            with self._lock:
+                self.ignore_eos = False
+            res = self.send(
+                self.base_url, self.model, prompt, max_tokens, timeout=self.timeout, ignore_eos=False, t0=t0
+            )
+        if res.ok:
+            with self._lock:
+                self.n_ok += 1
+                self.prompt_tokens += res.prompt_tokens
+                self.output_tokens += res.output_tokens
+        return res
+
+
+# ----------------------------------------------------------------------------- server metrics
+
+
+@dataclass
+class SchedSummary:
+    """Scheduler state over a window, from /metrics samples."""
+
+    samples: int = 0
+    mean_running: float = 0.0
+    max_running: int = 0
+    mean_waiting: float = 0.0
+    max_waiting: int = 0
+    frac_waiting: float = 0.0  # share of samples with a non-empty queue
+    mean_kv: float = 0.0
+    max_kv: float = 0.0
+    preemptions: float = 0.0
+    queue_growth: float = 0.0  # least-squares trend of the queue across the window, in requests
+
+    def to_dict(self) -> Dict[str, object]:
+        return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in asdict(self).items()}
+
+
+class MetricsTimeline:
+    """Samples /metrics in the background: (t, running, waiting, kv_usage, preemptions_total)."""
+
+    def __init__(self, scraper: Optional[MetricsScraper], interval: float = 0.25):
+        self.scraper = scraper
+        self.interval = interval
+        self.samples: List[Tuple[float, int, int, float, float]] = []
+        self._stop = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+
+    def _sample(self) -> None:
+        if self.scraper is None:
+            return
+        try:
+            snap = self.scraper.scrape()
+        except ConnectionError:
+            return
+        if len(self.scraper.history) > 4:
+            del self.scraper.history[:-4]
+        if snap.engine == "unknown":
+            return
+        self.samples.append(
+            (
+                time.perf_counter(),
+                snap.requests_running,
+                snap.requests_waiting,
+                snap.kv_cache_usage,
+                snap.preemptions_total,
+            )
+        )
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self.interval):
+            self._sample()
+
+    def __enter__(self) -> "MetricsTimeline":
+        self._sample()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
+        self._sample()
+
+    def summary(self, t_start: float = -math.inf, t_end: float = math.inf) -> SchedSummary:
+        window = [s for s in self.samples if t_start <= s[0] <= t_end]
+        if not window:
+            return SchedSummary()
+        n = len(window)
+        # preemptions: counter delta across the window, using the last sample before it as base
+        before = [s for s in self.samples if s[0] < t_start]
+        base = before[-1][4] if before else window[0][4]
+        return SchedSummary(
+            samples=n,
+            mean_running=sum(s[1] for s in window) / n,
+            max_running=max(s[1] for s in window),
+            mean_waiting=sum(s[2] for s in window) / n,
+            max_waiting=max(s[2] for s in window),
+            frac_waiting=sum(1 for s in window if s[2] > 0) / n,
+            mean_kv=sum(s[3] for s in window) / n,
+            max_kv=max(s[3] for s in window),
+            preemptions=max(0.0, window[-1][4] - base),
+            queue_growth=_trend([s[0] for s in window], [float(s[2]) for s in window]),
+        )
+
+
+def _trend(xs: Sequence[float], ys: Sequence[float]) -> float:
+    """Least-squares slope of ys over xs, times the span of xs: how much ys grew across the window."""
+    n = len(xs)
+    if n < 4:
+        return 0.0
+    mx, my = sum(xs) / n, sum(ys) / n
+    var = sum((x - mx) ** 2 for x in xs)
+    if var <= 0:
+        return 0.0
+    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / var
+    return slope * (max(xs) - min(xs))
+
+
+# ----------------------------------------------------------------------------- statistics
+
+
+def percentile(values: Sequence[float], q: float) -> float:
+    """Nearest-rank percentile (q in [0, 1])."""
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, max(0, int(math.ceil(q * len(ordered))) - 1))
+    return ordered[idx]
+
+
+def bootstrap_ci(flags: Sequence[bool], iters: int = 1000, seed: int = 0) -> Tuple[float, float]:
+    """95% percentile-bootstrap interval for the mean of a 0/1 sample."""
+    n = len(flags)
+    if n == 0:
+        return (0.0, 0.0)
+    rng = random.Random(seed)
+    vals = [1.0 if f else 0.0 for f in flags]
+    means = sorted(sum(vals[rng.randrange(n)] for _ in range(n)) / n for _ in range(iters))
+    return (means[int(0.025 * iters)], means[min(iters - 1, int(0.975 * iters))])
+
+
+# ----------------------------------------------------------------------------- phase 1: probe
+
+
+@dataclass
+class ProbeLevel:
+    concurrency: int
+    requests: int
+    errors: int
+    req_per_s: float
+    output_tok_per_s: float
+    ttft_p50: float
+    tpot_p50: float
+    sched: SchedSummary = field(default_factory=SchedSummary)
+    first_error: str = ""
+
+    def to_dict(self) -> Dict[str, object]:
+        d = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in asdict(self).items() if k != "sched"}
+        d["sched"] = self.sched.to_dict()
+        return d
+
+
+def closed_loop_level(
+    client: _Client,
+    workload: Workload,
+    concurrency: int,
+    num_requests: int,
+    timeline: MetricsTimeline,
+    seed: int = 0,
+) -> ProbeLevel:
+    rng = random.Random(seed * 7919 + concurrency)
+    jobs = [workload.sample(rng) for _ in range(num_requests)]
+    start = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        results = list(pool.map(lambda job: client(job[0], job[1]), jobs))
+    end = time.perf_counter()
+    duration = max(1e-6, end - start)
+    good = [r for r in results if r.ok]
+    bad = [r for r in results if not r.ok]
+    return ProbeLevel(
+        concurrency=concurrency,
+        requests=len(results),
+        errors=len(bad),
+        req_per_s=len(good) / duration,
+        output_tok_per_s=sum(r.output_tokens for r in good) / duration,
+        ttft_p50=percentile([r.ttft for r in good], 0.5),
+        tpot_p50=percentile([r.tpot for r in good if r.output_tokens > 1], 0.5),
+        sched=timeline.summary(start, end),
+        first_error=bad[0].error if bad else "",
+    )
+
+
+# ----------------------------------------------------------------------------- phase 2: sweep
+
+
+@dataclass
+class RateLevel:
+    rate: float  # offered load, requests/s
+    duration_s: float  # measured window (after warm-up)
+    arrivals: int  # requests that arrived in the measured window
+    completed: int
+    errors: int
+    dropped: int  # not sent because the client hit its in-flight cap
+    attainment: float  # share of arrivals that met both SLOs (errors count as misses)
+    attainment_ci: Tuple[float, float]
+    goodput: float  # SLO-meeting requests per second
+    output_tok_per_s: float
+    ttft_p50: float
+    ttft_p90: float
+    ttft_p99: float
+    tpot_p50: float
+    tpot_p90: float
+    tpot_p99: float
+    e2e_p50: float
+    e2e_p99: float
+    ttft_ok: float  # share of completed requests meeting the TTFT SLO
+    tpot_ok: float  # share of completed requests meeting the TPOT SLO
+    client_inflight: float  # Little's law: lambda * mean latency
+    ttft_trend: float = 1.0  # median TTFT of the last third of arrivals / first third
+    stable: bool = True  # False when the queue keeps growing: the rate is above capacity
+    sched: SchedSummary = field(default_factory=SchedSummary)
+    first_error: str = ""
+
+    def to_dict(self) -> Dict[str, object]:
+        d: Dict[str, object] = {}
+        for k, v in asdict(self).items():
+            if k == "sched":
+                continue
+            if isinstance(v, float):
+                v = round(v, 4)
+            elif isinstance(v, (tuple, list)):
+                v = [round(x, 4) for x in v]
+            d[k] = v
+        d["sched"] = self.sched.to_dict()
+        return d
+
+
+def open_loop_level(
+    client: _Client,
+    workload: Workload,
+    rate: float,
+    duration: float,
+    warmup: float,
+    slo_ttft: float,
+    slo_tpot: float,
+    timeline: MetricsTimeline,
+    seed: int = 0,
+    max_inflight: int = 2048,
+) -> RateLevel:
+    """Poisson arrivals at `rate` req/s for warmup + duration seconds; stats over the last `duration`."""
+    rng = random.Random(seed * 104729 + int(rate * 1000))
+    total = warmup + duration
+    arrivals: List[float] = []
+    t = rng.expovariate(rate)
+    while t < total:
+        arrivals.append(t)
+        t += rng.expovariate(rate)
+    jobs = [workload.sample(rng) for _ in arrivals]
+
+    results: List[Optional[RequestResult]] = [None] * len(arrivals)
+    inflight = [0]
+    lock = threading.Lock()
+    dropped_measured = 0
+
+    def worker(i: int, t_sched: float) -> None:
+        try:
+            results[i] = client(jobs[i][0], jobs[i][1], t0=t_sched)
+        finally:
+            with lock:
+                inflight[0] -= 1
+
+    threads: List[threading.Thread] = []
+    start = time.perf_counter()
+    for i, at in enumerate(arrivals):
+        t_sched = start + at
+        delay = t_sched - time.perf_counter()
+        if delay > 0:
+            time.sleep(delay)
+        with lock:
+            if inflight[0] >= max_inflight:
+                if at >= warmup:
+                    dropped_measured += 1
+                continue
+            inflight[0] += 1
+        th = threading.Thread(target=worker, args=(i, t_sched), daemon=True)
+        th.start()
+        threads.append(th)
+    for th in threads:
+        th.join()
+
+    measured = [results[i] for i, at in enumerate(arrivals) if at >= warmup]
+    sent = [r for r in measured if r is not None]
+    good = [r for r in sent if r.ok]
+    bad = [r for r in sent if not r.ok]
+
+    def meets(r: Optional[RequestResult]) -> bool:
+        return r is not None and r.ok and r.ttft <= slo_ttft and r.tpot <= slo_tpot
+
+    flags = [meets(r) for r in measured]
+    n_arr = len(measured)
+    ttfts = [r.ttft for r in good]
+    tpots = [r.tpot for r in good if r.output_tokens > 1]
+    e2es = [r.latency for r in good]
+    attain = sum(flags) / n_arr if n_arr else 0.0
+    ci = bootstrap_ci(flags, seed=seed)
+    win_start, win_end = start + warmup, start + total
+    sched = timeline.summary(win_start, win_end)
+    # Steady-state check: an over-capacity open-loop rate shows a queue that keeps growing
+    # and TTFT that rises from the start of the window to the end.
+    third = max(1, len(measured) // 3)
+    early = [r.ttft for r in measured[:third] if r is not None and r.ok]
+    late = [r.ttft for r in measured[-third:] if r is not None and r.ok]
+    trend = percentile(late, 0.5) / max(1e-6, percentile(early, 0.5)) if early and late else 1.0
+    if sched.samples >= 4:
+        stable = not (sched.queue_growth >= max(4.0, sched.mean_running) and trend > 1.5)
+    else:
+        stable = not (trend > 2.5 and percentile(late, 0.5) > 0.2 * slo_ttft)
+    return RateLevel(
+        rate=rate,
+        duration_s=duration,
+        arrivals=n_arr,
+        completed=len(good),
+        errors=len(bad),
+        dropped=dropped_measured,
+        attainment=attain,
+        attainment_ci=ci,
+        goodput=rate * attain,
+        output_tok_per_s=sum(r.output_tokens for r in good) / duration,
+        ttft_p50=percentile(ttfts, 0.5),
+        ttft_p90=percentile(ttfts, 0.9),
+        ttft_p99=percentile(ttfts, 0.99),
+        tpot_p50=percentile(tpots, 0.5),
+        tpot_p90=percentile(tpots, 0.9),
+        tpot_p99=percentile(tpots, 0.99),
+        e2e_p50=percentile(e2es, 0.5),
+        e2e_p99=percentile(e2es, 0.99),
+        ttft_ok=(sum(1 for r in good if r.ttft <= slo_ttft) / len(good)) if good else 0.0,
+        tpot_ok=(sum(1 for r in good if r.tpot <= slo_tpot) / len(good)) if good else 0.0,
+        client_inflight=(n_arr / duration) * (sum(e2es) / len(e2es)) if e2es else 0.0,
+        ttft_trend=trend,
+        stable=stable,
+        sched=sched,
+        first_error=bad[0].error if bad else "",
+    )
+
+
+# ----------------------------------------------------------------------------- report
+
+
+@dataclass
+class TuneConfig:
+    slo_ttft: float = 2.0
+    slo_tpot: float = 0.1
+    attainment_target: float = 0.9
+    duration: float = 30.0
+    warmup: float = 5.0
+    max_concurrency: int = 256
+    probe_requests: int = 0  # per concurrency level; 0 = max(8, 3 * concurrency)
+    rate_fractions: Tuple[float, ...] = (0.3, 0.5, 0.7, 0.85, 1.0, 1.15)
+    bisect_steps: int = 2
+    max_extensions: int = 4  # extra rates (x1.3 each) when every tested rate passes
+    seed: int = 0
+    timeout: float = 300.0
+
+
+@dataclass
+class TuneReport:
+    target: str
+    model: str
+    engine: str
+    server_version: str
+    workload: str
+    config: TuneConfig
+    probe: List[ProbeLevel] = field(default_factory=list)
+    sweep: List[RateLevel] = field(default_factory=list)
+    peak_req_per_s: float = 0.0
+    max_sustainable_rate: Optional[float] = None
+    best_concurrency: Optional[int] = None
+    bottleneck: str = "unknown"
+    findings: List[str] = field(default_factory=list)
+    actions: List[str] = field(default_factory=list)
+    checks: List[str] = field(default_factory=list)
+    mean_prompt_tokens: float = 0.0  # measured by the server, across all requests
+    knee_sched: Optional[SchedSummary] = None  # scheduler state at the first failing rate
+    observed_batch_cap: int = 0  # most requests ever seen running at once
+    mean_output_tokens: float = 0.0
+
+    def to_dict(self) -> Dict[str, object]:
+        cfg = asdict(self.config)
+        cfg["rate_fractions"] = list(self.config.rate_fractions)
+        return {
+            "kvscope_version": __version__,
+            "target": self.target,
+            "model": self.model,
+            "engine": self.engine,
+            "server_version": self.server_version,
+            "workload": self.workload,
+            "mean_prompt_tokens": round(self.mean_prompt_tokens, 1),
+            "mean_output_tokens": round(self.mean_output_tokens, 1),
+            "config": cfg,
+            "probe": [p.to_dict() for p in self.probe],
+            "sweep": [r.to_dict() for r in sorted(self.sweep, key=lambda r: r.rate)],
+            "peak_req_per_s": round(self.peak_req_per_s, 4),
+            "max_sustainable_rate": None if self.max_sustainable_rate is None else round(self.max_sustainable_rate, 4),
+            "best_concurrency": self.best_concurrency,
+            "bottleneck": self.bottleneck,
+            "findings": self.findings,
+            "actions": self.actions,
+            "checks": self.checks,
+            "knee_sched": self.knee_sched.to_dict() if self.knee_sched else None,
+            "observed_batch_cap": self.observed_batch_cap,
+        }
+
+
+def _passes(lv: RateLevel, cfg: TuneConfig) -> bool:
+    return lv.arrivals > 0 and lv.attainment >= cfg.attainment_target and lv.stable
+
+
+def _pct(x: float) -> str:
+    return f"{x:.1%}" if 0 < x < 0.1 else f"{x:.0%}"
+
+
+def analyze(report: TuneReport) -> None:
+    """Fill max_sustainable_rate, best_concurrency, bottleneck, findings, actions and checks."""
+    cfg = report.config
+    mem_flag, batch_flag, chunk_flag = TUNE_FLAGS.get(report.engine, TUNE_FLAGS["vllm"])
+    sweep = sorted(report.sweep, key=lambda r: r.rate)
+    passing = [lv for lv in sweep if _passes(lv, cfg)]
+    failing = [lv for lv in sweep if not _passes(lv, cfg)]
+    target_pct = f"{cfg.attainment_target:.0%}"
+    slo_txt = f"TTFT <= {cfg.slo_ttft:g}s and TPOT <= {cfg.slo_tpot * 1000:g}ms"
+
+    if report.probe:
+        ok_probe = [
+            p for p in report.probe if p.errors == 0 and p.ttft_p50 <= cfg.slo_ttft and p.tpot_p50 <= cfg.slo_tpot
+        ]
+        if ok_probe:
+            report.best_concurrency = max(ok_probe, key=lambda p: p.req_per_s).concurrency
+
+    if passing:
+        best = passing[-1]
+        report.max_sustainable_rate = best.rate
+        lo, hi = best.attainment_ci
+        report.findings.append(
+            f"Sustains {best.rate:.2f} req/s with {best.attainment:.0%} of requests meeting {slo_txt} "
+            f"(95% CI {lo:.0%}-{hi:.0%}); goodput {best.goodput:.2f} req/s, "
+            f"{best.output_tok_per_s:,.0f} output tok/s."
+        )
+        if 0 < report.peak_req_per_s and best.rate < report.peak_req_per_s:
+            report.findings.append(
+                f"That is {best.rate / report.peak_req_per_s:.0%} of the raw peak "
+                f"({report.peak_req_per_s:.2f} req/s, closed loop): the rest is lost to latency, not to throughput."
+            )
+    elif sweep:
+        report.findings.append(
+            f"No tested rate reached {target_pct} SLO attainment ({slo_txt}); "
+            f"even {sweep[0].rate:.2f} req/s got {sweep[0].attainment:.0%}."
+        )
+
+    if report.best_concurrency is not None:
+        report.findings.append(
+            f"Closed-loop clients (agents, batch jobs) should keep at most {report.best_concurrency} requests in flight."
+        )
+
+    # ---- attribution: look at the first failing rate (where the knee is)
+    knee = next((lv for lv in failing if not passing or lv.rate > passing[-1].rate), None)
+    if knee is None and sweep:
+        report.bottleneck = "none"
+        report.findings.append("Every tested rate met the target; rerun with higher --rates to find the limit.")
+    elif knee is not None:
+        s = knee.sched
+        cap = max([p.sched.max_running for p in report.probe] + [lv.sched.max_running for lv in sweep] + [0])
+        report.knee_sched, report.observed_batch_cap = s, cap
+        ttft_fail = knee.ttft_ok < cfg.attainment_target
+        tpot_fail = knee.tpot_ok < cfg.attainment_target
+        which = " and ".join(x for x, f in (("TTFT", ttft_fail), ("TPOT", tpot_fail)) if f) or "errors"
+        if knee.attainment >= cfg.attainment_target and not knee.stable:
+            head = (
+                f"At {knee.rate:.2f} req/s the queue grows by {s.queue_growth:.0f} requests over the window "
+                f"and TTFT rises {knee.ttft_trend:.1f}x from start to end (above capacity, not steady state)"
+            )
+        else:
+            head = f"At {knee.rate:.2f} req/s attainment drops to {knee.attainment:.0%} ({which} misses)"
+        if s.samples == 0:
+            report.bottleneck = "unknown"
+            report.findings.append(head + "; /metrics was unavailable, so the cause is unknown.")
+        elif s.preemptions > 0:
+            report.bottleneck = "kv_memory"
+            report.findings.append(
+                head + f": the scheduler preempted {s.preemptions:.0f} requests with KV at {_pct(s.max_kv)}. "
+                "KV memory is the limit and preempted work is recomputed."
+            )
+            report.actions += [
+                f"Give the KV cache more memory: raise {mem_flag}, lower --max-model-len, or use an fp8 KV cache.",
+                f"Or cap the batch near {max(1, int(s.mean_running))} with {batch_flag} so requests queue instead of thrash.",
+            ]
+        elif s.frac_waiting >= 0.2 and s.mean_kv >= 0.8:
+            report.bottleneck = "kv_memory"
+            report.findings.append(
+                head + f": requests waited {s.frac_waiting:.0%} of the time while KV was {_pct(s.mean_kv)} full. "
+                "Admission is blocked by KV memory."
+            )
+            report.actions.append(
+                f"Give the KV cache more memory: raise {mem_flag}, lower --max-model-len, or use fp8 KV."
+            )
+        elif s.frac_waiting >= 0.2 and cap and s.max_running >= cap:
+            report.bottleneck = "batch_limit"
+            report.findings.append(
+                head + f": at most {s.max_running} requests ran while others waited "
+                f"{s.frac_waiting:.0%} of the time and KV was only {_pct(s.mean_kv)} full. The batch cap is the limit."
+            )
+            if tpot_fail:
+                report.actions.append(
+                    f"Raising {batch_flag} admits more requests but TPOT already misses; expect a small gain at best."
+                )
+            else:
+                report.actions.append(f"Raise {batch_flag} above {s.max_running}: KV has room and TPOT has headroom.")
+        elif tpot_fail and not ttft_fail:
+            report.bottleneck = "decode_compute"
+            report.findings.append(
+                head + f": no queueing, but {s.mean_running:.0f} concurrent sequences make each decode step too slow."
+            )
+            report.actions.append(
+                f"To protect TPOT, cap the batch near {max(1, int(s.mean_running * 0.8))} with {batch_flag}; "
+                "beyond that add GPUs (tensor / data parallel) or use a smaller or quantized model."
+            )
+        else:
+            report.bottleneck = "prefill_compute"
+            report.findings.append(
+                head + ": requests are admitted without queueing, but prefill of new requests is too slow for TTFT."
+            )
+            report.actions.append(
+                f"Tune {chunk_flag} (larger favours TTFT, smaller favours TPOT), enable prefix caching for shared "
+                "prefixes, or add GPUs."
+            )
+        if knee.errors:
+            report.findings.append(f"{knee.errors} request(s) failed at {knee.rate:.2f} req/s: {knee.first_error}")
+
+    # ---- self-checks
+    for lv in sweep:
+        if lv.dropped:
+            report.checks.append(
+                f"Client hit its in-flight cap at {lv.rate:.2f} req/s ({lv.dropped} dropped): results there are a lower bound."
+            )
+    for lv in passing[-1:] if passing else sweep[:1]:
+        server_l = lv.sched.mean_running + lv.sched.mean_waiting
+        if lv.sched.samples and lv.client_inflight > 0.5:
+            ratio = server_l / lv.client_inflight
+            verdict = (
+                "consistent"
+                if 0.67 <= ratio <= 1.5
+                else "MISMATCH: requests held outside the scheduler (HTTP / tokenizer), other traffic, or metrics lag"
+            )
+            report.checks.append(
+                f"Little's law at {lv.rate:.2f} req/s: client sees {lv.client_inflight:.1f} in flight, "
+                f"server reports {server_l:.1f} running+waiting ({verdict})."
+            )
+
+
+# ----------------------------------------------------------------------------- driver
+
+
+def run_tune(
+    url: str,
+    workload: Workload,
+    config: Optional[TuneConfig] = None,
+    model: Optional[str] = None,
+    rates: Optional[Sequence[float]] = None,
+    progress: Optional[Callable[[str], None]] = None,
+    send: Sender = stream_completion,
+) -> TuneReport:
+    cfg = config or TuneConfig()
+    base = _base_url(url)
+    model = model or fetch_model(base)
+    say = progress or (lambda _msg: None)
+
+    scraper: Optional[MetricsScraper]
+    try:
+        scraper = MetricsScraper(base)
+        engine = scraper.scrape().engine
+        if engine == "unknown":
+            scraper = None
+    except (ValueError, ConnectionError):
+        scraper, engine = None, "unknown"
+    report = TuneReport(
+        target=base,
+        model=model,
+        engine=engine,
+        server_version=fetch_server_version(base),
+        workload=workload.describe(),
+        config=cfg,
+    )
+    client = _Client(base, model, send, cfg.timeout)
+
+    with MetricsTimeline(scraper) as timeline:
+        # warm-up so compilation / CUDA graph capture does not land in the first level
+        # Warm-up: sequential requests, then a concurrent burst, so compilation and CUDA graph
+        # capture for small and medium batch sizes do not land in the first measured levels.
+        warm_rng = random.Random(cfg.seed)
+        for _ in range(2):
+            client(*workload.sample(warm_rng))
+        burst = [workload.sample(warm_rng) for _ in range(16)]
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            list(pool.map(lambda job: client(job[0], job[1]), burst))
+
+        if rates is None:
+            say("phase 1/2: capacity probe (closed loop)")
+            best = 0.0
+            flat = 0
+            c = 1
+            while c <= cfg.max_concurrency:
+                n = cfg.probe_requests or max(8, 3 * c)
+                lv = closed_loop_level(client, workload, c, n, timeline, cfg.seed)
+                report.probe.append(lv)
+                say(f"  concurrency {c:>4}: {lv.req_per_s:6.2f} req/s, {lv.output_tok_per_s:8,.0f} tok/s")
+                if lv.errors > lv.requests // 2:
+                    break
+                flat = flat + 1 if lv.req_per_s < best * 1.05 else 0
+                best = max(best, lv.req_per_s)
+                if flat >= 2:
+                    break
+                c *= 2
+            report.peak_req_per_s = best
+            if best <= 0:
+                analyze(report)
+                return report
+            rates = [round(best * f, 3) for f in cfg.rate_fractions]
+
+        say("phase 2/2: goodput sweep (open loop, Poisson arrivals)")
+
+        def measure(rate: float) -> RateLevel:
+            lv = open_loop_level(
+                client, workload, rate, cfg.duration, cfg.warmup, cfg.slo_ttft, cfg.slo_tpot, timeline, cfg.seed
+            )
+            report.sweep.append(lv)
+            say(f"  {rate:7.2f} req/s: attainment {lv.attainment:5.0%}, goodput {lv.goodput:6.2f} req/s")
+            return lv
+
+        for rate in sorted(set(rates)):
+            lv = measure(rate)
+            if lv.attainment < 0.25 and lv.rate > (report.peak_req_per_s or 0) * 0.5:
+                break  # far past the knee; higher rates only take longer
+
+        # The probe can underestimate capacity (open-loop arrivals keep more requests in
+        # flight than the probe tried). While the highest rate still passes, keep going.
+        for _ in range(cfg.max_extensions):
+            top = max(report.sweep, key=lambda r: r.rate)
+            if not _passes(top, cfg):
+                break
+            measure(round(top.rate * 1.3, 3))
+
+        for _ in range(cfg.bisect_steps):
+            sweep = sorted(report.sweep, key=lambda r: r.rate)
+            ok = [lv for lv in sweep if _passes(lv, cfg)]
+            if not ok:
+                break
+            above = [lv for lv in sweep if lv.rate > ok[-1].rate and not _passes(lv, cfg)]
+            if not above:
+                break
+            lo, hi = ok[-1].rate, above[0].rate
+            if hi - lo < 0.05 * hi:
+                break
+            measure(round((lo + hi) / 2, 3))
+
+    if client.n_ok:
+        report.mean_prompt_tokens = client.prompt_tokens / client.n_ok
+        report.mean_output_tokens = client.output_tokens / client.n_ok
+    analyze(report)
+    return report
+
+
+# ----------------------------------------------------------------------------- rendering
+
+_RESET, _BOLD, _DIM = "\033[0m", "\033[1m", "\033[2m"
+_GREEN, _YELLOW, _RED, _CYAN = "\033[32m", "\033[33m", "\033[31m", "\033[36m"
+
+_BOTTLENECK_LABELS = {
+    "kv_memory": "KV cache memory",
+    "batch_limit": "engine batch-size cap",
+    "decode_compute": "decode compute (TPOT)",
+    "prefill_compute": "prefill compute (TTFT)",
+    "none": "not reached",
+    "unknown": "unknown",
+}
+
+
+def format_report(report: TuneReport, color: bool = True) -> str:
+    def c(code: str, s: str) -> str:
+        return f"{code}{s}{_RESET}" if color else s
+
+    cfg = report.config
+    ver = f" {report.server_version}" if report.server_version else ""
+    out = [
+        c(_BOLD, f"kvscope tune · {report.engine}{ver} · {report.model}"),
+        c(
+            _DIM,
+            f"{report.target} · {report.workload} · SLO TTFT<={cfg.slo_ttft:g}s, TPOT<={cfg.slo_tpot * 1000:g}ms, "
+            f"target {cfg.attainment_target:.0%}",
+        ),
+    ]
+    if report.mean_prompt_tokens:
+        out.append(
+            c(
+                _DIM,
+                f"measured by the server: {report.mean_prompt_tokens:.0f} prompt / "
+                f"{report.mean_output_tokens:.0f} output tokens per request on average",
+            )
+        )
+
+    if report.probe:
+        out += ["", c(_BOLD, "Capacity probe") + c(_DIM, " (closed loop: c requests always in flight)")]
+        out.append(c(_DIM, "  conc    req/s   output tok/s            TTFT p50  TPOT p50   run wait   KV  preempt"))
+        peak = max(p.output_tok_per_s for p in report.probe) or 1.0
+        for p in report.probe:
+            bar = "█" * int(round(16 * p.output_tok_per_s / peak))
+            mark = c(_GREEN, "  ◀ best") if p.concurrency == report.best_concurrency else ""
+            pre = c(_RED, f"{p.sched.preemptions:>7.0f}") if p.sched.preemptions else f"{p.sched.preemptions:>7.0f}"
+            out.append(
+                f"  {p.concurrency:>4}  {p.req_per_s:>7.2f}  {p.output_tok_per_s:>8,.0f} {c(_CYAN, bar.ljust(16))}"
+                f"  {p.ttft_p50:>6.2f}s  {p.tpot_p50 * 1000:>6.1f}ms  {p.sched.max_running:>4} {p.sched.max_waiting:>4}"
+                f"  {p.sched.max_kv:>4.0%} {pre}{mark}"
+            )
+
+    if report.sweep:
+        out += ["", c(_BOLD, "Goodput sweep") + c(_DIM, f" (open loop, Poisson arrivals, {cfg.duration:g}s per rate)")]
+        out.append(c(_DIM, "   req/s  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt"))
+        for lv in sorted(report.sweep, key=lambda r: r.rate):
+            ok = _passes(lv, cfg)
+            att = c(_GREEN if ok else _RED, f"{lv.attainment:>7.0%}")
+            lo, hi = lv.attainment_ci
+            ttft = c(_GREEN if lv.ttft_p90 <= cfg.slo_ttft else _RED, f"{lv.ttft_p90:>6.2f}s")
+            tpot = c(_GREEN if lv.tpot_p90 <= cfg.slo_tpot else _RED, f"{lv.tpot_p90 * 1000:>6.1f}ms")
+            s = lv.sched
+            pre = c(_RED, f"{s.preemptions:>7.0f}") if s.preemptions else f"{s.preemptions:>7.0f}"
+            mark = c(_GREEN, "  ◀ max sustainable") if lv.rate == report.max_sustainable_rate else ""
+            if not lv.stable:
+                mark += c(_YELLOW, "  queue growing")
+            out.append(
+                f"  {lv.rate:>6.2f}  {att}  [{lo:>3.0%}-{hi:>4.0%}]  {lv.goodput:>7.2f}  {ttft}  {tpot}"
+                f"  {s.max_running:>4} {s.max_waiting:>4}  {s.max_kv:>4.0%} {pre}{mark}"
+            )
+
+    out += ["", c(_BOLD, f"Bottleneck: {_BOTTLENECK_LABELS.get(report.bottleneck, report.bottleneck)}")]
+    out += [f"  • {f}" for f in report.findings]
+    if report.actions:
+        out += ["", c(_BOLD, "What to change")]
+        out += [f"  → {a}" for a in report.actions]
+    if report.checks:
+        out += ["", c(_DIM, "Checks")]
+        out += [c(_DIM, f"  {x}") for x in report.checks]
+    return "\n".join(out) + "\n"

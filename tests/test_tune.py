@@ -1,0 +1,262 @@
+"""Tests for kvscope tune: statistics, attribution rules, and an end-to-end run against a fake engine."""
+
+from __future__ import annotations
+
+import io
+import json
+import random
+from contextlib import redirect_stderr, redirect_stdout
+
+import pytest
+from fake_engine import FakeEngine, start_fake
+
+from kvscope.cli import main
+from kvscope.tune import (
+    ProbeLevel,
+    RateLevel,
+    RequestResult,
+    SchedSummary,
+    TuneConfig,
+    TuneReport,
+    Workload,
+    analyze,
+    bootstrap_ci,
+    format_report,
+    load_dataset,
+    percentile,
+    run_tune,
+)
+
+# ----------------------------------------------------------------------------- fake engine
+
+
+@pytest.fixture
+def fake_engine():
+    engine = FakeEngine()
+    srv, url = start_fake(engine)
+    yield engine, url
+    srv.shutdown()
+
+
+# ----------------------------------------------------------------------------- statistics
+
+
+def test_percentile_nearest_rank():
+    vals = list(range(1, 101))
+    assert percentile(vals, 0.5) == 50
+    assert percentile(vals, 0.99) == 99
+    assert percentile([], 0.9) == 0.0
+
+
+def test_bootstrap_ci_brackets_mean_and_shrinks_with_n():
+    small = [True] * 8 + [False] * 2
+    big = small * 30
+    lo_s, hi_s = bootstrap_ci(small)
+    lo_b, hi_b = bootstrap_ci(big)
+    assert lo_s <= 0.8 <= hi_s and lo_b <= 0.8 <= hi_b
+    assert (hi_b - lo_b) < (hi_s - lo_s)
+
+
+def test_tpot_excludes_first_token():
+    r = RequestResult(ok=True, ttft=0.5, latency=1.5, output_tokens=11)
+    assert r.tpot == pytest.approx(0.1)
+
+
+def test_workload_lognormal_is_clipped_and_prompts_are_unique():
+    w = Workload(400, 100, "lognormal", seed=1)
+    rng = random.Random(0)
+    samples = [w.sample(rng) for _ in range(300)]
+    outs = [n for _, n in samples]
+    assert min(outs) >= 25 and max(outs) <= 400
+    assert len({p.split(" ", 4)[:4].__str__() for p, _ in samples}) == 300  # no shared prefix head
+
+
+def test_load_dataset_formats(tmp_path):
+    p = tmp_path / "d.jsonl"
+    p.write_text(
+        '{"prompt": "hello", "max_tokens": 7}\n'
+        '{"conversations": [{"from": "human", "value": "q?"}, {"from": "gpt", "value": "' + "a" * 400 + '"}]}\n'
+        "not json\n"
+    )
+    assert load_dataset(str(p), 64) == [("hello", 7), ("q?", 100)]
+
+
+# ----------------------------------------------------------------------------- attribution
+
+
+def _rate(rate, attain, sched, ttft_ok=1.0, tpot_ok=1.0, inflight=4.0):
+    return RateLevel(
+        rate=rate, duration_s=10, arrivals=100, completed=100, errors=0, dropped=0,
+        attainment=attain, attainment_ci=(attain - 0.05, attain + 0.05), goodput=rate * attain,
+        output_tok_per_s=rate * 100, ttft_p50=0.1, ttft_p90=0.2, ttft_p99=0.3, tpot_p50=0.02,
+        tpot_p90=0.03, tpot_p99=0.04, e2e_p50=1, e2e_p99=2, ttft_ok=ttft_ok, tpot_ok=tpot_ok,
+        client_inflight=inflight, sched=sched,
+    )  # fmt: skip
+
+
+def _report(sweep, engine="vllm", probe=()):
+    r = TuneReport(target="x", model="m", engine=engine, server_version="", workload="w", config=TuneConfig())
+    r.sweep = list(sweep)
+    r.probe = list(probe)
+    r.peak_req_per_s = 10.0
+    analyze(r)
+    return r
+
+
+def test_attribution_kv_memory_from_preemptions():
+    ok = SchedSummary(samples=10, mean_running=20, max_running=24, mean_kv=0.6, max_kv=0.7)
+    bad = SchedSummary(samples=10, mean_running=30, max_running=32, mean_kv=0.97, max_kv=1.0, preemptions=12)
+    r = _report([_rate(4, 0.98, ok), _rate(6, 0.6, bad, ttft_ok=0.6)])
+    assert r.max_sustainable_rate == 4
+    assert r.bottleneck == "kv_memory"
+    assert any("--gpu-memory-utilization" in a for a in r.actions)
+
+
+def test_attribution_kv_admission_without_preemption_sglang_flags():
+    bad = SchedSummary(samples=10, mean_running=30, max_running=30, mean_waiting=8, max_waiting=12,
+                       frac_waiting=0.9, mean_kv=0.92, max_kv=0.95)  # fmt: skip
+    r = _report([_rate(2, 0.95, SchedSummary(samples=5)), _rate(3, 0.4, bad, ttft_ok=0.4)], engine="sglang")
+    assert r.bottleneck == "kv_memory"
+    assert any("--mem-fraction-static" in a for a in r.actions)
+
+
+def test_attribution_batch_limit():
+    bad = SchedSummary(samples=10, mean_running=64, max_running=64, mean_waiting=20, max_waiting=40,
+                       frac_waiting=0.8, mean_kv=0.35, max_kv=0.4)  # fmt: skip
+    r = _report([_rate(5, 0.95, SchedSummary(samples=5, max_running=50)), _rate(8, 0.3, bad, ttft_ok=0.3)])
+    assert r.bottleneck == "batch_limit"
+    assert any("--max-num-seqs above 64" in a for a in r.actions)
+
+
+def test_attribution_decode_compute_when_only_tpot_fails():
+    bad = SchedSummary(samples=10, mean_running=40, max_running=48, mean_kv=0.5, max_kv=0.6)
+    r = _report([_rate(5, 0.95, SchedSummary(samples=5)), _rate(8, 0.5, bad, ttft_ok=0.99, tpot_ok=0.5)])
+    assert r.bottleneck == "decode_compute"
+
+
+def test_attribution_prefill_compute_when_ttft_fails_without_queue():
+    bad = SchedSummary(samples=10, mean_running=10, max_running=12, mean_kv=0.3, max_kv=0.4)
+    r = _report([_rate(1, 0.95, SchedSummary(samples=5)), _rate(2, 0.5, bad, ttft_ok=0.5)])
+    assert r.bottleneck == "prefill_compute"
+    assert any("--max-num-batched-tokens" in a for a in r.actions)
+
+
+def test_all_rates_pass_means_not_reached_and_littles_law_check():
+    s = SchedSummary(samples=10, mean_running=4, max_running=5)
+    r = _report([_rate(1, 0.99, s, inflight=4.2), _rate(2, 0.97, s, inflight=4.0)])
+    assert r.bottleneck == "none"
+    assert r.max_sustainable_rate == 2
+    assert any("consistent" in c for c in r.checks)
+
+
+def test_growing_queue_is_not_sustainable_even_if_slo_met():
+    ok = SchedSummary(samples=10, mean_running=8, max_running=8, mean_waiting=1, frac_waiting=0.3)
+    growing = SchedSummary(samples=10, mean_running=8, max_running=8, mean_waiting=20, max_waiting=40,
+                           frac_waiting=1.0, mean_kv=0.01, max_kv=0.02, queue_growth=35)  # fmt: skip
+    unstable = _rate(9, 0.95, growing)
+    unstable.stable, unstable.ttft_trend = False, 6.0
+    r = _report([_rate(8, 0.99, ok), unstable])
+    assert r.max_sustainable_rate == 8
+    assert r.bottleneck == "batch_limit"
+    assert any("not steady state" in f for f in r.findings)
+    assert any("1.0%" in f for f in r.findings)  # small KV shown with a decimal
+    assert "queue growing" in format_report(r, color=False)
+
+
+def test_trend_is_growth_over_window():
+    from kvscope.tune import _trend
+
+    assert _trend([0, 1, 2, 3, 4], [0, 2, 4, 6, 8]) == pytest.approx(8)
+    assert _trend([0, 1, 2, 3], [5, 5, 5, 5]) == 0
+
+
+def test_littles_law_mismatch_is_flagged():
+    s = SchedSummary(samples=10, mean_running=30, max_running=31)
+    r = _report([_rate(1, 0.99, s, inflight=4.0)])
+    assert any("MISMATCH" in c for c in r.checks)
+
+
+def test_best_concurrency_from_probe():
+    def p(c, rps, ttft):
+        return ProbeLevel(concurrency=c, requests=10, errors=0, req_per_s=rps, output_tok_per_s=rps * 100,
+                          ttft_p50=ttft, tpot_p50=0.02)  # fmt: skip
+
+    r = _report([], probe=[p(1, 1, 0.1), p(2, 2, 0.2), p(4, 3.5, 0.5), p(8, 3.6, 3.0)])
+    assert r.best_concurrency == 4
+
+
+# ----------------------------------------------------------------------------- end to end
+
+
+def _quick_cfg():
+    return TuneConfig(slo_ttft=0.06, slo_tpot=0.05, duration=1.5, warmup=0.3, max_concurrency=16, bisect_steps=1)
+
+
+def test_run_tune_end_to_end_finds_batch_cap(fake_engine):
+    engine, url = fake_engine
+    report = run_tune(url, Workload(32, 8), _quick_cfg())
+    assert report.engine == "vllm"
+    assert report.server_version == "0.0-fake"
+    # cap 4 x (8 tokens x 10ms) -> ~50 req/s peak; the probe must see the plateau
+    assert 25 < report.peak_req_per_s < 70
+    assert max(p.sched.max_running for p in report.probe) == engine.cap
+    assert report.max_sustainable_rate is not None
+    assert report.max_sustainable_rate < report.peak_req_per_s
+    assert report.bottleneck == "batch_limit", report.findings
+    assert any("--max-num-seqs" in a for a in report.actions)
+    assert report.mean_prompt_tokens == 28 and report.mean_output_tokens == 8
+    text = format_report(report, color=False)
+    assert "measured by the server: 28 prompt / 8 output" in text  # 4 random numbers + 24 words
+    assert "Goodput sweep" in text and "max sustainable" in text
+
+
+def test_open_loop_latency_counts_queueing(fake_engine):
+    """Overload must show up as TTFT growth (open loop), not be hidden by a slowed client."""
+    _engine, url = fake_engine
+    report = run_tune(url, Workload(32, 8), _quick_cfg(), rates=[10, 120])
+    levels = sorted(report.sweep, key=lambda r: r.rate)
+    low, high = levels[0], levels[-1]  # bisection may add a rate in between
+    assert high.ttft_p90 > 5 * low.ttft_p90
+    assert high.sched.frac_waiting > 0.2
+
+
+def test_sweep_extends_until_a_rate_fails(fake_engine):
+    """If every given rate passes, tune keeps raising the rate (x1.3) to find the limit."""
+    _engine, url = fake_engine
+    cfg = _quick_cfg()
+    cfg.bisect_steps = 0
+    report = run_tune(url, Workload(32, 8), cfg, rates=[20])
+    rates = sorted(r.rate for r in report.sweep)
+    assert rates[:2] == [20, 26]
+    assert len(rates) <= 1 + cfg.max_extensions
+    assert report.bottleneck != "none" or len(rates) == 1 + cfg.max_extensions
+
+
+def test_ignore_eos_fallback(fake_engine):
+    engine, url = fake_engine
+    engine.reject_ignore_eos = True
+    report = run_tune(url, Workload(32, 4), _quick_cfg(), rates=[5])
+    assert report.sweep[0].completed > 0 and report.sweep[0].errors == 0
+
+
+def test_cli_tune_json_and_out(fake_engine, tmp_path):
+    _engine, url = fake_engine
+    out = tmp_path / "r.json"
+    buf, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(buf), redirect_stderr(err):
+        code = main(["tune", url, "--rates", "5,20", "--duration", "1", "--warmup", "0.2",
+                     "--input-len", "32", "--output-len", "4", "--json", "--out", str(out)])  # fmt: skip
+    assert code == 0
+    data = json.loads(buf.getvalue())
+    assert data == json.loads(out.read_text())
+    assert [lv["rate"] for lv in data["sweep"]][:2] == [5.0, 20.0]
+    assert data["config"]["slo_ttft"] == 2.0
+    assert "phase 2/2" in err.getvalue()
+
+
+def test_cli_tune_unreachable():
+    err = io.StringIO()
+    with redirect_stderr(err):
+        code = main(["tune", "http://127.0.0.1:9", "--rates", "1"])
+    assert code == 1
+    assert "could not list models" in err.getvalue()
