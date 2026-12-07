@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kvtop"
 version = "0.1.0"
-description = "nvtop for vLLM, SGLang & paged-infer KV-cache fragmentation, preemption storms, and silent prefix-cache misses (prefix-xray)"
+description = "nvtop for the KV cache of vLLM, SGLang & paged-infer: per-replica KV usage, preemptions, KV offload tiers, PD transfer, and silent prefix-cache misses (prefix-xray)"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.9"
@@ -32,6 +32,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: System :: Monitoring",
 ]
 

@@ -72,8 +72,9 @@ def _run_monitor_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="kvtop",
         description=(
-            "nvtop for vLLM, SGLang & paged-infer KV-cache fragmentation, "
-            "preemption storms, and silent prefix-cache misses."
+            "nvtop for the KV cache of vLLM, SGLang & paged-infer: per-replica KV "
+            "usage, preemptions, KV offload tiers, PD transfer, and silent "
+            "prefix-cache misses."
         ),
     )
     parser.add_argument(

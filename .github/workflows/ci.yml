@@ -10,18 +10,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        # uv provides standalone builds of every supported Python, including 3.9 / 3.10,
+        # which setup-python no longer ships for the newest Ubuntu runner image.
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install pytest
-        run: pip install pytest
       - name: Run unit tests
-        run: PYTHONPATH=src pytest -v
-      - name: CLI smoke tests
+        run: uv run --no-project --with pytest env PYTHONPATH=src python -m pytest -v
+      - name: Install package and smoke-test the CLI
         run: |
-          PYTHONPATH=src python3 -m kvtop --demo --once --no-color
-          PYTHONPATH=src python3 -m kvtop prefix-xray examples/prompt_a.json examples/prompt_b.json --no-color
+          uv venv --python ${{ matrix.python-version }} .smoke
+          uv pip install --python .smoke .
+          .smoke/bin/kvtop --demo --once --no-color
+          .smoke/bin/kvtop prefix-xray examples/prompt_a.json examples/prompt_b.json --no-color

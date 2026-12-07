@@ -384,6 +384,7 @@ def format_xray_report(report: XRayReport, color: bool = True) -> str:
         f"  Wasted prefill     : {report.wasted_prefill_tokens} tokens "
         f"(~{report.estimated_wasted_ttft_ms:.1f} ms TTFT, "
         f"~{report.estimated_wasted_tflops:.2f} TFLOPs @ 70B)",
+        f"  {DIM}Token counts use a built-in approximate tokenizer; the byte offset is exact.{RST}",
         "",
         f"  {BOLD}Why:{RST} {report.culprit_explanation}",
         f"  {BOLD}Fix:{RST} {GREEN}{report.fix_suggestion}{RST}",
