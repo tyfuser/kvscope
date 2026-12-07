@@ -36,7 +36,6 @@ class KVMetricsSnapshot:
     requests_waiting: int
     preemptions_total: float
     preemptions_per_sec: float = 0.0
-    oom_eta_seconds: Optional[float] = None
     status: str = "HEALTHY"
     phase_label: str = ""
     raw_metrics: Dict[str, float] = field(default_factory=dict)
@@ -44,6 +43,8 @@ class KVMetricsSnapshot:
     per_engine: List[Dict[str, object]] = field(default_factory=list)
     # KV offload tiers, PD-disaggregation transfer and block-lifetime stats, when exposed.
     kv_tiers: Dict[str, float] = field(default_factory=dict)
+    # Plain-language findings with a next step (see diagnose()).
+    hints: List[Dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -57,11 +58,11 @@ class KVMetricsSnapshot:
             "requests_waiting": self.requests_waiting,
             "preemptions_total": round(self.preemptions_total, 2),
             "preemptions_per_sec": round(self.preemptions_per_sec, 3),
-            "oom_eta_seconds": (round(self.oom_eta_seconds, 1) if self.oom_eta_seconds is not None else None),
             "status": self.status,
             "phase_label": self.phase_label,
             "per_engine": self.per_engine,
             "kv_tiers": {k: round(v, 4) for k, v in self.kv_tiers.items()},
+            "hints": self.hints,
         }
 
 
@@ -90,7 +91,7 @@ def aggregate_series(series: PromSeries) -> Dict[str, float]:
     """Collapse label series into one value per metric name.
 
     Occupancy gauges (usage / perc / utilization) take the MAX across series, so one
-    replica close to OOM is never averaged away by idle replicas. Ratios (rate / ratio)
+    replica that is full is never averaged away by idle replicas. Ratios (rate / ratio)
     are averaged; counters, queues and histogram _sum/_count are summed.
     """
     sums: Dict[str, float] = {}
@@ -232,56 +233,114 @@ def _normalize_ratio(value: Optional[float]) -> Optional[float]:
     return max(0.0, min(1.0, value))
 
 
-def estimate_oom_eta(
-    samples: Sequence[Tuple[float, float]],
-    threshold: float = 0.98,
-) -> Optional[float]:
-    """Estimate seconds until KV-cache utilization hits `threshold` using linear regression.
+# Statuses, from calm to bad. A full KV cache is not an error in vLLM / SGLang: the pool is
+# reserved up front and the scheduler preempts or queues requests when it runs out, so the
+# status is driven by preemptions and queueing, not by KV usage alone.
+STATUSES = ("IDLE", "HEALTHY", "QUEUEING", "PREEMPTING")
 
-    Returns:
-        0.0 if latest utilization is already >= threshold,
-        None if fewer than 2 samples or utilization is flat/decreasing,
-        positive float seconds otherwise.
-    """
-    if not samples:
-        return None
-    latest_t, latest_u = samples[-1]
-    if latest_u >= threshold:
+# Engine-specific knobs named in hints: (more KV memory, fewer concurrent requests).
+_ENGINE_FLAGS = {
+    "vllm": ("--gpu-memory-utilization", "--max-num-seqs"),
+    "sglang": ("--mem-fraction-static", "--max-running-requests"),
+}
+
+RATE_WINDOW_S = 10.0
+
+
+def _windowed_rate(
+    value: float,
+    ts: float,
+    history: Optional[Sequence["KVMetricsSnapshot"]],
+    attr: str = "preemptions_total",
+    window_s: float = RATE_WINDOW_S,
+) -> float:
+    """Per-second increase of a counter over roughly the last `window_s` seconds."""
+    if not history:
         return 0.0
-    if len(samples) < 2:
-        return None
-
-    # Use recent window (up to last 10 points) for responsive slope estimation.
-    window = samples[-10:]
-    t0 = window[0][0]
-    xs = [t - t0 for t, _ in window]
-    ys = [u for _, u in window]
-    n = len(xs)
-    mean_x = sum(xs) / n
-    mean_y = sum(ys) / n
-    denom = sum((x - mean_x) ** 2 for x in xs)
-    if denom <= 1e-9:
-        return None
-    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / denom
-    if slope <= 1e-5:
-        return None
-    eta = (threshold - latest_u) / slope
-    return max(0.0, eta)
+    ref = history[-1]
+    for snap in reversed(history):
+        ref = snap
+        if ts - snap.timestamp >= window_s:
+            break
+    dt = ts - ref.timestamp
+    prev = float(getattr(ref, attr))
+    if dt <= 1e-6 or value < prev:  # no time elapsed, or counter reset
+        return 0.0
+    return (value - prev) / dt
 
 
-def _classify_status(
-    kv_usage: float,
-    preemptions_per_sec: float,
-    oom_eta: Optional[float],
-    waiting: int,
-) -> str:
-    if kv_usage >= 0.95 or (oom_eta is not None and oom_eta <= 15.0):
-        return "OOM_IMMINENT"
-    if preemptions_per_sec >= 0.2 or (kv_usage >= 0.88 and waiting > 0):
-        return "PREEMPTION_STORM"
-    if kv_usage >= 0.75:
-        return "ELEVATED"
+def classify_status(running: int, waiting: int, preemptions_per_sec: float) -> str:
+    if preemptions_per_sec > 0.0:
+        return "PREEMPTING"
+    if waiting > 0:
+        return "QUEUEING"
+    if running == 0:
+        return "IDLE"
     return "HEALTHY"
+
+
+def diagnose(snap: "KVMetricsSnapshot") -> List[Dict[str, str]]:
+    """Plain-language findings with a next step, most important first (at most three)."""
+    hints: List[Dict[str, str]] = []
+    more_mem, fewer_seqs = _ENGINE_FLAGS.get(snap.engine, ("more KV memory", "a lower concurrency limit"))
+
+    if snap.preemptions_per_sec > 0.0:
+        hints.append(
+            {
+                "level": "bad",
+                "text": (
+                    f"Preempting {snap.preemptions_per_sec:.1f} req/s: the KV cache cannot hold every running "
+                    f"request, so some are evicted and recomputed. Give it more KV memory ({more_mem}, or more "
+                    f"GPUs) or admit fewer requests at once ({fewer_seqs})."
+                ),
+            }
+        )
+    elif snap.requests_waiting > 0 and snap.kv_cache_usage >= 0.9:
+        hints.append(
+            {
+                "level": "warn",
+                "text": (
+                    f"{snap.requests_waiting} requests wait because the KV cache is full. More KV memory "
+                    f"({more_mem}) lets more of them run."
+                ),
+            }
+        )
+    elif snap.requests_waiting > 0 and snap.kv_cache_usage < 0.7:
+        hints.append(
+            {
+                "level": "warn",
+                "text": (
+                    f"{snap.requests_waiting} requests wait while the KV cache still has room: the server hit its "
+                    f"batch limit ({fewer_seqs}) or is compute-bound."
+                ),
+            }
+        )
+
+    if len(snap.per_engine) > 1:
+        usages = [float(r["kv_cache_usage"]) for r in snap.per_engine]  # type: ignore[arg-type]
+        if max(usages) - min(usages) >= 0.3:
+            hints.append(
+                {
+                    "level": "warn",
+                    "text": (
+                        f"Engine replicas are unbalanced (KV {min(usages) * 100:.0f}% to {max(usages) * 100:.0f}%). "
+                        "Check how requests are routed across data-parallel engines."
+                    ),
+                }
+            )
+
+    hit = snap.prefix_cache_hit_rate
+    if hit is not None and hit < 0.3 and snap.requests_running > 0:
+        hints.append(
+            {
+                "level": "info",
+                "text": (
+                    f"Prefix cache hit rate is {hit * 100:.0f}%. If your requests share a system prompt, something "
+                    "early in it changes per request: find it with `kvscope prefix-xray` or `kvscope proxy`."
+                ),
+            }
+        )
+    return hints[:3]
 
 
 _VLLM_PREFIX_COUNTER_PAIRS: Tuple[Tuple[str, str], ...] = (
@@ -387,21 +446,10 @@ def extract_kv_snapshot(
         waiting = int(round(metrics.get("paged_infer_requests_waiting", 0.0)))
         preemptions = float(metrics.get("paged_infer_preemptions_total", 0.0))
 
-    preemptions_per_sec = 0.0
-    samples: List[Tuple[float, float]] = []
-    if history:
-        prev = history[-1]
-        dt = ts - prev.timestamp
-        if dt > 1e-6 and preemptions >= prev.preemptions_total:
-            preemptions_per_sec = (preemptions - prev.preemptions_total) / dt
-        for h in history:
-            samples.append((h.timestamp, h.kv_cache_usage))
-    samples.append((ts, kv_usage))
+    preemptions_per_sec = _windowed_rate(preemptions, ts, history)
+    status = classify_status(running, waiting, preemptions_per_sec)
 
-    oom_eta = estimate_oom_eta(samples)
-    status = _classify_status(kv_usage, preemptions_per_sec, oom_eta, waiting)
-
-    return KVMetricsSnapshot(
+    snap = KVMetricsSnapshot(
         timestamp=ts,
         engine=engine,
         kv_cache_usage=kv_usage,
@@ -410,12 +458,13 @@ def extract_kv_snapshot(
         requests_waiting=waiting,
         preemptions_total=preemptions,
         preemptions_per_sec=preemptions_per_sec,
-        oom_eta_seconds=oom_eta,
         status=status,
         raw_metrics=metrics,
         per_engine=extract_per_engine(series),
         kv_tiers=extract_kv_tiers(metrics, history[-1].raw_metrics if history else None),
     )
+    snap.hints = diagnose(snap)
+    return snap
 
 
 _ALLOWED_SCHEMES = ("http", "https")
@@ -461,15 +510,57 @@ def scrape_url(
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme.lower() not in _ALLOWED_SCHEMES:
         raise ValueError(f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed.")
+    body = fetch_metrics_text(endpoint, timeout=timeout)
+    series = parse_prometheus_series(body)
+    return extract_kv_snapshot(aggregate_series(series), history=history, series=series)
+
+
+def _explain_fetch_error(endpoint: str, exc: Exception) -> str:
+    """One-line reason plus the likely fix, for errors talking to /metrics."""
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code == 404:
+            return (
+                f"{endpoint} returned 404. SGLang serves /metrics only when started with --enable-metrics; "
+                "otherwise check the port."
+            )
+        if exc.code in (401, 403):
+            return f"{endpoint} returned {exc.code}: the server or a gateway in front of it requires auth."
+        return f"{endpoint} returned HTTP {exc.code}."
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason).lower():
+        return f"Nothing is listening at {endpoint} (connection refused). Is the server up, and is the port right?"
+    if isinstance(reason, (TimeoutError, OSError)) and "timed out" in str(reason).lower():
+        return f"{endpoint} timed out. The host may be unreachable from here (firewall, VPN, wrong IP)."
+    return f"Could not reach {endpoint}: {reason}"
+
+
+def fetch_metrics_text(endpoint: str, timeout: float = 3.0) -> str:
     req = urllib.request.Request(endpoint, headers={"User-Agent": f"kvscope/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
-            body = resp.read().decode("utf-8", errors="replace")
-    except urllib.error.URLError as exc:
-        raise ConnectionError(f"Failed to scrape {endpoint}: {exc}") from exc
+            return resp.read().decode("utf-8", errors="replace")
+    except (urllib.error.URLError, OSError) as exc:
+        raise ConnectionError(_explain_fetch_error(endpoint, exc)) from exc
 
-    series = parse_prometheus_series(body)
-    return extract_kv_snapshot(aggregate_series(series), history=history, series=series)
+
+_ENGINE_PREFIXES = ("vllm:", "sglang:", "paged_infer_")
+DEFAULT_CANDIDATES = ("http://localhost:8000", "http://localhost:30000")
+
+
+def looks_like_engine_metrics(body: str) -> bool:
+    return any(f"\n{p}" in "\n" + body for p in _ENGINE_PREFIXES)
+
+
+def discover_server(candidates: Sequence[str] = DEFAULT_CANDIDATES, timeout: float = 0.8) -> Optional[str]:
+    """Return the first candidate URL whose /metrics belongs to vLLM, SGLang or paged-infer."""
+    for base in candidates:
+        try:
+            body = fetch_metrics_text(normalize_metrics_url(base), timeout=timeout)
+        except ConnectionError:
+            continue
+        if looks_like_engine_metrics(body):
+            return base
+    return None
 
 
 class MetricsScraper:
@@ -499,81 +590,97 @@ class MetricsScraper:
 
 
 class DemoWorkloadGenerator:
-    """Deterministic bursty-workload replay generator for `kvscope --demo` (zero GPU needed)."""
+    """Scripted replay for `kvscope --demo` (no GPU needed).
 
-    # (phase_label, kv_usage, prefix_hit, running, waiting, preemption_delta)
-    _SCRIPT: List[Tuple[str, float, float, int, int, int]] = [
-        ("Shared-Prefix Steady State", 0.36, 0.91, 14, 0, 0),
-        ("Shared-Prefix Steady State", 0.41, 0.90, 16, 0, 0),
-        ("1-Token Timestamp Jitter Injected", 0.56, 0.42, 22, 1, 0),
-        ("Silent Prefix-Cache Miss Cascade", 0.72, 0.14, 28, 4, 1),
-        ("KV Pressure & Queue Buildup", 0.84, 0.11, 31, 9, 3),
-        ("PREEMPTION STORM (Swap/Recompute)", 0.93, 0.08, 32, 18, 7),
-        ("OOM IMMINENT — Blocks Exhausted", 0.97, 0.06, 32, 26, 11),
-        ("APC / Prefix Stabilized — Draining", 0.79, 0.68, 24, 6, 1),
-        ("APC / Prefix Stabilized — Healthy", 0.52, 0.89, 18, 0, 0),
-    ]
+    Each tick renders a Prometheus page in the format a real server uses and feeds it through
+    the same parser as live mode, so the demo exercises every panel and hint. The script is
+    modelled on a real vLLM run: two data-parallel engines, a timestamp creeping into the
+    system prompt, the KV cache filling up, preemptions, and recovery once it is removed.
+    """
 
-    DEMO_CULPRITS: List[Dict[str, object]] = [
-        {
-            "culprit": "timestamp_jitter",
-            "offset_tok": 18,
-            "hit_drop": "-79%",
-            "detail": "System prompt embeds `Current time: 2026-12-03T04:12:09Z` at token 18",
-        },
-        {
-            "culprit": "reordered_json_tools",
-            "offset_tok": 142,
-            "hit_drop": "-64%",
-            "detail": "Tool schema keys serialized with non-deterministic dict order",
-        },
-        {
-            "culprit": "request_id_or_uuid",
-            "offset_tok": 31,
-            "hit_drop": "-82%",
-            "detail": "`request_id=req_9f4a...` injected before shared RAG context",
-        },
+    # (phase, kv usage per engine, prefix hit rate, running per engine, waiting per engine,
+    #  new preemptions per engine, external-tier hit rate)
+    _SCRIPT: List[Tuple[str, Tuple[float, float], float, Tuple[int, int], Tuple[int, int], Tuple[int, int], float]] = [
+        ("Shared system prompt, prefix cache warm", (0.34, 0.31), 0.91, (9, 8), (0, 0), (0, 0), 0.30),
+        ("Shared system prompt, prefix cache warm", (0.41, 0.38), 0.90, (10, 10), (0, 0), (0, 0), 0.32),
+        ("A per-request timestamp lands in the system prompt", (0.58, 0.52), 0.44, (13, 12), (1, 1), (0, 0), 0.12),
+        ("Prefix hits collapse, every prompt is prefilled again", (0.77, 0.66), 0.14, (15, 13), (4, 3), (0, 0), 0.04),
+        ("KV cache full: requests queue", (0.93, 0.81), 0.11, (16, 14), (8, 6), (0, 0), 0.03),
+        ("KV cache full: preemptions start", (0.99, 0.90), 0.09, (15, 15), (11, 9), (9, 4), 0.03),
+        ("KV cache full: preemptions start", (0.99, 0.97), 0.08, (14, 15), (13, 12), (14, 11), 0.02),
+        ("Timestamp moved to the last user turn, hits recover", (0.84, 0.80), 0.62, (15, 15), (5, 4), (2, 1), 0.18),
+        ("Healthy again", (0.56, 0.52), 0.89, (12, 11), (0, 0), (0, 0), 0.29),
+        ("Healthy again", (0.47, 0.45), 0.90, (11, 10), (0, 0), (0, 0), 0.31),
+        ("Healthy again", (0.45, 0.43), 0.91, (10, 10), (0, 0), (0, 0), 0.31),
+        ("Healthy again", (0.44, 0.42), 0.91, (10, 9), (0, 0), (0, 0), 0.30),
+        ("Healthy again", (0.42, 0.40), 0.91, (10, 9), (0, 0), (0, 0), 0.30),
+        ("Healthy again", (0.40, 0.38), 0.91, (9, 9), (0, 0), (0, 0), 0.30),
     ]
 
     def __init__(self, engine: str = "vllm", start_time: float = 1764734400.0) -> None:
         self.engine = engine
         self._tick = 0
         self._start_time = start_time
-        self._preemptions = 0.0
-        self.history: List[KVMetricsSnapshot] = []
+        self._scraper = MetricsScraper("http://demo")
+        self.history = self._scraper.history
+        n = 2
+        self._preempt = [0.0] * n
+        self._hits = [0.0] * n
+        self._queries = [0.0] * n
+        self._ext_hits = [0.0] * n
+        self._ext_queries = [0.0] * n
+        self._idle_sum = [0.0] * n
+        self._idle_n = [0.0] * n
+        self._life_sum = [0.0] * n
+        self._life_n = [0.0] * n
+
+    def _page(self, usage, hit, running, waiting, preempt, ext_hit) -> str:  # type: ignore[no-untyped-def]
+        lines: List[str] = []
+        for i in range(2):
+            q = 9000.0 + 1500.0 * running[i]
+            self._queries[i] += q
+            self._hits[i] += q * hit
+            miss = q * (1.0 - hit)
+            self._ext_queries[i] += miss
+            self._ext_hits[i] += miss * ext_hit
+            self._preempt[i] += preempt[i]
+            evictions = 40.0 + 30.0 * usage[i] * running[i]
+            idle = 6.0 * (1.0 - usage[i]) + 0.4  # blocks are evicted sooner when the pool is full
+            self._idle_sum[i] += evictions * idle
+            self._idle_n[i] += evictions
+            self._life_sum[i] += evictions * (idle + 0.6)
+            self._life_n[i] += evictions
+            e = f'engine="{i}",model_name="demo"'
+            if self.engine == "sglang":
+                e = f'dp_rank="{i}",model_name="demo"'
+                lines += [
+                    f"sglang:token_usage{{{e}}} {usage[i]}",
+                    f"sglang:cache_hit_rate{{{e}}} {hit}",
+                    f"sglang:num_running_reqs{{{e}}} {running[i]}",
+                    f"sglang:num_queue_reqs{{{e}}} {waiting[i]}",
+                    f"sglang:num_retracted_requests_total{{{e}}} {self._preempt[i]}",
+                ]
+                continue
+            lines += [
+                f"vllm:kv_cache_usage_perc{{{e}}} {usage[i]}",
+                f"vllm:num_requests_running{{{e}}} {running[i]}",
+                f"vllm:num_requests_waiting{{{e}}} {waiting[i]}",
+                f"vllm:num_preemptions_total{{{e}}} {self._preempt[i]}",
+                f"vllm:prefix_cache_queries_total{{{e}}} {self._queries[i]}",
+                f"vllm:prefix_cache_hits_total{{{e}}} {self._hits[i]}",
+                f"vllm:external_prefix_cache_queries_total{{{e}}} {self._ext_queries[i]}",
+                f"vllm:external_prefix_cache_hits_total{{{e}}} {self._ext_hits[i]}",
+                f"vllm:kv_block_idle_before_evict_seconds_sum{{{e}}} {self._idle_sum[i]}",
+                f"vllm:kv_block_idle_before_evict_seconds_count{{{e}}} {self._idle_n[i]}",
+                f"vllm:kv_block_lifetime_seconds_sum{{{e}}} {self._life_sum[i]}",
+                f"vllm:kv_block_lifetime_seconds_count{{{e}}} {self._life_n[i]}",
+            ]
+        return "\n".join(lines) + "\n"
 
     def next_snapshot(self) -> KVMetricsSnapshot:
-        phase, usage, hit, running, waiting, p_delta = self._SCRIPT[self._tick % len(self._SCRIPT)]
-        self._preemptions += p_delta
+        phase, usage, hit, running, waiting, preempt, ext_hit = self._SCRIPT[self._tick % len(self._SCRIPT)]
         ts = self._start_time + self._tick * 2.0
         self._tick += 1
-
-        if self.engine == "sglang":
-            raw = {
-                "sglang:token_usage": usage,
-                "sglang:cache_hit_rate": hit,
-                "sglang:num_running_reqs": float(running),
-                "sglang:num_queue_reqs": float(waiting),
-                "sglang:num_preemptions_total": self._preemptions,
-            }
-        elif self.engine == "paged-infer":
-            raw = {
-                "paged_infer_kv_cache_utilization": usage,
-                "paged_infer_prefix_cache_hit_ratio": hit,
-                "paged_infer_requests_running": float(running),
-                "paged_infer_requests_waiting": float(waiting),
-                "paged_infer_preemptions_total": self._preemptions,
-            }
-        else:
-            raw = {
-                "vllm:gpu_cache_usage_perc": usage,
-                "vllm:gpu_prefix_cache_hit_rate": hit,
-                "vllm:num_requests_running": float(running),
-                "vllm:num_requests_waiting": float(waiting),
-                "vllm:num_preemptions_total": self._preemptions,
-            }
-
-        snap = extract_kv_snapshot(raw, timestamp=ts, history=self.history)
+        snap = self._scraper.parse_snapshot(self._page(usage, hit, running, waiting, preempt, ext_hit), timestamp=ts)
         snap.phase_label = phase
-        self.history.append(snap)
         return snap

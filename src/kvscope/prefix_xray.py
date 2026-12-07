@@ -14,6 +14,8 @@ _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+|[^\sA-Za-z0-9_]|\s+")
 _ISO_TS_RE = re.compile(
     r"\b20\d{2}[-/]\d{2}[-/]\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b"
 )
+# Unix epoch seconds or milliseconds from 2020 to 2040, optionally fractional.
+_EPOCH_RE = re.compile(r"\b(?:1[6-9]|2[0-1])\d{8}(?:\d{3})?(?:\.\d+)?\b")
 _TIME_LABEL_RE = re.compile(r"\b(?:current\s+time|timestamp|utc|gmt|now|date)\b", re.IGNORECASE)
 _UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 _REQ_ID_RE = re.compile(
@@ -44,6 +46,14 @@ class XRayReport:
     estimated_wasted_ttft_ms: float
     estimated_wasted_tflops: float
     unified_diff: str
+    tokenizer: str = "approximate"
+    block_size: int = 16
+    model_params_b: float = 70.0
+
+    @property
+    def reusable_blocks(self) -> int:
+        """Full KV blocks before the divergence point: what a block-based prefix cache can reuse."""
+        return self.lcp_tokens // self.block_size if self.block_size > 0 else 0
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -66,6 +76,9 @@ class XRayReport:
             "estimated_wasted_ttft_ms": round(self.estimated_wasted_ttft_ms, 2),
             "estimated_wasted_tflops": round(self.estimated_wasted_tflops, 4),
             "unified_diff": self.unified_diff,
+            "tokenizer": self.tokenizer,
+            "block_size": self.block_size,
+            "reusable_blocks": self.reusable_blocks,
         }
 
 
@@ -192,9 +205,11 @@ def _diagnose_culprit(
     win_a = text_a[start:end_a]
     win_b = text_b[start:end_b]
 
-    if (_ISO_TS_RE.search(win_a) and _ISO_TS_RE.search(win_b)) or (
-        _TIME_LABEL_RE.search(win_a) and _TIME_LABEL_RE.search(win_b)
-    ):
+    def _has_clock(w: str) -> bool:
+        return bool(_ISO_TS_RE.search(w) or _EPOCH_RE.search(w))
+
+    # A clock value on either side (one prompt may have it and the other not), or a time label on both.
+    if _has_clock(win_a) or _has_clock(win_b) or (_TIME_LABEL_RE.search(win_a) and _TIME_LABEL_RE.search(win_b)):
         return (
             "timestamp_jitter",
             (
@@ -265,29 +280,42 @@ def analyze_prompts(
     prompts: Sequence[Union[str, Dict[str, Any]]],
     model_params_b: float = 70.0,
     prefill_tok_per_sec: float = 4000.0,
+    tokenizer: Optional["ServerTokenizer"] = None,
+    block_size: int = 16,
 ) -> XRayReport:
-    """Analyze 2+ prompts (strings or OpenAI chat JSON dicts) for silent KV prefix misses."""
+    """Analyze 2+ prompts (strings or OpenAI chat JSON dicts) for silent KV prefix misses.
+
+    With a `tokenizer` (the server's own /tokenize, chat template included) token counts and
+    offsets are exact; otherwise a built-in approximate tokenizer is used.
+    """
     if len(prompts) < 2:
         raise ValueError("prefix-xray requires at least 2 prompts to compare.")
 
     serialized = [serialize_prompt(p) for p in prompts]
-    tokenized = [tokenize_approx(s) for s in serialized]
+    if tokenizer is not None:
+        tokenized: List[Sequence[Any]] = [tokenizer.tokenize(p) for p in prompts]
+    else:
+        tokenized = [tokenize_approx(s) for s in serialized]
 
-    # Compare Prompt 0 against the earliest-diverging peer across all provided prompts
-    best_idx = 1
-    min_lcp_chars = _lcp_str(serialized[0], serialized[1])
-    for idx in range(2, len(serialized)):
-        cand = _lcp_str(serialized[0], serialized[idx])
-        if cand < min_lcp_chars:
-            min_lcp_chars = cand
-            best_idx = idx
+    # Compare prompt 0 against the earliest-diverging peer.
+    if tokenizer is not None:
+        best_idx = min(range(1, len(prompts)), key=lambda i: _lcp_tokens(tokenized[0], tokenized[i]))
+    else:
+        best_idx = min(range(1, len(prompts)), key=lambda i: _lcp_str(serialized[0], serialized[i]))
 
-    text_a = serialized[0]
-    text_b = serialized[best_idx]
     toks_a = tokenized[0]
     toks_b = tokenized[best_idx]
+    text_a = serialized[0]
+    text_b = serialized[best_idx]
+    if tokenizer is not None:
+        # Show the prompt exactly as the model sees it, chat template included.
+        try:
+            text_a = tokenizer.detokenize(list(toks_a))
+            text_b = tokenizer.detokenize(list(toks_b))
+        except ConnectionError:
+            pass
 
-    lcp_chars = min_lcp_chars
+    lcp_chars = _lcp_str(text_a, text_b)
     lcp_tokens = _lcp_tokens(toks_a, toks_b)
     div_byte = len(text_a[:lcp_chars].encode("utf-8"))
 
@@ -337,7 +365,79 @@ def analyze_prompts(
         estimated_wasted_ttft_ms=wasted_ttft_ms,
         estimated_wasted_tflops=wasted_tflops,
         unified_diff=unified_diff,
+        tokenizer=tokenizer.name if tokenizer is not None else "approximate",
+        block_size=block_size,
+        model_params_b=model_params_b,
     )
+
+
+class ServerTokenizer:
+    """Tokenize with a running vLLM or SGLang server (`POST /tokenize`), chat template included."""
+
+    def __init__(self, base_url: str, timeout: float = 10.0) -> None:
+        self.base = base_url.rstrip("/")
+        if self.base.endswith("/metrics"):
+            self.base = self.base[: -len("/metrics")]
+        if "://" not in self.base:
+            self.base = "http://" + self.base
+        self.timeout = timeout
+        models = self._call("GET", "/v1/models", None)
+        data = models.get("data") or []
+        if not data:
+            raise ConnectionError(f"{self.base}/v1/models lists no model.")
+        self.model = str(data[0].get("id"))
+        self.chat_template = True  # set to False if /tokenize rejects chat messages
+        self.name = f"server ({self.model})"
+
+    def _call(self, method: str, path: str, body: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        import urllib.error
+        import urllib.request
+
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(
+            self.base + path, data=data, method=method, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
+                return json.loads(resp.read().decode("utf-8"))  # type: ignore[no-any-return]
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:300]
+            raise ConnectionError(f"{self.base}{path} returned HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, OSError) as exc:
+            raise ConnectionError(f"Could not reach {self.base}{path}: {getattr(exc, 'reason', exc)}") from exc
+
+    def tokenize(self, item: Union[str, Dict[str, Any]]) -> List[int]:
+        parsed = _try_parse_json(item)
+        body: Dict[str, Any] = {"model": self.model}
+        if self.chat_template and parsed is not None and isinstance(parsed.get("messages"), list):
+            body["messages"] = parsed["messages"]
+            if parsed.get("tools"):
+                body["tools"] = parsed["tools"]
+            body["add_generation_prompt"] = True
+            try:
+                return self._tokens(self._call("POST", "/tokenize", body))
+            except ConnectionError as exc:
+                if "HTTP 400" not in str(exc) and "HTTP 422" not in str(exc):
+                    raise
+                # Older servers (e.g. SGLang 0.5.x) only tokenize plain prompts.
+                self.chat_template = False
+                self.name = f"server ({self.model}, no chat template)"
+            body = {"model": self.model}
+        body["prompt"] = serialize_prompt(item) if parsed is not None else str(item)
+        return self._tokens(self._call("POST", "/tokenize", body))
+
+    def _tokens(self, resp: Dict[str, Any]) -> List[int]:
+        tokens = resp.get("tokens")
+        if not isinstance(tokens, list):
+            raise ConnectionError(f"{self.base}/tokenize returned no token list.")
+        return [int(t) for t in tokens]
+
+    def detokenize(self, tokens: List[int]) -> str:
+        resp = self._call("POST", "/detokenize", {"model": self.model, "tokens": tokens, "skip_special_tokens": False})
+        text = resp.get("prompt", resp.get("text"))  # vLLM: "prompt", SGLang: "text"
+        if not isinstance(text, str):
+            raise ConnectionError(f"{self.base}/detokenize returned no text.")
+        return text
 
 
 def format_xray_report(report: XRayReport, color: bool = True) -> str:
@@ -363,10 +463,19 @@ def format_xray_report(report: XRayReport, color: bool = True) -> str:
         f"  Divergence offset  : {YELLOW}byte {report.divergence_byte_offset}{RST} "
         f"| {YELLOW}token #{report.divergence_token_offset}{RST}",
         f"  Culprit detected   : {RED}{BOLD}{report.culprit_category}{RST}",
-        f"  Wasted prefill     : {report.wasted_prefill_tokens} tokens "
+        f"  Reusable from cache: {report.reusable_blocks} full blocks of {report.block_size} tokens "
+        f"({report.reusable_blocks * report.block_size} tokens)",
+        f"  Recomputed prefill : {report.wasted_prefill_tokens} tokens per request "
         f"(~{report.estimated_wasted_ttft_ms:.1f} ms TTFT, "
-        f"~{report.estimated_wasted_tflops:.2f} TFLOPs @ 70B)",
-        f"  {DIM}Token counts use a built-in approximate tokenizer; the byte offset is exact.{RST}",
+        f"~{report.estimated_wasted_tflops:.2f} TFLOPs @ {report.model_params_b:g}B, estimated)",
+        (
+            f"  {DIM}Tokens: exact, from {report.tokenizer} with its chat template.{RST}"
+            if report.tokenizer.startswith("server") and "no chat template" not in report.tokenizer
+            else f"  {DIM}Tokens: from {report.tokenizer}; its /tokenize does not accept chat messages, so the template "
+            f"is approximated.{RST}"
+            if report.tokenizer.startswith("server")
+            else f"  {DIM}Tokens: approximate (pass --url to use your server's tokenizer); the byte offset is exact.{RST}"
+        ),
         "",
         f"  {BOLD}Why:{RST} {report.culprit_explanation}",
         f"  {BOLD}Fix:{RST} {GREEN}{report.fix_suggestion}{RST}",

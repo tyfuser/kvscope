@@ -42,6 +42,6 @@ Open an issue with the engine and version, the command you ran, and the relevant
 loaded server, then render them:
 
 ```bash
-kvscope --url http://<server>:8000 --steps 5 --interval 3 > frames.ansi
-python scripts/ansi_to_svg.py frames.ansi docs/kvscope.svg --title "kvscope --url ..."
+COLUMNS=96 kvscope http://<server>:8000 --steps 6 -n 3 > frames.ansi
+python scripts/ansi_to_svg.py frames.ansi docs/kvscope.svg --title "kvscope (...)"
 ```

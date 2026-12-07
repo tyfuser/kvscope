@@ -1,4 +1,4 @@
-"""Comprehensive pytest suite for kvscope (scraper, OOM ETA, prefix-xray, CLI, MCP)."""
+"""Test suite for kvscope (scraper, status and hints, prefix-xray, CLI, MCP, proxy)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,9 @@ from kvscope.proxy import create_proxy_server
 from kvscope.scraper import (
     DemoWorkloadGenerator,
     MetricsScraper,
-    estimate_oom_eta,
+    classify_status,
+    diagnose,
+    discover_server,
     extract_kv_snapshot,
     normalize_metrics_url,
     parse_prometheus_text,
@@ -51,7 +53,8 @@ vllm:gpu_prefix_cache_hit_rate{model_name="Llama-3.3-70B"} 0.735
     assert snap.requests_running == 28
     assert snap.requests_waiting == 6
     assert snap.preemptions_total == 14.0
-    assert snap.status == "ELEVATED"
+    # One scrape cannot measure a preemption rate, so 6 waiting requests mean QUEUEING.
+    assert snap.status == "QUEUEING"
 
 
 def test_parse_sglang_prometheus_metrics() -> None:
@@ -68,7 +71,7 @@ sglang:num_running_reqs{model="Qwen2.5-72B"} 32
     assert snap.prefix_cache_hit_rate == pytest.approx(0.88)
     assert snap.requests_waiting == 5
     assert snap.requests_running == 32
-    assert snap.status == "PREEMPTION_STORM"
+    assert snap.status == "QUEUEING"
 
 
 def test_parse_paged_infer_prometheus_metrics() -> None:
@@ -88,25 +91,63 @@ paged_infer_preemptions_total 0
     assert snap.status == "HEALTHY"
 
 
-def test_oom_eta_calculation() -> None:
-    # Rising linearly at +0.02/sec from 0.50 -> 0.58 over 4s; to reach 0.98 needs (0.40 / 0.02) = 20s
-    samples = [(0.0, 0.50), (2.0, 0.54), (4.0, 0.58)]
-    eta = estimate_oom_eta(samples, threshold=0.98)
-    assert eta is not None
-    assert eta == pytest.approx(20.0, rel=1e-2)
+def test_status_is_driven_by_preemptions_and_queue_not_kv_usage() -> None:
+    # A full KV cache with nothing waiting is normal for vLLM / SGLang.
+    assert classify_status(running=20, waiting=0, preemptions_per_sec=0.0) == "HEALTHY"
+    assert classify_status(running=0, waiting=0, preemptions_per_sec=0.0) == "IDLE"
+    assert classify_status(running=20, waiting=3, preemptions_per_sec=0.0) == "QUEUEING"
+    assert classify_status(running=20, waiting=3, preemptions_per_sec=0.5) == "PREEMPTING"
+    full = MetricsScraper("http://x").parse_snapshot(
+        "vllm:kv_cache_usage_perc 0.99\nvllm:num_requests_running 20\n", timestamp=0.0
+    )
+    assert full.status == "HEALTHY" and full.hints == []
 
-    # Flat or draining -> None
-    assert estimate_oom_eta([(0.0, 0.60), (2.0, 0.55)]) is None
-    # Already >= threshold -> 0.0
-    assert estimate_oom_eta([(0.0, 0.95), (2.0, 0.99)], threshold=0.98) == 0.0
+
+def test_preemption_rate_uses_a_window_not_one_interval() -> None:
+    scraper = MetricsScraper("http://x")
+    base = "vllm:kv_cache_usage_perc 0.99\nvllm:num_requests_running 10\nvllm:num_requests_waiting 4\n"
+    for t, total in [(0, 0), (2, 10), (4, 20), (6, 20), (8, 20), (10, 20)]:
+        snap = scraper.parse_snapshot(base + f"vllm:num_preemptions_total {total}\n", timestamp=float(t))
+    # 20 preemptions over the last 10 s, although the last 3 intervals had none.
+    assert snap.preemptions_per_sec == pytest.approx(2.0)
+    assert snap.status == "PREEMPTING"
+    text = " ".join(h["text"] for h in snap.hints)
+    assert "--gpu-memory-utilization" in text and "--max-num-seqs" in text
+
+
+def test_hints_use_engine_specific_flags_and_flag_imbalance() -> None:
+    scraper = MetricsScraper("http://x")
+    page = (
+        'sglang:token_usage{dp_rank="0"} 0.95\nsglang:token_usage{dp_rank="1"} 0.40\n'
+        'sglang:num_running_reqs{dp_rank="0"} 8\nsglang:num_queue_reqs{dp_rank="0"} 5\n'
+        'sglang:num_running_reqs{dp_rank="1"} 3\nsglang:cache_hit_rate 0.05\n'
+    )
+    snap = scraper.parse_snapshot(page, timestamp=0.0)
+    text = " | ".join(h["text"] for h in snap.hints)
+    assert "--mem-fraction-static" in text
+    assert "unbalanced" in text
+    assert "prefix-xray" in text
+    assert len(diagnose(snap)) <= 3
+
+
+def test_queue_with_free_kv_points_at_batch_limit() -> None:
+    snap = MetricsScraper("http://x").parse_snapshot(
+        "vllm:kv_cache_usage_perc 0.3\nvllm:num_requests_running 256\nvllm:num_requests_waiting 40\n",
+        timestamp=0.0,
+    )
+    assert any("batch limit" in h["text"] for h in snap.hints)
 
 
 def test_demo_workload_generator_progression() -> None:
     gen = DemoWorkloadGenerator(engine="vllm")
-    snaps = [gen.next_snapshot() for _ in range(7)]
+    snaps = [gen.next_snapshot() for _ in range(len(gen._SCRIPT))]
     assert snaps[0].status == "HEALTHY"
-    assert any(s.status in ("PREEMPTION_STORM", "OOM_IMMINENT") for s in snaps)
-    assert snaps[-1].preemptions_total > 0
+    assert {"QUEUEING", "PREEMPTING"} <= {s.status for s in snaps}
+    assert snaps[-1].status == "HEALTHY"
+    assert len(snaps[0].per_engine) == 2
+    assert "external_prefix_hit_rate" in snaps[0].kv_tiers
+    sg = DemoWorkloadGenerator(engine="sglang")
+    assert [sg.next_snapshot() for _ in range(7)][-1].preemptions_total > 0
 
 
 # --- prefix-xray Diagnostic Tests ---
@@ -176,8 +217,9 @@ def test_cli_demo_once_and_prefix_xray(capsys: pytest.CaptureFixture[str]) -> No
     assert rc_demo == 0
     out_demo = capsys.readouterr().out
     assert "kvscope" in out_demo
-    assert "KV-Cache Usage" in out_demo
-    assert "OOM ETA" in out_demo
+    assert "PREEMPTING" in out_demo
+    assert "Diagnosis" in out_demo
+    assert "OOM" not in out_demo
 
     rc_json = main(["--demo", "--once", "--json"])
     assert rc_json == 0
@@ -263,7 +305,7 @@ def test_mcp_stdio_loop() -> None:
                 "method": "tools/call",
                 "params": {
                     "name": "inspect_kv_metrics",
-                    "arguments": {"url": "demo", "engine": "paged-infer"},
+                    "arguments": {"url": "demo", "engine": "sglang"},
                 },
             }
         )
@@ -276,7 +318,8 @@ def test_mcp_stdio_loop() -> None:
     assert len(lines) == 2
     assert lines[0]["id"] == 10
     payload = json.loads(lines[1]["result"]["content"][0]["text"])
-    assert payload["engine"] == "paged-infer"
+    assert payload["engine"] == "sglang"
+    assert payload["hints"]
 
 
 # --- vLLM V1 Windowed Delta, URL Security, TUI Label & Proxy Tests ---
@@ -367,7 +410,7 @@ vllm:num_requests_waiting{engine="1",model_name="m"} 0
     assert snap.per_engine[0]["kv_cache_usage"] == pytest.approx(0.93)
     assert snap.per_engine[1]["running"] == 2
     out = render_dashboard(snap, history=[], target="t", color=False)
-    assert "Per engine replica" in out and "93.0%" in out and "10.0%" in out
+    assert "Engines (2 replicas)" in out and "93.0%" in out and "10.0%" in out
 
 
 def test_single_engine_has_no_per_engine_rows() -> None:
@@ -532,3 +575,156 @@ def test_kvscope_proxy_live_interception() -> None:
         proxy.server_close()
         upstream.shutdown()
         upstream.server_close()
+
+
+# --- Discovery, error messages and the interactive loop ---
+
+
+class _MetricsHandler(http.server.BaseHTTPRequestHandler):
+    body = "vllm:kv_cache_usage_perc 0.5\n"
+    status = 200
+
+    def do_GET(self) -> None:  # noqa: N802
+        self.send_response(self.status)
+        self.end_headers()
+        self.wfile.write(self.body.encode())
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+def _serve(body: str, status: int = 200) -> http.server.HTTPServer:
+    handler = type("H", (_MetricsHandler,), {"body": body, "status": status})
+    srv = http.server.HTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def test_discover_server_skips_non_engine_endpoints() -> None:
+    other = _serve("process_cpu_seconds_total 1.0\n")
+    engine = _serve("vllm:num_requests_running 1\n")
+    try:
+        base_other = f"http://127.0.0.1:{other.server_address[1]}"
+        base_engine = f"http://127.0.0.1:{engine.server_address[1]}"
+        assert discover_server([base_other, base_engine]) == base_engine
+        assert discover_server([base_other]) is None
+    finally:
+        other.shutdown()
+        engine.shutdown()
+
+
+def test_errors_explain_the_likely_fix(capsys: pytest.CaptureFixture[str]) -> None:
+    missing = _serve("not found", status=404)
+    try:
+        rc = main([f"http://127.0.0.1:{missing.server_address[1]}", "--once"])
+        assert rc == 1
+        assert "--enable-metrics" in capsys.readouterr().err
+    finally:
+        missing.shutdown()
+
+    wrong = _serve("process_cpu_seconds_total 1.0\n")
+    try:
+        rc = main([f"http://127.0.0.1:{wrong.server_address[1]}", "--once"])
+        assert rc == 1
+        assert "right port" in capsys.readouterr().err
+    finally:
+        wrong.shutdown()
+
+    srv = _serve("")
+    port = srv.server_address[1]
+    srv.shutdown()
+    srv.server_close()
+    rc = main([f"http://127.0.0.1:{port}", "--once"])
+    assert rc == 1
+    assert "connection refused" in capsys.readouterr().err.lower()
+
+
+def test_positional_url_and_no_color_env(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    srv = _serve('vllm:kv_cache_usage_perc{engine="0"} 0.42\nvllm:num_requests_running{engine="0"} 3\n')
+    monkeypatch.setenv("NO_COLOR", "1")
+    try:
+        rc = main([f"http://127.0.0.1:{srv.server_address[1]}", "--once"])
+        out = capsys.readouterr().out
+        assert rc == 0 and "42.0%" in out and "\033[" not in out
+    finally:
+        srv.shutdown()
+
+
+def test_run_live_quits_on_q(monkeypatch: pytest.MonkeyPatch) -> None:
+    from kvscope import live
+
+    keys = iter(["p", "?", "r", "q"])
+    monkeypatch.setattr(live.KeyReader, "read", lambda self, timeout: next(keys))
+    calls = {"tick": 0, "reset": 0}
+
+    def tick() -> None:
+        calls["tick"] += 1
+
+    def reset() -> None:
+        calls["reset"] += 1
+
+    out = io.StringIO()
+    monkeypatch.setattr(live.sys, "stdout", out)
+    rc = live.run_live(tick, lambda w, footer: f"frame {w}\n{footer}\n", reset, interval=0.2)
+    text = out.getvalue()
+    assert rc == 0 and calls["tick"] >= 1 and calls["reset"] == 1
+    assert text.startswith("\033[?1049h") and text.endswith("\033[?1049l")
+    assert "PAUSED" in text
+
+
+def test_prefix_xray_uses_server_tokenizer_with_chat_messages(capsys: pytest.CaptureFixture[str]) -> None:
+    seen = []
+
+    class Tok(http.server.BaseHTTPRequestHandler):
+        def _send(self, obj: object) -> None:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(obj).encode())
+
+        def do_GET(self) -> None:  # noqa: N802
+            self._send({"data": [{"id": "qwen-test"}]})
+
+        def do_POST(self) -> None:  # noqa: N802
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path == "/detokenize":
+                self._send({"prompt": "".join(chr(t) for t in body["tokens"])})
+                return
+            seen.append(body)
+            text = json.dumps(body.get("messages") or body.get("prompt"))
+            self._send({"tokens": [ord(c) for c in text], "count": len(text), "max_model_len": 4096})
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Tok)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{srv.server_address[1]}"
+        rc = main(
+            [
+                "prefix-xray",
+                str(EXAMPLES_DIR / "prompt_a.json"),
+                str(EXAMPLES_DIR / "prompt_b.json"),
+                "--url",
+                url,
+                "--no-color",
+                "--block-size",
+                "8",
+            ]
+        )
+        out = capsys.readouterr().out
+        assert rc == 0
+        assert "exact, from server (qwen-test)" in out
+        assert "blocks of 8 tokens" in out
+        assert seen and all(b["model"] == "qwen-test" and "messages" in b for b in seen)
+        assert "04:12:09Z" in out  # divergence window comes from the detokenized prompt
+    finally:
+        srv.shutdown()
+
+
+def test_epoch_timestamp_present_on_one_side_is_timestamp_jitter() -> None:
+    base = "You are a helpful assistant. " * 20
+    rep = analyze_prompts([f"Current time: 1796627083.482. {base}", base])
+    assert rep.culprit_category == "timestamp_jitter"
+    rep2 = analyze_prompts([base + "ts=1796627083123 tail", base + "ts=1796627099456 tail"])
+    assert rep2.culprit_category == "timestamp_jitter"

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from typing import Any, Dict, List, Optional, TextIO
 
 from kvscope import __version__
 from kvscope.prefix_xray import analyze_prompts
-from kvscope.scraper import DemoWorkloadGenerator, scrape_url
+from kvscope.scraper import DemoWorkloadGenerator, MetricsScraper
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
@@ -53,7 +54,8 @@ TOOLS: List[Dict[str, Any]] = [
         "description": (
             "Scrape live Prometheus /metrics from a vLLM, SGLang, or paged-infer server "
             "(or pass url='demo' for a deterministic workload replay snapshot) and return "
-            "KV-cache utilization, prefix-cache hit rate, preemption rate, and OOM ETA."
+            "KV-cache utilization (per engine replica), prefix-cache hit rate, preemption rate, KV tier stats, and "
+            "plain-language hints with the next step to take."
         ),
         "inputSchema": {
             "type": "object",
@@ -65,7 +67,7 @@ TOOLS: List[Dict[str, Any]] = [
                 },
                 "engine": {
                     "type": "string",
-                    "enum": ["vllm", "sglang", "paged-infer"],
+                    "enum": ["vllm", "sglang"],
                     "default": "vllm",
                     "description": "Engine profile to simulate when url='demo'.",
                 },
@@ -150,12 +152,14 @@ def handle_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             try:
                 if url.lower() == "demo":
                     gen = DemoWorkloadGenerator(engine=engine)
-                    # Advance a few ticks so trend/OOM ETA are populated
-                    snap = gen.next_snapshot()
-                    for _ in range(4):
+                    for _ in range(6):  # advance to the eventful part of the script
                         snap = gen.next_snapshot()
                 else:
-                    snap = scrape_url(url)
+                    # Two scrapes a second apart, so rates are measured over a real interval.
+                    scraper = MetricsScraper(url)
+                    scraper.scrape()
+                    time.sleep(1.0)
+                    snap = scraper.scrape()
                 return _jsonrpc_result(
                     req_id,
                     {

@@ -6,6 +6,43 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
+### Added
+- **Diagnosis panel**: up to three plain-language findings with the next step, naming the
+  engine's own flags (vLLM `--gpu-memory-utilization` / `--max-num-seqs`, SGLang
+  `--mem-fraction-static` / `--max-running-requests`): preemptions, queueing with a full or a
+  half-empty KV cache, unbalanced data-parallel engines, low prefix-cache hit rate.
+- **Interactive mode** when run in a terminal: alternate screen, `q` quit, `p` pause,
+  `r` reset history, `?` help; adapts to the terminal width; keeps running and shows a banner
+  when the server goes away.
+- `kvscope` with no arguments finds a server on `localhost:8000` (vLLM) or `localhost:30000`
+  (SGLang); the URL can be given positionally (`kvscope http://host:8000`).
+- Errors explain the likely fix: connection refused, timeouts, `404` (SGLang without
+  `--enable-metrics`), and a port that answers without engine metrics.
+- `prefix-xray --url`: exact token offsets from the server's own `/tokenize`, with the chat
+  template applied (vLLM; newer SGLang), shown on the prompt as the model sees it
+  (`/detokenize`). Falls back to plain-prompt tokenization on SGLang 0.5.x.
+- `prefix-xray` reports reusable full KV blocks (`--block-size`, default 16).
+- Unix epoch timestamps are recognised as `timestamp_jitter`, including when only one prompt
+  has one.
+- `NO_COLOR` is honoured; `-n` is short for `--interval`.
+
+### Changed
+- **Status is now `IDLE`, `HEALTHY`, `QUEUEING` or `PREEMPTING`**, driven by preemptions and
+  the queue. A full KV cache is normal for vLLM and SGLang (the pool is reserved up front), so
+  it no longer triggers an alarm on its own.
+- Preemptions per second are measured over the last 10 seconds instead of one refresh.
+- `--demo` replays Prometheus pages through the real parser: two engines, the KV tier panel,
+  and a timestamp creeping into the system prompt and being removed again.
+- The MCP `inspect_kv_metrics` tool scrapes twice, a second apart, so rates are real.
+
+### Removed
+- "OOM ETA" and the `OOM_IMMINENT` / `PREEMPTION_STORM` / `ELEVATED` statuses: the engines do
+  not run out of memory when the KV cache fills up; they preempt or queue.
+- The JSON field `oom_eta_seconds`; snapshots gain `hints`.
+- Demo-only "culprit" lines in the dashboard (use `kvscope prefix-xray`).
+
 ## [0.2.0] - 2026-12-07
 
 First release on PyPI, under the new name **kvscope** (the PyPI name `kvtop` belongs
@@ -38,5 +75,6 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tyfuser/kvscope/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tyfuser/kvscope/releases/tag/v0.2.0
