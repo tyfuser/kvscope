@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import sys
 import time
 from pathlib import Path
 from typing import List, Optional, Sequence
 
 from kvscope import __version__
+from kvscope.live import run_live
 from kvscope.mcp_server import run_mcp_server
-from kvscope.prefix_xray import analyze_prompts, format_xray_report
+from kvscope.prefix_xray import ServerTokenizer, analyze_prompts, format_xray_report
 from kvscope.proxy import create_proxy_server
-from kvscope.scraper import DemoWorkloadGenerator, KVMetricsSnapshot, MetricsScraper
+from kvscope.scraper import DemoWorkloadGenerator, KVMetricsSnapshot, MetricsScraper, discover_server
 from kvscope.tui import render_dashboard
 
 
@@ -41,6 +44,16 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
         default=4000.0,
         help="Assumed prefill tokens/sec for TTFT waste estimate (default: 4000).",
     )
+    parser.add_argument(
+        "--url",
+        help="vLLM / SGLang server whose /tokenize (and chat template) gives exact token offsets.",
+    )
+    parser.add_argument(
+        "--block-size",
+        type=int,
+        default=16,
+        help="KV block size used to count reusable blocks (vLLM default 16; SGLang radix cache: 1).",
+    )
     args = parser.parse_args(argv)
 
     if len(args.files) < 2:
@@ -55,11 +68,24 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
             return 2
         prompts.append(p.read_text(encoding="utf-8", errors="replace"))
 
-    report = analyze_prompts(
-        prompts,
-        model_params_b=args.model_params_b,
-        prefill_tok_per_sec=args.prefill_tps,
-    )
+    tokenizer = None
+    if args.url:
+        try:
+            tokenizer = ServerTokenizer(args.url)
+        except (ConnectionError, ValueError) as exc:
+            print(f"kvscope prefix-xray: {exc}", file=sys.stderr)
+            return 1
+    try:
+        report = analyze_prompts(
+            prompts,
+            model_params_b=args.model_params_b,
+            prefill_tok_per_sec=args.prefill_tps,
+            tokenizer=tokenizer,
+            block_size=max(1, args.block_size),
+        )
+    except ConnectionError as exc:
+        print(f"kvscope prefix-xray: {exc}", file=sys.stderr)
+        return 1
 
     if args.json:
         sys.stdout.write(json.dumps(report.to_dict(), indent=2) + "\n")
@@ -68,110 +94,141 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
+_MONITOR_EPILOG = """examples:
+  kvscope                          find a vLLM / SGLang server on localhost:8000 or :30000
+  kvscope http://gpu-box:8000      watch a remote server
+  kvscope --demo                   scripted replay, no GPU needed
+  kvscope URL --once --json        one machine-readable snapshot
+
+other commands:
+  kvscope prefix-xray A B [...]    find what breaks prefix caching between prompts
+  kvscope proxy                    run prefix-xray on live /v1/chat/completions traffic
+  kvscope mcp                      MCP server for coding agents
+"""
+
+
 def _run_monitor_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="kvscope",
-        description=(
-            "nvtop for the KV cache of vLLM, SGLang & paged-infer: per-replica KV "
-            "usage, preemptions, KV offload tiers, PD transfer, and silent "
-            "prefix-cache misses."
-        ),
+        description="nvtop for the KV cache of vLLM and SGLang servers.",
+        epilog=_MONITOR_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "--url",
-        default="http://localhost:8000",
-        help="vLLM / SGLang / paged-infer base URL or /metrics endpoint.",
-    )
-    parser.add_argument(
-        "--demo",
-        action="store_true",
-        help="Run deterministic bursty-workload replay with zero GPU required.",
-    )
+    parser.add_argument("target", nargs="?", help="Server base URL or /metrics URL (default: auto-detect).")
+    parser.add_argument("--url", help=argparse.SUPPRESS)  # kept for 0.2 compatibility
+    parser.add_argument("--demo", action="store_true", help="Scripted replay of a real-looking workload, no GPU.")
     parser.add_argument(
         "--engine",
-        choices=["vllm", "sglang", "paged-infer"],
+        choices=["vllm", "sglang"],
         default="vllm",
-        help="Simulated engine profile in --demo mode (default: vllm).",
+        help="Engine to imitate in --demo (default: vllm).",
     )
-    parser.add_argument(
-        "--interval",
-        type=float,
-        default=1.0,
-        help="Refresh interval in seconds (default: 1.0).",
-    )
-    parser.add_argument(
-        "--once",
-        action="store_true",
-        help="Render a single snapshot and exit.",
-    )
-    parser.add_argument(
-        "--steps",
-        type=int,
-        default=0,
-        help="Number of frames to render before exiting (0 = infinite unless --once).",
-    )
-    parser.add_argument("--json", action="store_true", help="Output JSON snapshot(s).")
-    parser.add_argument("--no-color", action="store_true", help="Disable ANSI colors.")
+    parser.add_argument("-n", "--interval", type=float, default=1.0, help="Refresh interval in seconds (default: 1).")
+    parser.add_argument("--once", action="store_true", help="Print one snapshot and exit.")
+    parser.add_argument("--steps", type=int, default=0, help="Print N snapshots and exit (non-interactive).")
+    parser.add_argument("--json", action="store_true", help="Print JSON lines instead of the dashboard.")
+    parser.add_argument("--no-color", action="store_true", help="Disable colors (also honours NO_COLOR).")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
 
-    max_steps = 1 if args.once else (args.steps if args.steps > 0 else None)
-    history: List[KVMetricsSnapshot] = []
-    gen = DemoWorkloadGenerator(engine=args.engine) if args.demo else None
-    scraper: Optional[MetricsScraper] = None
-    if gen is None:
+    color = not args.no_color and "NO_COLOR" not in os.environ
+    url = args.target or args.url
+    if args.demo:
+        gen = DemoWorkloadGenerator(engine=args.engine)
+        target = "demo"
+        if args.once:  # show the most eventful moment
+            for _ in range(6):
+                gen.next_snapshot()
+
+        def sample() -> KVMetricsSnapshot:
+            return gen.next_snapshot()
+
+        def history() -> List[KVMetricsSnapshot]:
+            return gen.history[:-1]
+
+        def reset() -> None:
+            del gen.history[:-1]
+
+    else:
+        if url is None:
+            url = discover_server()
+            if url is None:
+                print(
+                    "kvscope: no vLLM or SGLang server found on localhost:8000 or localhost:30000.\n"
+                    "  Point it at one:  kvscope http://<host>:<port>\n"
+                    "  Or look around:   kvscope --demo",
+                    file=sys.stderr,
+                )
+                return 1
         try:
-            scraper = MetricsScraper(args.url)
+            scraper = MetricsScraper(url)
         except ValueError as exc:
             print(f"kvscope: error: {exc}", file=sys.stderr)
             return 2
-    target = f"demo ({args.engine})" if args.demo else args.url
-    culprits = DemoWorkloadGenerator.DEMO_CULPRITS if args.demo else None
+        target = url
 
+        def sample() -> KVMetricsSnapshot:
+            snap = scraper.scrape()
+            if snap.engine == "unknown":
+                scraper.history.pop()
+                raise ConnectionError(
+                    f"{scraper.url} answered, but with no vLLM, SGLang or paged-infer metrics. Is this the right port?"
+                )
+            return snap
+
+        def history() -> List[KVMetricsSnapshot]:
+            return scraper.history[:-1]
+
+        def reset() -> None:
+            del scraper.history[:-1]
+
+    interactive = sys.stdout.isatty() and not (args.once or args.json or args.steps)
+    if interactive:
+        state: dict = {"snap": None, "error": None}
+
+        def tick() -> None:
+            try:
+                state["snap"], state["error"] = sample(), None
+            except ConnectionError as exc:
+                state["error"] = f"{exc}  (retrying)"
+
+        def render(width: int, footer: str) -> str:
+            if state["snap"] is None:
+                return f"kvscope · {target}\n\n{state['error'] or 'connecting…'}\n\n{footer}\n"
+            return render_dashboard(
+                state["snap"],
+                history(),
+                target=target,
+                color=color,
+                width=width,
+                footer=footer,
+                banner=state["error"],
+            )
+
+        return run_live(tick, render, reset, max(0.2, args.interval))
+
+    max_steps = 1 if args.once else (args.steps if args.steps > 0 else None)
+    width = shutil.get_terminal_size((100, 40)).columns
     step = 0
     try:
         while max_steps is None or step < max_steps:
-            if gen is not None:
-                # In --once mode, advance to the preemption-storm frame for an informative snapshot
-                if args.once and step == 0:
-                    for _ in range(5):
-                        snap = gen.next_snapshot()
-                    history = gen.history[:-1]
-                else:
-                    snap = gen.next_snapshot()
-                    history = gen.history[:-1]
-            else:
-                assert scraper is not None
-                try:
-                    snap = scraper.scrape()
-                except (ConnectionError, ValueError) as exc:
-                    print(f"kvscope: error: {exc}", file=sys.stderr)
-                    return 1
-                history = scraper.history[:-1]
-
+            try:
+                snap = sample()
+            except ConnectionError as exc:
+                print(f"kvscope: {exc}", file=sys.stderr)
+                return 1
             if args.json:
                 sys.stdout.write(json.dumps(snap.to_dict()) + "\n")
-                sys.stdout.flush()
             else:
-                if not args.once and step > 0 and sys.stdout.isatty():
-                    sys.stdout.write("\033[2J\033[H")
-                sys.stdout.write(
-                    render_dashboard(
-                        snap,
-                        history=history,
-                        target=target,
-                        culprits=culprits,
-                        color=not args.no_color,
-                    )
-                )
-                sys.stdout.flush()
-
+                if step:
+                    sys.stdout.write("\n")
+                sys.stdout.write(render_dashboard(snap, history(), target=target, color=color, width=width))
+            sys.stdout.flush()
             step += 1
             if max_steps is None or step < max_steps:
                 time.sleep(max(0.05, args.interval))
     except KeyboardInterrupt:
         return 0
-
     return 0
 
 

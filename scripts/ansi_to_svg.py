@@ -2,8 +2,8 @@
 
 Usage: python scripts/ansi_to_svg.py frames.ansi docs/kvscope.svg [--title TEXT] [--seconds 2.5]
 
-Each dashboard frame (starting with "kvscope — ") becomes one step of a looping animation.
-Only the SGR codes kvscope emits are handled: reset, bold, dim and four colors.
+Each dashboard frame (starting with "kvscope <engine> · ") becomes one step of a looping animation.
+Only the SGR codes kvscope emits are handled: reset, bold, dim, reverse and four colors.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import re
 from typing import List, Tuple
 
 SGR_RE = re.compile(r"\x1b\[([0-9;]*)m")
+HEADER_RE = re.compile(r"^kvscope \S+ · ")  # first line of each dashboard frame
 COLORS = {"31": "#ff6b6b", "32": "#51cf66", "33": "#fcc419", "36": "#4dabf7"}
 FG, DIM_FG, BG = "#d0d7de", "#7d8590", "#0d1117"
 CW, LH, PAD, TOP = 8.4, 18.0, 16.0, 40.0  # char width, line height, padding, title bar
@@ -35,6 +36,8 @@ def parse_line(line: str) -> List[Tuple[str, str, bool]]:
                 color = DIM_FG
             elif code in COLORS:
                 color = COLORS[code]
+            elif code == "7":
+                color = "REV:" + color
         pos = m.end()
     if pos < len(line):
         runs.append((line[pos:], color, bold))
@@ -51,6 +54,13 @@ def render_frame(lines: List[str]) -> str:
                 continue
             x = PAD + col * CW
             weight = ' font-weight="700"' if bold else ""
+            if color.startswith("REV:"):
+                fill = color[4:]
+                out.append(
+                    f'<rect x="{x:.1f}" y="{y - LH + 5:.1f}" width="{len(text) * CW:.1f}" height="{LH:.1f}" '
+                    f'rx="3" fill="{fill}"/>'
+                )
+                color = BG
             out.append(
                 f'<text x="{x:.1f}" y="{y:.1f}" fill="{color}"{weight} textLength="{len(text) * CW:.1f}" '
                 f'lengthAdjust="spacingAndGlyphs">{html.escape(text)}</text>'
@@ -70,7 +80,7 @@ def main() -> None:
     raw = open(args.src, encoding="utf-8").read().replace("\x1b[2J\x1b[H", "")
     frames: List[List[str]] = []
     for line in raw.rstrip("\n").split("\n"):
-        if SGR_RE.sub("", line).startswith("kvscope — ") or not frames:
+        if HEADER_RE.match(SGR_RE.sub("", line)) or not frames:
             frames.append([])
         frames[-1].append(line)
     rows = max(len(f) for f in frames)

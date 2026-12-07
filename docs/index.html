@@ -250,7 +250,7 @@
     <div class="controls">
       <button class="btn btn-cyan" onclick="actionBurstShared()">Burst Shared-Prefix Traffic</button>
       <button class="btn btn-amber" onclick="actionInjectJitter()">Inject 1-Token Timestamp Jitter</button>
-      <button class="btn btn-rose" onclick="actionTriggerStorm()">Trigger OOM Preemption Storm</button>
+      <button class="btn btn-rose" onclick="actionTriggerStorm()">Trigger Preemption Storm</button>
       <button class="btn btn-emerald" onclick="actionEnableAPC()">Enable APC / RadixCache</button>
       <button class="btn" onclick="actionReset()">Reset</button>
     </div>
@@ -272,8 +272,8 @@
         <div class="kpi-sub" id="kpi-queue">Running: 14 · Waiting: 0</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Estimated OOM ETA</div>
-        <div class="kpi-val" id="kpi-eta" style="color:var(--emerald)">stable</div>
+        <div class="kpi-label">Preemption rate (last ~2s)</div>
+        <div class="kpi-val" id="kpi-eta" style="color:var(--emerald)">0.0/s</div>
         <div class="kpi-sub" id="kpi-status">Status: HEALTHY</div>
       </div>
     </div>
@@ -303,7 +303,7 @@
         <div class="legend">
           <span><i class="swatch" style="background:#38bdf8"></i>KV Usage %</span>
           <span><i class="swatch" style="background:#10b981"></i>Prefix Hit %</span>
-          <span><i class="swatch" style="background:#f43f5e"></i>OOM Threshold (95%)</span>
+          <span><i class="swatch" style="background:#f43f5e"></i>KV full (95%) — normal, not an error</span>
         </div>
         <div class="log-box" id="eventLog"></div>
       </div>
@@ -388,6 +388,7 @@ let targetHit = 0.89;
 let currentUsage = 0.38;
 let currentHit = 0.89;
 let preemptions = 0;
+const preemptHistory = [];
 let runningReqs = 14;
 let waitingReqs = 0;
 const usageHistory = [];
@@ -446,7 +447,7 @@ function actionTriggerStorm() {
   targetHit = 0.06;
   runningReqs = 32;
   waitingReqs = 24;
-  addLog('OOM PREEMPTION STORM triggered: KV blocks exhausted (98.5%), swapping/recomputing active sequences!', '#f43f5e');
+  addLog('PREEMPTION STORM: KV blocks exhausted and new requests keep arriving, so the scheduler evicts and recomputes running sequences.', '#f43f5e');
 }
 
 function actionEnableAPC() {
@@ -469,6 +470,7 @@ function actionReset() {
   currentUsage = 0.38;
   currentHit = 0.89;
   preemptions = 0;
+  preemptHistory.length = 0;
   runningReqs = 14;
   waitingReqs = 0;
   usageHistory.length = 0;
@@ -547,27 +549,19 @@ function updateKPIs() {
   document.getElementById('kpi-preempt').textContent = String(preemptions);
   document.getElementById('kpi-queue').textContent = `Running: ${runningReqs} · Waiting: ${waitingReqs}`;
 
-  // Estimate OOM ETA from recent slope
-  let etaText = 'stable (∞)';
-  let etaColor = 'var(--emerald)';
-  if (currentUsage >= 0.96) {
-    etaText = 'NOW (<1s!)';
-    etaColor = 'var(--rose)';
-  } else if (usageHistory.length >= 6) {
-    const slopePerSec = (usageHistory[usageHistory.length - 1] - usageHistory[usageHistory.length - 6]) / (5 * 0.18);
-    if (slopePerSec > 0.004) {
-      const sec = Math.max(1, (0.98 - currentUsage) / slopePerSec);
-      etaText = sec.toFixed(1) + 's';
-      etaColor = sec < 20 ? 'var(--rose)' : 'var(--amber)';
-    }
-  }
+  // Preemption rate over a sliding window (same idea as the CLI's 10s window)
+  preemptHistory.push(preemptions);
+  if (preemptHistory.length > 12) preemptHistory.shift();
+  const rate = (preemptHistory[preemptHistory.length - 1] - preemptHistory[0]) / Math.max(1, (preemptHistory.length - 1) * 0.18);
   const etaEl = document.getElementById('kpi-eta');
-  etaEl.textContent = etaText;
-  etaEl.style.color = etaColor;
+  etaEl.textContent = rate.toFixed(1) + '/s';
+  etaEl.style.color = rate > 0 ? 'var(--rose)' : 'var(--emerald)';
 
+  // Same status rules as kvscope: KV being full alone is not a problem.
   let status = 'HEALTHY', pillClass = 'pill pill-ok';
-  if (currentUsage >= 0.94 || stormActive) { status = 'OOM_IMMINENT'; pillClass = 'pill pill-err'; }
-  else if (currentUsage >= 0.80 || jitterInjected) { status = 'PREEMPTION_RISK'; pillClass = 'pill pill-warn'; }
+  if (rate > 0) { status = 'PREEMPTING'; pillClass = 'pill pill-err'; }
+  else if (waitingReqs > 0) { status = 'QUEUEING'; pillClass = 'pill pill-warn'; }
+  else if (runningReqs === 0) { status = 'IDLE'; }
   document.getElementById('kpi-status').textContent = 'Status: ' + status;
   const pill = document.getElementById('status-pill');
   pill.textContent = status;
@@ -621,7 +615,7 @@ function drawSparkline() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
 
-  // OOM threshold (95%)
+  // KV-full reference line (95%)
   const oomY = H - 0.95 * (H - 24) - 12;
   ctx.strokeStyle = 'rgba(244,63,94,0.65)';
   ctx.setLineDash([5, 5]);
