@@ -1,8 +1,8 @@
-"""Zero-dependency JSON-RPC 2.0 stdio MCP server for kvtop.
+"""Zero-dependency JSON-RPC 2.0 stdio MCP server for kvscope.
 
 Run via:
-    kvtop mcp
-    python -m kvtop.mcp_server
+    kvscope mcp
+    python -m kvscope.mcp_server
 """
 
 from __future__ import annotations
@@ -11,9 +11,9 @@ import json
 import sys
 from typing import Any, Dict, List, Optional, TextIO
 
-from kvtop import __version__
-from kvtop.prefix_xray import analyze_prompts
-from kvtop.scraper import DemoWorkloadGenerator, scrape_url
+from kvscope import __version__
+from kvscope.prefix_xray import analyze_prompts
+from kvscope.scraper import DemoWorkloadGenerator, scrape_url
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
@@ -21,7 +21,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "check_prefix_stability",
         "description": (
-            "Run kvtop prefix-xray on 2+ prompts or OpenAI chat JSON payloads to find the "
+            "Run kvscope prefix-xray on 2+ prompts or OpenAI chat JSON payloads to find the "
             "exact byte/token offset where 1-token jitter (timestamps, request IDs, reordered "
             "JSON tool schemas, whitespace drift) silently invalidates KV prefix caching."
         ),
@@ -104,7 +104,7 @@ def handle_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             {
                 "protocolVersion": MCP_PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "kvtop", "version": __version__},
+                "serverInfo": {"name": "kvscope", "version": __version__},
             },
         )
 

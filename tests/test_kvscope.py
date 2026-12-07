@@ -1,4 +1,4 @@
-"""Comprehensive pytest suite for kvtop (scraper, OOM ETA, prefix-xray, CLI, MCP)."""
+"""Comprehensive pytest suite for kvscope (scraper, OOM ETA, prefix-xray, CLI, MCP)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from kvtop.cli import main
-from kvtop.mcp_server import handle_request, run_mcp_server
-from kvtop.prefix_xray import analyze_prompts, format_xray_report
-from kvtop.proxy import create_proxy_server
-from kvtop.tui import render_dashboard
-from kvtop.scraper import (
+from kvscope.cli import main
+from kvscope.mcp_server import handle_request, run_mcp_server
+from kvscope.prefix_xray import analyze_prompts, format_xray_report
+from kvscope.proxy import create_proxy_server
+from kvscope.scraper import (
     DemoWorkloadGenerator,
     MetricsScraper,
     estimate_oom_eta,
@@ -25,6 +24,7 @@ from kvtop.scraper import (
     parse_prometheus_text,
     scrape_url,
 )
+from kvscope.tui import render_dashboard
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES_DIR = REPO_ROOT / "examples"
@@ -175,7 +175,7 @@ def test_cli_demo_once_and_prefix_xray(capsys: pytest.CaptureFixture[str]) -> No
     rc_demo = main(["--demo", "--once", "--no-color"])
     assert rc_demo == 0
     out_demo = capsys.readouterr().out
-    assert "kvtop" in out_demo
+    assert "kvscope" in out_demo
     assert "KV-Cache Usage" in out_demo
     assert "OOM ETA" in out_demo
 
@@ -204,7 +204,7 @@ def test_cli_demo_once_and_prefix_xray(capsys: pytest.CaptureFixture[str]) -> No
 def test_mcp_tools_list_and_calls() -> None:
     init_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init_resp is not None
-    assert init_resp["result"]["serverInfo"]["name"] == "kvtop"
+    assert init_resp["result"]["serverInfo"]["name"] == "kvscope"
 
     list_resp = handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     assert list_resp is not None
@@ -444,7 +444,7 @@ def test_no_tier_section_when_metrics_absent() -> None:
     assert "KV tiers" not in render_dashboard(snap, history=[], target="t", color=False)
 
 
-def test_kvtop_proxy_live_interception() -> None:
+def test_kvscope_proxy_live_interception() -> None:
     received_bodies: list[dict] = []
 
     class MockUpstreamHandler(http.server.BaseHTTPRequestHandler):
@@ -514,7 +514,7 @@ def test_kvtop_proxy_live_interception() -> None:
 
         assert len(received_bodies) == 2
 
-        with urllib.request.urlopen(f"http://127.0.0.1:{proxy_port}/kvtop/stats", timeout=5.0) as resp:
+        with urllib.request.urlopen(f"http://127.0.0.1:{proxy_port}/kvscope/stats", timeout=5.0) as resp:
             assert resp.status == 200
             stats = json.loads(resp.read().decode("utf-8"))
 

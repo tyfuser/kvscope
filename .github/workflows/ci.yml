@@ -26,5 +26,5 @@ jobs:
         run: |
           uv venv --python ${{ matrix.python-version }} .smoke
           uv pip install --python .smoke .
-          .smoke/bin/kvtop --demo --once --no-color
-          .smoke/bin/kvtop prefix-xray examples/prompt_a.json examples/prompt_b.json --no-color
+          .smoke/bin/kvscope --demo --once --no-color
+          .smoke/bin/kvscope prefix-xray examples/prompt_a.json examples/prompt_b.json --no-color

@@ -1,10 +1,10 @@
-"""Zero-dependency ANSI terminal dashboard for kvtop."""
+"""Zero-dependency ANSI terminal dashboard for kvscope."""
 
 from __future__ import annotations
 
 from typing import Dict, List, Optional, Sequence
 
-from kvtop.scraper import KVMetricsSnapshot
+from kvscope.scraper import KVMetricsSnapshot
 
 _SPARK_CHARS = "▁▂▃▄▅▆▇█"
 
@@ -64,7 +64,7 @@ def render_dashboard(
     culprits: Optional[Sequence[Dict[str, object]]] = None,
     color: bool = True,
 ) -> str:
-    """Render a full-frame ANSI terminal dashboard for kvtop."""
+    """Render a full-frame ANSI terminal dashboard for kvscope."""
     RST = "\033[0m" if color else ""
     BOLD = "\033[1m" if color else ""
     DIM = "\033[2m" if color else ""
@@ -97,7 +97,7 @@ def render_dashboard(
     usage_label = "KV-Cache Usage  " if not snapshot.per_engine else "KV Usage (max)  "
 
     lines: List[str] = [
-        f"{BOLD}{CYAN}kvtop{RST} — nvtop for LLM KV-Cache & Prefix Stability  "
+        f"{BOLD}{CYAN}kvscope{RST} — nvtop for LLM KV-Cache & Prefix Stability  "
         f"{DIM}[engine: {snapshot.engine} | target: {target}]{RST}",
         f"{DIM}{'=' * 78}{RST}",
         f"  Status : {status_color}{BOLD}[{snapshot.status}]{RST}"
@@ -133,7 +133,7 @@ def render_dashboard(
 
     if culprits:
         lines.append("")
-        lines.append(f"  {BOLD}Example prefix-busting culprits (demo data; run `kvtop prefix-xray` on your prompts):{RST}")
+        lines.append(f"  {BOLD}Example prefix-busting culprits (demo data; run `kvscope prefix-xray` on your prompts):{RST}")
         for c in culprits[:3]:
             lines.append(
                 f"    {RED}•{RST} {BOLD}{c['culprit']}{RST} "

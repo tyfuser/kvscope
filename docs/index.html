@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>kvtop + prefix-xray — Live KV-Cache & Prefix Stability Playground</title>
+<title>kvscope + prefix-xray — Live KV-Cache & Prefix Stability Playground</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -231,7 +231,7 @@
 <body>
 <header>
   <div class="brand">
-    <div class="logo">kvtop</div>
+    <div class="logo">kvscope</div>
     <div>
       <div style="font-weight:700;font-size:15px;">KV-Cache Heatmap &amp; <code>prefix-xray</code> Playground</div>
       <div class="subtitle">nvtop for vLLM, SGLang &amp; paged-infer — 60 FPS PagedAttention &amp; Silent Prefix-Miss Debugger</div>
@@ -241,7 +241,7 @@
     <button class="tab-btn active" onclick="switchTab('sim', this)">1. Live KV-Cache Heatmap</button>
     <button class="tab-btn" onclick="switchTab('xray', this)">2. Interactive prefix-xray</button>
   </div>
-  <a class="gh-link" href="https://github.com/tyfuser/kvtop" target="_blank" rel="noopener">GitHub: tyfuser/kvtop →</a>
+  <a class="gh-link" href="https://github.com/tyfuser/kvscope" target="_blank" rel="noopener">GitHub: tyfuser/kvscope →</a>
 </header>
 
 <main>
@@ -478,7 +478,7 @@ function actionReset() {
 }
 
 seedBlocks();
-addLog('kvtop simulator online — 256 physical KV blocks (16 tokens/block).', '#38bdf8');
+addLog('kvscope simulator online — 256 physical KV blocks (16 tokens/block).', '#38bdf8');
 
 let lastLogicTick = 0;
 function stepSimulation(now) {

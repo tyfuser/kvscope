@@ -372,7 +372,7 @@ def format_xray_report(report: XRayReport, color: bool = True) -> str:
     ratio_color = GREEN if ratio_pct >= 80 else (YELLOW if ratio_pct >= 40 else RED)
 
     lines: List[str] = [
-        f"{BOLD}{CYAN}kvtop prefix-xray — Silent KV Prefix-Cache Miss Diagnostic{RST}",
+        f"{BOLD}{CYAN}kvscope prefix-xray — Silent KV Prefix-Cache Miss Diagnostic{RST}",
         f"{DIM}{'-' * 72}{RST}",
         f"  Prompts compared   : {report.prompt_count}",
         f"  Shared prefix (LCP): {ratio_color}{BOLD}{ratio_pct:.1f}%{RST} "

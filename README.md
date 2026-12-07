@@ -1,19 +1,19 @@
-# kvtop
+# kvscope
 
-[![CI](https://github.com/tyfuser/kvtop/actions/workflows/ci.yml/badge.svg)](https://github.com/tyfuser/kvtop/actions/workflows/ci.yml)
-[![Interactive Playground](https://img.shields.io/badge/kvtop-60%20FPS%20Live%20Playground-38bdf8)](https://tyfuser.github.io/kvtop/)
+[![CI](https://github.com/tyfuser/kvscope/actions/workflows/ci.yml/badge.svg)](https://github.com/tyfuser/kvscope/actions/workflows/ci.yml)
+[![Interactive Playground](https://img.shields.io/badge/kvscope-60%20FPS%20Live%20Playground-38bdf8)](https://tyfuser.github.io/kvscope/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
 
-> **Try the [Interactive 60 FPS `kvtop` + `prefix-xray` Playground →](https://tyfuser.github.io/kvtop/)** — Watch 256 physical KV-cache blocks fill up under 1-token timestamp jitter, trigger an OOM preemption storm, enable APC/RadixCache, and debug live prompt diffs in your browser!
+> **Try the [Interactive 60 FPS `kvscope` + `prefix-xray` Playground →](https://tyfuser.github.io/kvscope/)** — Watch 256 physical KV-cache blocks fill up under 1-token timestamp jitter, trigger an OOM preemption storm, enable APC/RadixCache, and debug live prompt diffs in your browser!
 
 **`nvtop` for the KV cache of vLLM, SGLang & [`paged-infer`](https://github.com/tyfuser/paged-infer) servers: KV usage per engine replica, preemption storms, KV offload tiers and PD transfer, plus a debugger for silent prefix-cache misses (`prefix-xray`).**
 
 In production LLM serving, `nvidia-smi` shows **95% GPU memory used** whether your cluster is healthy or silently thrashing in a KV-cache preemption storm. Even worse, a **single volatile token** early in a system prompt (a timestamp, random `request_id`, reordered JSON tool schema, or trailing space) silently invalidates Automatic Prefix Caching (vLLM APC) and RadixAttention (SGLang) — multiplying prefill FLOPs and TTFT by 5–10× with zero error logs.
 
-`kvtop` is a **zero-dependency** Python CLI + MCP server that gives you:
-1. **Real-time KV-Cache Terminal Dashboard (`kvtop`)** — auto-detects Prometheus `/metrics` from **vLLM**, **SGLang**, and **`paged-infer`**, rendering KV-cache usage (per engine replica when you run data parallel), prefix-cache hit rate, preemption rate, sparkline trend, **OOM ETA**, and — when the server exposes them — KV offload tiers (vLLM KV connectors such as LMCache / CPU offloading, SGLang HiCache), PD-disaggregation KV transfer speed, and KV block lifetime / idle-before-evict.
+`kvscope` is a **zero-dependency** Python CLI + MCP server that gives you:
+1. **Real-time KV-Cache Terminal Dashboard (`kvscope`)** — auto-detects Prometheus `/metrics` from **vLLM**, **SGLang**, and **`paged-infer`**, rendering KV-cache usage (per engine replica when you run data parallel), prefix-cache hit rate, preemption rate, sparkline trend, **OOM ETA**, and — when the server exposes them — KV offload tiers (vLLM KV connectors such as LMCache / CPU offloading, SGLang HiCache), PD-disaggregation KV transfer speed, and KV block lifetime / idle-before-evict.
 2. **`prefix-xray` Silent Prefix-Miss Debugger** — compares 2+ prompts or OpenAI chat JSON payloads to pinpoint the **exact byte & token offset** where prefix caching breaks, diagnoses the culprit (`timestamp_jitter`, `reordered_json_tools`, `request_id_or_uuid`, `whitespace_drift`), estimates wasted TTFT & TFLOPs, and outputs a colorized diff + concrete fix.
-3. **Zero-Dep MCP Server (`kvtop mcp`)** — lets Cursor, Claude Code, and Antigravity run `check_prefix_stability` and `inspect_kv_metrics` directly inside your coding loop.
+3. **Zero-Dep MCP Server (`kvscope mcp`)** — lets Cursor, Claude Code, and Antigravity run `check_prefix_stability` and `inspect_kv_metrics` directly inside your coding loop.
 
 ---
 
@@ -24,7 +24,7 @@ In production LLM serving, `nvidia-smi` shows **95% GPU memory used** whether yo
                  │                                                │
                  ▼                                                ▼
       ┌────────────────────┐                          ┌───────────────────────┐
-      │   kvtop.scraper    │                          │   kvtop.prefix_xray   │
+      │   kvscope.scraper    │                          │   kvscope.prefix_xray   │
       │ • Auto-detects eng │                          │ • Exact byte/tok LCP  │
       │ • Preemption rate  │                          │ • Culprit classifier  │
       │ • Linear OOM ETA   │                          │ • TTFT & TFLOPs waste │
@@ -32,7 +32,7 @@ In production LLM serving, `nvidia-smi` shows **95% GPU memory used** whether yo
                 │                                                 │
                 ▼                                                 ▼
       ┌────────────────────┐                          ┌───────────────────────┐
-      │   kvtop.tui (CLI)  │                          │  kvtop.mcp_server     │
+      │   kvscope.tui (CLI)  │                          │  kvscope.mcp_server     │
       │ • Per-engine view  │                          │ • check_prefix_stab.  │
       │ • Sparkline + ETA  │                          │ • inspect_kv_metrics  │
       └────────────────────┘                          └───────────────────────┘
@@ -45,17 +45,17 @@ In production LLM serving, `nvidia-smi` shows **95% GPU memory used** whether yo
 Requires Python 3.9+ with **zero runtime dependencies**.
 
 ```bash
-pip install git+https://github.com/tyfuser/kvtop.git
+pip install git+https://github.com/tyfuser/kvscope.git
 ```
 
-### 1. Run `kvtop --demo` (No GPU Required!)
+### 1. Run `kvscope --demo` (No GPU Required!)
 
 ```bash
-kvtop --demo --once
+kvscope --demo --once
 ```
 
 ```text
-kvtop — nvtop for LLM KV-Cache & Prefix Stability  [engine: vllm | target: demo (vllm)]
+kvscope — nvtop for LLM KV-Cache & Prefix Stability  [engine: vllm | target: demo (vllm)]
 ==============================================================================
   Status : [OOM_IMMINENT]  KV Pressure & Queue Buildup
 
@@ -65,7 +65,7 @@ kvtop — nvtop for LLM KV-Cache & Prefix Stability  [engine: vllm | target: dem
   Requests Running: 31    Waiting Queue: 9     Preemptions: 4 (1.50/s)
   OOM ETA         : 2.2s
 
-  Example prefix-busting culprits (demo data; run `kvtop prefix-xray` on your prompts):
+  Example prefix-busting culprits (demo data; run `kvscope prefix-xray` on your prompts):
     • timestamp_jitter (tok #18, -79% hit rate): System prompt embeds `Current time: 2026-12-03T04:12:09Z` at token 18
     • reordered_json_tools (tok #142, -64% hit rate): Tool schema keys serialized with non-deterministic dict order
     • request_id_or_uuid (tok #31, -82% hit rate): `request_id=req_9f4a...` injected before shared RAG context
@@ -76,9 +76,9 @@ kvtop — nvtop for LLM KV-Cache & Prefix Stability  [engine: vllm | target: dem
 
 ```bash
 # Auto-detects vLLM, SGLang, or paged-infer from /metrics
-kvtop --url http://localhost:8000
-kvtop --url http://localhost:30000 --interval 0.5
-kvtop --url http://localhost:8000 --once --json
+kvscope --url http://localhost:8000
+kvscope --url http://localhost:30000 --interval 0.5
+kvscope --url http://localhost:8000 --once --json
 ```
 
 Supported Prometheus metrics (checked against vLLM and SGLang main in December 2026):
@@ -96,7 +96,7 @@ Rates such as prefix-cache hit rate and the histogram averages are computed over
 Real output against **vLLM v0.32** (Qwen2.5-0.5B, 2 data-parallel engines on A800, KV cache deliberately limited to 400 blocks per engine, 32 concurrent clients, half of them with a timestamp in the system prompt):
 
 ```text
-kvtop — nvtop for LLM KV-Cache & Prefix Stability  [engine: vllm | target: http://127.0.0.1:18000]
+kvscope — nvtop for LLM KV-Cache & Prefix Stability  [engine: vllm | target: http://127.0.0.1:18000]
 ==============================================================================
   Status : [PREEMPTION_STORM]
 
@@ -122,7 +122,7 @@ With vLLM's `SimpleCPUOffloadConnector` enabled, the same section also shows `Ex
 ### 3. Diagnose Silent Prefix-Cache Misses with `prefix-xray`
 
 ```bash
-kvtop prefix-xray examples/prompt_a.json examples/prompt_b.json
+kvscope prefix-xray examples/prompt_a.json examples/prompt_b.json
 ```
 
 Outputs the exact byte offset and an approximate token offset (built-in tokenizer, no model download) of the divergence, culprit classification, estimated wasted TTFT (ms) and TFLOPs, unified diff, and an actionable fix.
@@ -136,15 +136,15 @@ Expose `check_prefix_stability(prompts)` and `inspect_kv_metrics(url)` as a zero
 ```json
 {
   "mcpServers": {
-    "kvtop": {
-      "command": "kvtop",
+    "kvscope": {
+      "command": "kvscope",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-Or run directly via `python3 -m kvtop.mcp_server`.
+Or run directly via `python3 -m kvscope.mcp_server`.
 
 ---
 

@@ -11,6 +11,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from kvscope import __version__
+
 _PROM_LINE_RE = re.compile(
     r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(?P<labels>[^}]*)\})?\s+"
     r"(?P<value>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?[Ii]nf|[Nn]a[Nn])"
@@ -464,7 +466,7 @@ def scrape_url(
         raise ValueError(
             f"Unsupported URL scheme {parsed.scheme!r}: only http and https are allowed."
         )
-    req = urllib.request.Request(endpoint, headers={"User-Agent": "kvtop/0.2.0"})
+    req = urllib.request.Request(endpoint, headers={"User-Agent": f"kvscope/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
             body = resp.read().decode("utf-8", errors="replace")
@@ -504,7 +506,7 @@ class MetricsScraper:
 
 
 class DemoWorkloadGenerator:
-    """Deterministic bursty-workload replay generator for `kvtop --demo` (zero GPU needed)."""
+    """Deterministic bursty-workload replay generator for `kvscope --demo` (zero GPU needed)."""
 
     # (phase_label, kv_usage, prefix_hit, running, waiting, preemption_delta)
     _SCRIPT: List[Tuple[str, float, float, int, int, int]] = [

@@ -2,7 +2,7 @@
 
 Intercepts POST /v1/chat/completions, maintains a ring buffer of recent prompts,
 runs prefix-xray against the previous prompt to detect exact byte/token divergence
-and estimated TTFT waste, logs diagnostics, and serves live JSON stats at GET /kvtop/stats.
+and estimated TTFT waste, logs diagnostics, and serves live JSON stats at GET /kvscope/stats.
 """
 
 from __future__ import annotations
@@ -16,10 +16,10 @@ import threading
 import time
 import urllib.parse
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, List, Optional, TextIO, Tuple, Union
+from typing import Any, Deque, Dict, Optional, TextIO, Tuple, Union
 
-from kvtop.prefix_xray import analyze_prompts
-from kvtop.scraper import validate_http_url
+from kvscope.prefix_xray import analyze_prompts
+from kvscope.scraper import validate_http_url
 
 _HOP_BY_HOP_HEADERS = frozenset(
     {
@@ -100,7 +100,7 @@ class ProxyState:
 
             if self.log_stream is not None:
                 self.log_stream.write(
-                    f"[kvtop-proxy] culprit={report.culprit_category} "
+                    f"[kvscope-proxy] culprit={report.culprit_category} "
                     f"shared={report.shared_prefix_ratio * 100:.1f}% "
                     f"div_byte={report.divergence_byte_offset} "
                     f"div_tok={report.divergence_token_offset} "
@@ -195,7 +195,7 @@ class _KVProxyHandler(http.server.BaseHTTPRequestHandler):
 
     def _forward(self, method: str) -> None:
         parsed_req = urllib.parse.urlparse(self.path)
-        if method == "GET" and parsed_req.path == "/kvtop/stats":
+        if method == "GET" and parsed_req.path == "/kvscope/stats":
             self._send_json(200, self.server.proxy_state.snapshot_stats())
             return
 
