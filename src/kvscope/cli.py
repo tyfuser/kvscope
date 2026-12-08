@@ -101,6 +101,8 @@ _MONITOR_EPILOG = """examples:
   kvscope URL --once --json        one machine-readable snapshot
 
 other commands:
+  kvscope autotune -- <serve cmd>  find the flags that maximise goodput under your SLOs
+  kvscope tune [URL]               find the max load your server sustains under latency SLOs, and why
   kvscope prefix-xray A B [...]    find what breaks prefix caching between prompts
   kvscope proxy                    run prefix-xray on live /v1/chat/completions traffic
   kvscope mcp                      MCP server for coding agents
@@ -299,9 +301,201 @@ def _run_proxy_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
+_TUNE_EPILOG = """examples:
+  kvscope tune                               auto-detect the server, chat-like defaults
+  kvscope tune URL --slo-ttft 1 --slo-tpot 0.05
+  kvscope tune URL --input-len 2000 --output-len 300 --dist lognormal
+  kvscope tune URL --dataset sharegpt.jsonl --out result.json
+  kvscope tune URL --rates 2,4,6,8           skip the probe, sweep these req/s
+
+It sends real load: run it against a server you own, not a shared one.
+Methodology: https://github.com/tyfuser/kvscope/blob/main/docs/tune-methodology.md
+"""
+
+
+def _run_tune_cmd(argv: Sequence[str]) -> int:
+    from kvscope.tune import TuneConfig, Workload, format_report, run_tune
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope tune",
+        description=(
+            "Load-test a vLLM / SGLang server: find the highest request rate that still meets your "
+            "latency SLOs, and the bottleneck (KV memory, batch cap, prefill or decode compute) behind it."
+        ),
+        epilog=_TUNE_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
+    parser.add_argument("--model", help="Model name (default: first from /v1/models).")
+    parser.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+    parser.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+    parser.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
+    parser.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
+    parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
+    parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+    parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
+    parser.add_argument("--duration", type=float, default=30.0, help="Measured seconds per rate (default: 30).")
+    parser.add_argument("--warmup", type=float, default=5.0, help="Unmeasured seconds before each rate (default: 5).")
+    parser.add_argument("--max-concurrency", type=int, default=256, help="Probe ceiling (default: 256).")
+    parser.add_argument("--rates", help="Comma-separated req/s to sweep; skips the capacity probe.")
+    parser.add_argument("--quick", action="store_true", help="10s per rate, 2s warm-up: a rough answer in ~2 min.")
+    parser.add_argument("--seed", type=int, default=0, help="Random seed (default: 0).")
+    parser.add_argument("--out", help="Also write the full JSON report here.")
+    parser.add_argument("--json", action="store_true", help="Print JSON instead of the report.")
+    parser.add_argument("--no-color", action="store_true", help="Disable colors (also honours NO_COLOR).")
+    args = parser.parse_args(argv)
+
+    url = args.target or discover_server()
+    if url is None:
+        print("kvscope tune: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
+        return 1
+    try:
+        rates = [float(x) for x in args.rates.split(",") if x.strip()] if args.rates else None
+        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed)
+    except (ValueError, OSError) as exc:
+        print(f"kvscope tune: error: {exc}", file=sys.stderr)
+        return 2
+    cfg = TuneConfig(
+        slo_ttft=args.slo_ttft,
+        slo_tpot=args.slo_tpot,
+        attainment_target=args.attain,
+        duration=10.0 if args.quick else args.duration,
+        warmup=2.0 if args.quick else args.warmup,
+        max_concurrency=max(1, args.max_concurrency),
+        seed=args.seed,
+    )
+
+    def progress(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    try:
+        report = run_tune(url, workload, cfg, model=args.model, rates=rates, progress=progress)
+    except ConnectionError as exc:
+        print(f"kvscope tune: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("kvscope tune: interrupted", file=sys.stderr)
+        return 130
+    data = report.to_dict()
+    if args.out:
+        Path(args.out).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    if args.json:
+        sys.stdout.write(json.dumps(data, indent=2) + "\n")
+    else:
+        color = not args.no_color and "NO_COLOR" not in os.environ and sys.stdout.isatty()
+        sys.stdout.write("\n" + format_report(report, color=color))
+    return 0
+
+
+_AUTOTUNE_EPILOG = """examples:
+  kvscope autotune -- vllm serve Qwen/Qwen2.5-7B-Instruct
+  kvscope autotune --slo-ttft 1 --slo-tpot 0.05 -- python -m sglang.launch_server --model-path M
+  kvscope autotune --dataset prompts.jsonl --out tuned.json -- vllm serve M --tensor-parallel-size 2
+
+Everything after "--" is your normal serve command. autotune starts it, measures it with
+`kvscope tune`, changes the one flag behind the bottleneck, restarts, and keeps the change only
+if the max sustainable rate improves. It prints the best command at the end. It needs the
+port to itself and the GPUs your command uses; run it where you would run the server.
+"""
+
+
+def _run_autotune_cmd(argv: Sequence[str]) -> int:
+    from kvscope.autotune import autotune, format_command, format_result, prepare_command
+    from kvscope.tune import TuneConfig, Workload
+
+    argv = list(argv)
+    if "--" in argv:
+        split = argv.index("--")
+        opts, server_cmd = argv[:split], argv[split + 1 :]
+    else:
+        opts, server_cmd = argv, []
+    parser = argparse.ArgumentParser(
+        prog="kvscope autotune",
+        usage="kvscope autotune [options] -- <your vllm / sglang serve command>",
+        description="Find the vLLM / SGLang flags that maximise goodput under your latency SLOs.",
+        epilog=_AUTOTUNE_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--engine", choices=["vllm", "sglang"], help="Override engine detection.")
+    parser.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+    parser.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+    parser.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
+    parser.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
+    parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
+    parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+    parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
+    parser.add_argument("--duration", type=float, default=15.0, help="Measured seconds per rate (default: 15).")
+    parser.add_argument("--warmup", type=float, default=3.0, help="Unmeasured seconds per rate (default: 3).")
+    parser.add_argument("--max-trials", type=int, default=6, help="Server launches, baseline included (6).")
+    parser.add_argument("--min-gain", type=float, default=0.03, help="Keep a change only above this gain (0.03).")
+    parser.add_argument("--allow-fp8-kv", action="store_true", help="Allow an fp8 KV cache (slightly lossy).")
+    parser.add_argument("--ready-timeout", type=float, default=900.0, help="Seconds to wait for startup (900).")
+    parser.add_argument("--log-dir", default="kvscope-autotune", help="Server logs per trial (./kvscope-autotune).")
+    parser.add_argument("--seed", type=int, default=0, help="Random seed (default: 0).")
+    parser.add_argument("--out", help="Write the full JSON result (every trial's tune report) here.")
+    parser.add_argument("--dry-run", action="store_true", help="Print the baseline command and exit.")
+    parser.add_argument("--no-color", action="store_true", help="Disable colors (also honours NO_COLOR).")
+    args = parser.parse_args(opts)
+    if not server_cmd:
+        parser.error('give your serve command after "--", e.g. kvscope autotune -- vllm serve MODEL')
+
+    from kvscope.autotune import detect_engine
+
+    engine = args.engine or detect_engine(server_cmd)
+    if engine is None:
+        print("kvscope autotune: cannot tell if this is vLLM or SGLang; pass --engine.", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        cmd, port = prepare_command(server_cmd, engine)
+        print(f"engine: {engine}\nport:   {port}\nbase:   {format_command(cmd)}")
+        return 0
+    try:
+        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed)
+    except (ValueError, OSError) as exc:
+        print(f"kvscope autotune: error: {exc}", file=sys.stderr)
+        return 2
+    cfg = TuneConfig(
+        slo_ttft=args.slo_ttft,
+        slo_tpot=args.slo_tpot,
+        attainment_target=args.attain,
+        duration=args.duration,
+        warmup=args.warmup,
+        seed=args.seed,
+    )
+
+    def progress(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    try:
+        result = autotune(
+            server_cmd,
+            workload,
+            cfg,
+            engine=engine,
+            max_trials=max(1, args.max_trials),
+            min_gain=args.min_gain,
+            allow_lossy=args.allow_fp8_kv,
+            log_dir=Path(args.log_dir),
+            ready_timeout=args.ready_timeout,
+            progress=progress,
+        )
+    except KeyboardInterrupt:
+        print("kvscope autotune: interrupted (server stopped)", file=sys.stderr)
+        return 130
+    if args.out:
+        Path(args.out).write_text(json.dumps(result.to_dict(), indent=2) + "\n", encoding="utf-8")
+    color = not args.no_color and "NO_COLOR" not in os.environ and sys.stdout.isatty()
+    sys.stdout.write("\n" + format_result(result, cfg, color=color))
+    return 0 if result.best is not None else 1
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if args_list:
+        if args_list[0] == "autotune":
+            return _run_autotune_cmd(args_list[1:])
+        if args_list[0] == "tune":
+            return _run_tune_cmd(args_list[1:])
         if args_list[0] == "prefix-xray":
             return _run_prefix_xray_cmd(args_list[1:])
         if args_list[0] == "proxy":

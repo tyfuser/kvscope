@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+- **`kvscope tune`**: load-tests a running vLLM / SGLang server and reports the highest request
+  rate that still meets TTFT and TPOT SLOs, plus the bottleneck behind it (KV memory, the
+  engine's batch cap, prefill compute or decode compute) and the flag that moves it.
+  - Closed-loop capacity probe, then an open-loop Poisson goodput sweep with latency measured
+    from the scheduled arrival (no coordinated omission), warm-up exclusion and drain.
+  - SLO attainment with bootstrap 95% confidence intervals, a steady-state check that rejects
+    rates whose queue keeps growing, and bisection to the max sustainable rate.
+  - A Little's-law self-check comparing client-side in-flight requests with the server's
+    running + waiting.
+  - Synthetic fixed or log-normal lengths without shared prefixes, or `--dataset` JSONL
+    (ShareGPT format accepted); `--out` writes a reproducible JSON report.
+  - Method write-up: [docs/tune-methodology.md](docs/tune-methodology.md).
+- **`kvscope autotune -- <serve command>`**: starts your vLLM / SGLang command, runs `tune`,
+  changes the one flag behind the bottleneck (batch cap, KV memory, prefill budget, optionally
+  an fp8 KV cache), restarts, and keeps the change only if the max sustainable rate improves.
+  Gains under 25% are re-measured on fresh servers and kept only if they repeat, because
+  run-to-run spread is several percent.
+  Prints the best command. Refuses a port that is already in use; always stops the servers it
+  started.
+- [docs/validation.md](docs/validation.md): known-bottleneck experiments, interventions, and a
+  latency cross-check against `vllm bench serve` on an A800.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
@@ -75,6 +100,7 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tyfuser/kvscope/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tyfuser/kvscope/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tyfuser/kvscope/releases/tag/v0.2.0
