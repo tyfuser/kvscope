@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 - **`kvscope tune`**: load-tests a running vLLM / SGLang server and reports the highest request
   rate that still meets TTFT and TPOT SLOs, plus the bottleneck behind it (KV memory, the
@@ -98,6 +100,7 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tyfuser/kvscope/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tyfuser/kvscope/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tyfuser/kvscope/releases/tag/v0.2.0
