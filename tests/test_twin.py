@@ -1,0 +1,94 @@
+import dataclasses
+import math
+
+from kvscope.tune import Workload
+from kvscope.twin import (
+    ArrivalSample,
+    Calibration,
+    DecodePoint,
+    EngineSpec,
+    FrontendSample,
+    MixedPoint,
+    TwinModel,
+    _fit_frontend,
+    simulate,
+)
+
+
+def _cal(**over) -> Calibration:
+    """A small synthetic calibration: 10 ms decode steps rising with batch, 20 us per
+    prefill token, no front-end costs unless given."""
+    cal = Calibration(target="http://x", model="m", engine="vllm", kv_tokens=1e6)
+    cal.decode = [DecodePoint(b, 40.0, 128, 0.010 + 0.00002 * b, b) for b in (1, 2, 4, 8, 16, 32, 64)]
+    cal.mixed = [
+        MixedPoint(16, float(n), 0.0116 + 2e-5 * n, 0.0116, context=300.0) for n in (256, 1024, 2048, 4096, 8000)
+    ]
+    for k, v in over.items():
+        setattr(cal, k, v)
+    return cal
+
+
+def test_frontend_fit_recovers_the_cost_of_each_kind_of_work():
+    truth = {"req": 0.001, "prompt": 5e-6, "steps": 0.0015, "gen": 3e-5}
+    work = [(256, 8000, 500, 512), (128, 130000, 300, 256), (64, 2000, 4000, 9000), (10, 300, 1200, 600)]
+    work += [(300, 9000, 800, 700), (40, 50000, 2500, 3000)]
+    samples = [
+        FrontendSample(cpu=sum(truth[k] * v for k, v in zip(truth, w)), req=w[0], prompt=w[1], steps=w[2], gen=w[3])
+        for w in work
+    ]
+    fit = _fit_frontend(samples)
+    assert abs(fit["fe_req"] - 0.001) < 1e-6
+    assert abs(fit["fe_gen"] - 3e-5) < 1e-8
+    assert _fit_frontend(samples[:5]) == {}  # too few phases to fit four costs
+
+
+def test_arrival_cost_is_what_a_busy_engine_loses_beyond_the_measured_prefill():
+    # 20 arrivals/s of 512-token prompts for 10 s; each costs the 10.24 ms prefill the
+    # mixed steps show plus 3 ms the in-step timing cannot see.
+    base, arrivals, prefill = 0.0132, 200, 2e-5 * 512
+    steps = (10.0 - arrivals * (prefill + 0.003)) / base
+    a = ArrivalSample(32, 512.0, 0.0, arrivals, 10.0, steps, base)
+    assert abs(a.cost - (prefill + 0.003)) < 1e-9
+    m = TwinModel.fit(_cal(arrival=[a]))
+    # it is charged once per step, and Poisson arrivals sometimes share one
+    x = arrivals / steps
+    share = (1 - math.exp(-x)) / x
+    assert abs(m.arrival_cost - 0.003 / share) < 1e-6
+    assert TwinModel.fit(_cal()).arrival_cost == 0.0
+
+
+def test_decode_point_paced_by_the_api_server_is_left_out_of_the_gpu_table():
+    fe = [
+        FrontendSample(cpu=0.001 * r + 0.0015 * s + 1e-4 * g, req=r, prompt=r * 40, steps=s, gen=g)
+        for r, s, g in [
+            (16, 200, 2000),
+            (64, 300, 9000),
+            (128, 900, 30000),
+            (32, 4000, 6000),
+            (8, 700, 1000),
+            (256, 500, 70000),
+        ]
+    ]
+    cal = _cal(frontend=fe)
+    cal.decode.append(DecodePoint(256, 40.0, 128, 0.040, 250))  # 1.5 ms + 100 us x 250 = 26.5 ms of API work
+    m = TwinModel.fit(cal)
+    assert max(b for b, _ in m.decode_table) == 64
+    cal.frontend = []  # without API costs to explain it, the point stays
+    assert TwinModel.fit(cal).decode_table[-1][0] == 250
+
+
+def test_tokenizing_delays_the_first_token_but_does_not_stall_the_engine():
+    m = TwinModel.fit(_cal())
+    wl = Workload(512, 64, "fixed")
+    fast = simulate(m, EngineSpec(256, 8192, None), wl, 5.0, 2.0, 0.1, 400, 0)
+    slow_api = dataclasses.replace(m, fe_req=0.05)  # 50 ms of API work per request
+    slow = simulate(slow_api, EngineSpec(256, 8192, None), wl, 5.0, 2.0, 0.1, 400, 0)
+    assert slow.ttft_p50 > fast.ttft_p50 + 0.04
+    assert abs(slow.tpot_p50 - fast.tpot_p50) < 0.1 * fast.tpot_p50
+    assert slow.stable
+
+
+def test_an_api_server_that_cannot_keep_up_makes_the_rate_unsustainable():
+    m = dataclasses.replace(TwinModel.fit(_cal()), fe_req=0.05)  # at most 20 requests/s
+    r = simulate(m, EngineSpec(256, 8192, None), Workload(64, 16, "fixed"), 25.0, 2.0, 0.1, 1500, 0)
+    assert not r.stable or r.attainment < 0.5
