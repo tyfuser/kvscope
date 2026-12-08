@@ -334,11 +334,16 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
-    parser.add_argument("--duration", type=float, default=30.0, help="Measured seconds per rate (default: 30).")
-    parser.add_argument("--warmup", type=float, default=5.0, help="Unmeasured seconds before each rate (default: 5).")
+    parser.add_argument(
+        "--duration",
+        type=float,
+        help="Fixed measured seconds per rate. Default: adaptive, each rate runs until its result is clear.",
+    )
+    parser.add_argument("--max-duration", type=float, default=90.0, help="Adaptive: longest window per rate (90).")
+    parser.add_argument("--warmup", type=float, default=5.0, help="Minimum unmeasured seconds per rate (5).")
     parser.add_argument("--max-concurrency", type=int, default=256, help="Probe ceiling (default: 256).")
     parser.add_argument("--rates", help="Comma-separated req/s to sweep; skips the capacity probe.")
-    parser.add_argument("--quick", action="store_true", help="10s per rate, 2s warm-up: a rough answer in ~2 min.")
+    parser.add_argument("--quick", action="store_true", help="Shorter windows (at most 30s per rate): a rough answer.")
     parser.add_argument("--seed", type=int, default=0, help="Random seed (default: 0).")
     parser.add_argument("--out", help="Also write the full JSON report here.")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of the report.")
@@ -359,7 +364,10 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         slo_ttft=args.slo_ttft,
         slo_tpot=args.slo_tpot,
         attainment_target=args.attain,
-        duration=10.0 if args.quick else args.duration,
+        duration=args.duration or 30.0,
+        adaptive=args.duration is None,
+        max_duration=30.0 if args.quick else args.max_duration,
+        min_duration=5.0 if args.quick else 10.0,
         warmup=2.0 if args.quick else args.warmup,
         max_concurrency=max(1, args.max_concurrency),
         seed=args.seed,
@@ -424,8 +432,13 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
-    parser.add_argument("--duration", type=float, default=15.0, help="Measured seconds per rate (default: 15).")
-    parser.add_argument("--warmup", type=float, default=3.0, help="Unmeasured seconds per rate (default: 3).")
+    parser.add_argument(
+        "--duration",
+        type=float,
+        help="Fixed measured seconds per rate. Default: adaptive, each rate runs until its result is clear.",
+    )
+    parser.add_argument("--max-duration", type=float, default=90.0, help="Adaptive: longest window per rate (90).")
+    parser.add_argument("--warmup", type=float, default=3.0, help="Minimum unmeasured seconds per rate (3).")
     parser.add_argument("--max-trials", type=int, default=6, help="Server launches, baseline included (6).")
     parser.add_argument("--min-gain", type=float, default=0.03, help="Keep a change only above this gain (0.03).")
     parser.add_argument("--allow-fp8-kv", action="store_true", help="Allow an fp8 KV cache (slightly lossy).")
@@ -458,7 +471,9 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         slo_ttft=args.slo_ttft,
         slo_tpot=args.slo_tpot,
         attainment_target=args.attain,
-        duration=args.duration,
+        duration=args.duration or 15.0,
+        adaptive=args.duration is None,
+        max_duration=args.max_duration,
         warmup=args.warmup,
         seed=args.seed,
     )

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **`tune` adaptive windows (default).** Each rate runs until a 99% batch-means interval for
+  SLO attainment lies clearly above or below the target (10–90 s), instead of a fixed window.
+  The warm-up stretches to two request lifetimes, the reported rate is re-run with a long
+  window, and the full window overrules an early pass. On Qwen2.5-7B, six independent runs
+  now agree within 2.9% (CV), down from 10.2% with fixed 20 s windows. The fixed method had
+  been biased upward by about 10%. `--duration N` still gives fixed windows;
+  `--max-duration` caps adaptive ones. The report shows each rate's window and marks
+  undecided rates.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
