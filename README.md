@@ -1,8 +1,9 @@
 <h1 align="center">kvscope</h1>
 
 <p align="center">
-  <b><code>nvtop</code> for the KV cache of your LLM server.</b><br>
-  Is your vLLM / SGLang server preempting, queueing, or missing the prefix cache? kvscope shows it live and tells you which flag to change.
+  <b>Find out why your vLLM / SGLang server is slow, then make it faster.</b><br>
+  Watch the KV cache live, measure how much load the server sustains under your latency SLOs,
+  and let <code>autotune</code> find better flags by itself. Zero dependencies.
 </p>
 
 <p align="center">
@@ -34,14 +35,87 @@ Or try it without installing: `uvx kvscope --demo`. Python 3.9+, standard librar
 ## Quick start
 
 ```bash
-kvscope                          # finds vLLM / SGLang on localhost:8000 or :30000
-kvscope http://gpu-box:8000      # a remote server
-kvscope --demo                   # scripted replay, no GPU needed
+kvscope                                   # live dashboard (finds vLLM / SGLang on :8000 or :30000)
+kvscope tune                              # how much load it sustains under your SLOs, and why not more
+kvscope autotune -- vllm serve <model>    # restarts it with better flags until goodput stops improving
+kvscope --demo                            # scripted replay, no GPU needed
 ```
 
-Keys: `q` quit · `p` pause · `r` reset history · `?` help. For scripts: `kvscope URL --once --json`.
+Dashboard keys: `q` quit · `p` pause · `r` reset history · `?` help. For scripts: `kvscope URL --once --json`.
 
-## What it tells you
+## Make it faster: `autotune`
+
+Give it the command you already use to start the server. It starts it, measures it, changes
+the one flag behind the bottleneck, restarts, and keeps the change only if the max sustainable
+rate went up:
+
+```console
+$ kvscope autotune -- docker run --rm --gpus '"device=1"' --network host … vllm/vllm-openai:v0.32.0 \
+      --model Qwen2.5-0.5B-Instruct --max-num-seqs 8
+kvscope autotune · vllm · Qwen2.5-0.5B-Instruct
+SLO TTFT<=2s, TPOT<=100ms for 90% of requests · 5 trials
+
+  trial  change                    sustainable   bottleneck              decision
+      1  (your command)              23.36 req/s   engine batch-size cap   baseline
+      2  --max-num-seqs 16           40.99 req/s   engine batch-size cap   kept (+75%)
+      3  --max-num-seqs 32           63.34 req/s   engine batch-size cap   kept (+55%)
+      4  --max-num-seqs 64          101.36 req/s   engine batch-size cap   kept (+60%)
+      5  --max-num-seqs 128         137.59 req/s   prefill compute (TTFT)  kept (+36%)
+
+Best: 137.59 req/s, 5.9x the max sustainable rate of your command
+  docker run --rm … vllm/vllm-openai:v0.32.0 --model … --max-num-seqs 128 --port 8000
+```
+
+<sub>A real run on one A800. The starting command was deliberately restrictive, to show the loop. The [validation page](docs/validation.md) has every experiment behind `tune` and `autotune`: known bottlenecks, interventions, and a cross-check against `vllm bench serve`.</sub>
+
+It is not a grid search. Each trial runs `kvscope tune`, which names the bottleneck, and only
+the flags that move that bottleneck are tried: the batch cap (`--max-num-seqs` /
+`--max-running-requests`), KV memory (`--gpu-memory-utilization` / `--mem-fraction-static`),
+the prefill budget (`--max-num-batched-tokens` / `--chunked-prefill-size`), and, with
+`--allow-fp8-kv`, an fp8 KV cache. It stops when no flag can move what is left, which is
+usually compute. Servers are started and stopped by kvscope; it refuses a port that is already
+in use, so it never measures the wrong server.
+
+## How much load can it take: `tune`
+
+`kvscope tune [URL]` load-tests a running server and answers *what request rate can it sustain
+while 90% of requests meet TTFT ≤ 2 s and TPOT ≤ 100 ms* (set your own with `--slo-ttft`,
+`--slo-tpot`, `--target`), and *what stops it from doing more*:
+
+```console
+$ kvscope tune http://localhost:8000 --input-len 256 --output-len 512
+Goodput sweep (open loop, Poisson arrivals, 20s per rate)
+   req/s  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt
+    1.53     100%  [100%-100%]     1.53    0.45s     2.6ms     4    3   99%      22
+    2.60     100%  [100%-100%]     2.60    0.54s     3.4ms     5    4  100%      50
+    2.94     100%  [100%-100%]     2.94    1.69s     3.4ms     5    8  100%      80  ◀ max sustainable
+    3.06      55%  [43%- 68%]     1.69    2.96s     3.4ms     5   11  100%      82  queue growing
+
+Bottleneck: KV cache memory
+  • At 3.06 req/s attainment drops to 55% (TTFT misses): the scheduler preempted 82 requests
+    with KV at 100%. KV memory is the limit and preempted work is recomputed.
+
+What to change
+  → Give the KV cache more memory: raise --gpu-memory-utilization, lower --max-model-len, …
+```
+
+<sub>vLLM 0.32 on A800 with the KV cache cut to 128 blocks. Giving it 2,048 blocks, as suggested, raised the max sustainable rate from 2.94 to 32.4 req/s.</sub>
+
+It is built to give numbers you can trust:
+
+- **Open-loop Poisson arrivals**, with latency measured from the scheduled arrival, so a slow
+  server cannot slow the client down and hide its own queueing (no coordinated omission).
+- **Goodput under SLOs** (as in DistServe), with a bootstrap 95% confidence interval.
+- **A steady-state check**: just above capacity a queue grows for a while before latency
+  breaks, so a short test looks fine. Rates whose queue keeps growing do not count.
+- **Attribution from the scheduler's own metrics**: preemptions, queueing, KV occupancy and
+  which SLO failed separate KV memory, the batch cap, prefill and decode compute.
+- **A Little's-law self-check** that flags other traffic on the server or a broken measurement.
+
+The method is written up in [docs/tune-methodology.md](docs/tune-methodology.md). Every run can
+save a JSON report (`--out`) with all settings, percentiles and scheduler samples.
+
+## Live dashboard: what it tells you
 
 | | |
 | :--- | :--- |
@@ -116,11 +190,19 @@ Every release is run against real servers on A800 GPUs, not only unit tests:
 | HiCache / PD transfer | — | unit tests |
 | `prefix-xray --url` (exact tokens) | ✅ with chat template | ✅ plain prompt (0.5.x `/tokenize` has no chat support) |
 | `proxy`, interactive mode | ✅ | not run yet |
+| `tune`: attribution on known bottlenecks | ✅ batch cap, KV memory, decode, prefill | ✅ runs; no ground truth yet |
+| `tune`: latency vs. `vllm bench serve` | ✅ TPOT within 6%, TTFT +7 ms | — |
+| `autotune` (Docker-launched server) | ✅ 5.9× from a restrictive start | not run yet |
+
+Details and raw numbers: [docs/validation.md](docs/validation.md).
 
 ## Limits
 
 - kvscope shows what the engine exports. It does not measure KV fragmentation, because no
   engine exports it.
+- `tune` and `autotune` send real load and push the server past capacity: run them against a
+  server you own. Validated so far on one A800 with a 0.5B model; see
+  [docs/validation.md](docs/validation.md) for what is and is not covered.
 - Hints are rules of thumb built on those metrics. They point at the usual cause; your
   workload may have another.
 - The [browser playground](https://tyfuser.github.io/kvscope/) is a simulation for

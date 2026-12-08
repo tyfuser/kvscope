@@ -19,6 +19,13 @@ All notable changes to this project are documented here. The format follows
   - Synthetic fixed or log-normal lengths without shared prefixes, or `--dataset` JSONL
     (ShareGPT format accepted); `--out` writes a reproducible JSON report.
   - Method write-up: [docs/tune-methodology.md](docs/tune-methodology.md).
+- **`kvscope autotune -- <serve command>`**: starts your vLLM / SGLang command, runs `tune`,
+  changes the one flag behind the bottleneck (batch cap, KV memory, prefill budget, optionally
+  an fp8 KV cache), restarts, and keeps the change only if the max sustainable rate improves.
+  Prints the best command. Refuses a port that is already in use; always stops the servers it
+  started.
+- [docs/validation.md](docs/validation.md): known-bottleneck experiments, interventions, and a
+  latency cross-check against `vllm bench serve` on an A800.
 
 ## [0.3.0] - 2026-12-07
 

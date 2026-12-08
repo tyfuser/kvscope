@@ -695,6 +695,21 @@ def _passes(lv: RateLevel, cfg: TuneConfig) -> bool:
     return lv.arrivals > 0 and lv.attainment >= cfg.attainment_target and lv.stable
 
 
+def split_sweep(sweep: Sequence[RateLevel], cfg: TuneConfig) -> Tuple[List[RateLevel], List[RateLevel]]:
+    """(sustainable, rest): sustainable is the longest run of passing rates from the lowest up.
+
+    A rate only counts if every lower rate passed too. A pass above a failure is noise (or a
+    bimodal server) and must not be reported as capacity.
+    """
+    ordered = sorted(sweep, key=lambda r: r.rate)
+    ok: List[RateLevel] = []
+    for lv in ordered:
+        if not _passes(lv, cfg):
+            break
+        ok.append(lv)
+    return ok, ordered[len(ok) :]
+
+
 def _pct(x: float) -> str:
     return f"{x:.1%}" if 0 < x < 0.1 else f"{x:.0%}"
 
@@ -704,8 +719,7 @@ def analyze(report: TuneReport) -> None:
     cfg = report.config
     mem_flag, batch_flag, chunk_flag = TUNE_FLAGS.get(report.engine, TUNE_FLAGS["vllm"])
     sweep = sorted(report.sweep, key=lambda r: r.rate)
-    passing = [lv for lv in sweep if _passes(lv, cfg)]
-    failing = [lv for lv in sweep if not _passes(lv, cfg)]
+    passing, failing = split_sweep(sweep, cfg)
     target_pct = f"{cfg.attainment_target:.0%}"
     slo_txt = f"TTFT <= {cfg.slo_ttft:g}s and TPOT <= {cfg.slo_tpot * 1000:g}ms"
 
@@ -725,7 +739,7 @@ def analyze(report: TuneReport) -> None:
             f"(95% CI {lo:.0%}-{hi:.0%}); goodput {best.goodput:.2f} req/s, "
             f"{best.output_tok_per_s:,.0f} output tok/s."
         )
-        if 0 < report.peak_req_per_s and best.rate < report.peak_req_per_s:
+        if 0 < report.peak_req_per_s and best.rate < 0.98 * report.peak_req_per_s:
             report.findings.append(
                 f"That is {best.rate / report.peak_req_per_s:.0%} of the raw peak "
                 f"({report.peak_req_per_s:.2f} req/s, closed loop): the rest is lost to latency, not to throughput."
@@ -742,7 +756,7 @@ def analyze(report: TuneReport) -> None:
         )
 
     # ---- attribution: look at the first failing rate (where the knee is)
-    knee = next((lv for lv in failing if not passing or lv.rate > passing[-1].rate), None)
+    knee = failing[0] if failing else None
     if knee is None and sweep:
         report.bottleneck = "none"
         report.findings.append("Every tested rate met the target; rerun with higher --rates to find the limit.")
@@ -751,6 +765,7 @@ def analyze(report: TuneReport) -> None:
         cap = max([p.sched.max_running for p in report.probe] + [lv.sched.max_running for lv in sweep] + [0])
         report.knee_sched, report.observed_batch_cap = s, cap
         ttft_fail = knee.ttft_ok < cfg.attainment_target
+        prompt_heavy = report.mean_output_tokens > 0 and report.mean_prompt_tokens >= 8 * report.mean_output_tokens
         tpot_fail = knee.tpot_ok < cfg.attainment_target
         which = " and ".join(x for x, f in (("TTFT", ttft_fail), ("TPOT", tpot_fail)) if f) or "errors"
         if knee.attainment >= cfg.attainment_target and not knee.stable:
@@ -781,6 +796,19 @@ def analyze(report: TuneReport) -> None:
             )
             report.actions.append(
                 f"Give the KV cache more memory: raise {mem_flag}, lower --max-model-len, or use fp8 KV."
+            )
+        elif s.frac_waiting >= 0.2 and prompt_heavy:
+            # Long prompts, short outputs: running stays low because each new request needs many
+            # prefill steps under the per-step token budget, not because of the sequence cap.
+            report.bottleneck = "prefill_compute"
+            report.findings.append(
+                head + f": requests waited {s.frac_waiting:.0%} of the time with KV only {_pct(s.mean_kv)} full, "
+                f"and each needs ~{report.mean_prompt_tokens:.0f} prompt tokens for "
+                f"~{report.mean_output_tokens:.0f} output tokens. Prefill admission is the limit, not the batch cap."
+            )
+            report.actions.append(
+                f"Raise {chunk_flag} so each step prefills more of the queue (TTFT improves, running requests' "
+                "TPOT rises); enable prefix caching if prompts share a prefix."
             )
         elif s.frac_waiting >= 0.2 and cap and s.max_running >= cap:
             report.bottleneck = "batch_limit"
@@ -816,6 +844,14 @@ def analyze(report: TuneReport) -> None:
             report.findings.append(f"{knee.errors} request(s) failed at {knee.rate:.2f} req/s: {knee.first_error}")
 
     # ---- self-checks
+    flukes = [lv for lv in failing[1:] if _passes(lv, cfg)]
+    if flukes:
+        report.checks.append(
+            f"Non-monotonic: {failing[0].rate:.2f} req/s failed but "
+            + ", ".join(f"{lv.rate:.2f}" for lv in flukes)
+            + " passed. The server's latency is noisy or bimodal here; the max sustainable rate uses only "
+            "rates below the first failure. Rerun with a longer --duration to firm it up."
+        )
     for lv in sweep:
         if lv.dropped:
             report.checks.append(
@@ -827,7 +863,7 @@ def analyze(report: TuneReport) -> None:
             ratio = server_l / lv.client_inflight
             verdict = (
                 "consistent"
-                if 0.67 <= ratio <= 1.5
+                if 0.67 <= ratio <= 1.5 or abs(server_l - lv.client_inflight) <= 1.5
                 else "MISMATCH: requests held outside the scheduler (HTTP / tokenizer), other traffic, or metrics lag"
             )
             report.checks.append(
@@ -837,6 +873,33 @@ def analyze(report: TuneReport) -> None:
 
 
 # ----------------------------------------------------------------------------- driver
+
+
+def _wait_idle(timeline: MetricsTimeline, timeout: float = 30.0) -> None:
+    """Wait until the server reports nothing running or queued, so warm-up does not leak into level 1."""
+    if timeline.scraper is None:
+        return
+    deadline = time.perf_counter() + timeout
+    while time.perf_counter() < deadline:
+        last = timeline.samples[-1] if timeline.samples else None
+        if last is not None and last[1] == 0 and last[2] == 0 and last[0] > time.perf_counter() - 1.0:
+            return
+        time.sleep(0.25)
+
+
+def _raise_fd_limit(want: int = 65536) -> None:
+    """Each in-flight request holds a socket; the common soft limit of 1024 caps the client."""
+    try:
+        import resource
+    except ImportError:  # Windows
+        return
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        target = want if hard == resource.RLIM_INFINITY else min(want, hard)
+        if soft != resource.RLIM_INFINITY and soft < target:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+    except (ValueError, OSError):
+        pass
 
 
 def run_tune(
@@ -850,6 +913,7 @@ def run_tune(
 ) -> TuneReport:
     cfg = config or TuneConfig()
     base = _base_url(url)
+    _raise_fd_limit()
     model = model or fetch_model(base)
     say = progress or (lambda _msg: None)
 
@@ -881,6 +945,7 @@ def run_tune(
         burst = [workload.sample(warm_rng) for _ in range(16)]
         with ThreadPoolExecutor(max_workers=16) as pool:
             list(pool.map(lambda job: client(job[0], job[1]), burst))
+        _wait_idle(timeline)
 
         if rates is None:
             say("phase 1/2: capacity probe (closed loop)")
@@ -923,20 +988,16 @@ def run_tune(
         # The probe can underestimate capacity (open-loop arrivals keep more requests in
         # flight than the probe tried). While the highest rate still passes, keep going.
         for _ in range(cfg.max_extensions):
-            top = max(report.sweep, key=lambda r: r.rate)
-            if not _passes(top, cfg):
+            ok, rest = split_sweep(report.sweep, cfg)
+            if rest or not ok:
                 break
-            measure(round(top.rate * 1.3, 3))
+            measure(round(ok[-1].rate * 1.3, 3))
 
         for _ in range(cfg.bisect_steps):
-            sweep = sorted(report.sweep, key=lambda r: r.rate)
-            ok = [lv for lv in sweep if _passes(lv, cfg)]
-            if not ok:
+            ok, rest = split_sweep(report.sweep, cfg)
+            if not ok or not rest:
                 break
-            above = [lv for lv in sweep if lv.rate > ok[-1].rate and not _passes(lv, cfg)]
-            if not above:
-                break
-            lo, hi = ok[-1].rate, above[0].rate
+            lo, hi = ok[-1].rate, rest[0].rate
             if hi - lo < 0.05 * hi:
                 break
             measure(round((lo + hi) / 2, 3))

@@ -216,3 +216,11 @@ def test_cli_autotune_writes_json(tmp_path):
     assert data["engine"] == "vllm" and len(data["trials"]) == 1
     assert data["trials"][0]["tune"]["model"] == "fake-model"
     assert "Your command is already the best" in buf.getvalue()
+
+
+def test_batch_limit_below_configured_cap_raises_token_budget_instead():
+    r = _report("batch_limit", cap=4, running=3.6)
+    (m,) = propose_moves("vllm", r, {"--max-num-seqs": 1024, "--max-num-batched-tokens": 1024})
+    assert m.overrides == {"--max-num-batched-tokens": "2048"}
+    (m,) = propose_moves("vllm", r, {"--max-num-seqs": 4})  # at the cap: the cap really is the limit
+    assert m.overrides == {"--max-num-seqs": "8"}

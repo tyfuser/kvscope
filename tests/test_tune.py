@@ -260,3 +260,47 @@ def test_cli_tune_unreachable():
         code = main(["tune", "http://127.0.0.1:9", "--rates", "1"])
     assert code == 1
     assert "could not list models" in err.getvalue()
+
+
+def test_long_prompts_queueing_is_prefill_not_batch_cap():
+    """E4 on A800: 6000-token prompts, 16 output tokens, running stuck at 4 of a 1024 cap."""
+    bad = SchedSummary(samples=10, mean_running=3.6, max_running=4, mean_waiting=4, max_waiting=8,
+                       frac_waiting=0.32, mean_kv=0.001, max_kv=0.002)  # fmt: skip
+    r = TuneReport(target="x", model="m", engine="vllm", server_version="", workload="w", config=TuneConfig())
+    r.sweep = [_rate(8, 0.98, SchedSummary(samples=5, max_running=4)), _rate(9.6, 0.87, bad, ttft_ok=0.87)]
+    r.mean_prompt_tokens, r.mean_output_tokens = 6031, 16
+    analyze(r)
+    assert r.bottleneck == "prefill_compute"
+    assert any("--max-num-batched-tokens" in a for a in r.actions)
+    assert not any("--max-num-seqs" in a for a in r.actions)
+
+
+def test_littles_law_small_absolute_gap_is_consistent():
+    s = SchedSummary(samples=10, mean_running=1.0, max_running=2, mean_waiting=0.2)
+    r = _report([_rate(8, 0.99, s, inflight=1.9)])
+    assert any("consistent" in c for c in r.checks)
+
+
+def test_fd_limit_is_raised():
+    resource = pytest.importorskip("resource")
+    from kvscope.tune import _raise_fd_limit
+
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (256, hard))
+        _raise_fd_limit(4096)
+        new_soft, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
+        assert new_soft == (4096 if hard == resource.RLIM_INFINITY else min(4096, hard))
+    finally:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
+
+
+def test_pass_above_a_failure_does_not_count_as_capacity():
+    """SGLang on A800: 68.75 req/s failed (45%) but 80.88 passed (98%). Capacity must be 56.62."""
+    s = SchedSummary(samples=5, mean_running=50, max_running=80)
+    sweep = [_rate(40.44, 1.0, s), _rate(56.62, 1.0, s), _rate(68.75, 0.45, s, ttft_ok=0.45),
+             _rate(80.88, 0.98, s), _rate(83.91, 0.37, s, ttft_ok=0.37)]  # fmt: skip
+    r = _report(sweep)
+    assert r.max_sustainable_rate == 56.62
+    assert any(c.startswith("Non-monotonic: 68.75 req/s failed but 80.88 passed") for c in r.checks)
+    assert any("At 68.75 req/s" in f for f in r.findings)

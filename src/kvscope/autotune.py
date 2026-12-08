@@ -252,7 +252,18 @@ def propose_moves(
     running = s.mean_running if s and s.mean_running else float(cap)
     moves: List[Move] = []
 
-    if report.bottleneck == "batch_limit" and cap:
+    configured_cap = current.get(batch_flag)
+    if report.bottleneck == "batch_limit" and cap and configured_cap and cap < 0.9 * configured_cap:
+        # Running plateaued well below the configured cap: the per-step token budget is what
+        # admits requests, so a bigger cap would change nothing.
+        chunk = current.get(chunk_flag, _DEFAULTS[engine][chunk_flag])
+        moves.append(
+            Move(
+                {chunk_flag: str(int(chunk * 2))},
+                f"running plateaued at {cap}, below the configured {configured_cap:.0f}; raise the per-step token budget",
+            )
+        )
+    elif report.bottleneck == "batch_limit" and cap:
         moves.append(Move({batch_flag: str(_pow2_at_least(2 * cap))}, f"batch cap ({cap} running) was the limit"))
     elif report.bottleneck == "kv_memory":
         mem = current.get(mem_flag, _DEFAULTS[engine][mem_flag])
