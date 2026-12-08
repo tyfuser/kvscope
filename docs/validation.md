@@ -92,8 +92,9 @@ defaults, 1,024 / 256 tokens (log-normal), TTFT ≤ 1 s, TPOT ≤ 40 ms, one A80
 An earlier batch of six confirmed runs (CV 2.9%) is withdrawn: the confirmation run re-sent the
 prompts of the run it confirmed, so the server's prefix cache served them and the deciding run
 was easier than real traffic (TTFT p50 0.07 s for 1,024-token prompts). The three runs above
-use fresh prompts for every measurement. Across ten scenarios, the replay had moved reported
-capacity by -8% to +63% (C: 2.32 req/s with replay, 1.08–1.42 without).
+use fresh prompts for every measurement. Re-measuring ten scenarios without the replay moved
+reported capacity by -16% to +79% (C, 4k-token prompts: 2.32 req/s with replay, 1.08–1.42
+without); part of that spread is run-to-run noise near a cliff.
 
 Three things changed, and each shows up in the data:
 
