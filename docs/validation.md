@@ -87,7 +87,13 @@ defaults, 1,024 / 256 tokens (log-normal), TTFT ≤ 1 s, TPOT ≤ 40 ms, one A80
 |---|---|---|---|---|---|
 | Fixed 20 s windows, 3 s warm-up (0.4.0) | 4 | 7.58, 8.09, 6.63, 8.42 | 7.68 | 10.2% | ~5 min |
 | Adaptive windows, no confirmation | 6 | 6.98, 7.19, 6.59, 6.89, 7.29, 8.03 | 7.16 | 6.9% | ~12 min |
-| Adaptive windows + confirmation (default) | 6 | 6.91, 6.61, 7.19, 6.95, 7.01, 7.13 | 6.97 | **2.9%** | ~14 min |
+| Adaptive windows + confirmation (default) | 3 | 6.98, 7.36, 6.83 | 7.06 | **3.9%** | ~14 min |
+
+An earlier batch of six confirmed runs (CV 2.9%) is withdrawn: the confirmation run re-sent the
+prompts of the run it confirmed, so the server's prefix cache served them and the deciding run
+was easier than real traffic (TTFT p50 0.07 s for 1,024-token prompts). The three runs above
+use fresh prompts for every measurement. Across ten scenarios, the replay had moved reported
+capacity by -8% to +63% (C: 2.32 req/s with replay, 1.08–1.42 without).
 
 Three things changed, and each shows up in the data:
 
@@ -95,7 +101,7 @@ Three things changed, and each shows up in the data:
   request's lifetime (~9 s), so each window started under-loaded. One fixed run passed 8.12
   req/s with 99% attainment. With the warm-up stretched to two lifetimes, 8.0–8.2 req/s failed
   in 11 of 12 adaptive runs, mostly with 10–40% attainment, and the mean dropped from
-  7.7 to 7.0 req/s.
+  7.7 to 7.1 req/s.
 - **The one outlier was a bistable server.** In the run without confirmation, one server
   passed 8.03 req/s in 28 s with ~50 sequences running, while the others ran 100+ sequences
   and failed. The confirmation run catches this case. In the confirmed batch, one server's
