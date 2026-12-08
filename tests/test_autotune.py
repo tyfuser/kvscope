@@ -110,8 +110,7 @@ def test_moves_kv_memory_order_and_lossy_opt_in():
 
 def test_moves_decode_and_prefill_and_terminal_states():
     moves = propose_moves("vllm", _report("decode_compute", running=100), {"--max-num-batched-tokens": 8192})
-    assert moves[0].overrides == {"--max-num-seqs": "72"}
-    assert moves[1].overrides == {"--max-num-batched-tokens": "4096"}
+    assert [m.overrides for m in moves] == [{"--max-num-batched-tokens": "4096"}]  # never a lower batch cap
     moves = propose_moves("sglang", _report("prefill_compute"), {"--chunked-prefill-size": 2048})
     assert [m.overrides for m in moves] == [{"--chunked-prefill-size": "4096"}, {"--chunked-prefill-size": "8192"}]
     assert propose_moves("vllm", _report("none"), {}) == []
@@ -188,6 +187,46 @@ def test_autotune_raises_batch_cap_and_skips_a_config_that_will_not_start(tmp_pa
     data = result.to_dict()
     assert data["best_overrides"] == {"--max-num-seqs": "8"}
     assert len(data["trials"]) == len(t)
+
+
+def _measured(rates_by_chunk):
+    """A measure function that reports the next scripted rate for the running fake engine's
+    --max-num-batched-tokens (0 = not set), always diagnosing decode compute."""
+    import urllib.request
+
+    def measure(url):
+        flags = json.load(urllib.request.urlopen(url + "/kvscope-fake/flags", timeout=5))
+        r = _report("decode_compute", cap=flags["max_num_seqs"])
+        r.max_sustainable_rate = rates_by_chunk[flags["max_num_batched_tokens"]].pop(0)
+        return r
+
+    return measure
+
+
+@pytest.mark.parametrize(
+    "candidate_runs,kept",
+    [([10.7, 10.8], True), ([10.7, 9.9], False)],
+    ids=["gain-repeats", "gain-was-noise"],
+)
+def test_autotune_remeasures_small_gains(tmp_path, candidate_runs, kept):
+    """A +7% first run is re-measured: kept only if every run of it beats every run of the incumbent."""
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--max-num-seqs", "4", "--port", str(port)]
+    measure = _measured({0: [10.0, 10.2], 1024: list(candidate_runs)})
+    lines = []
+    result = autotune(
+        cmd, Workload(32, 8), _cfg(), engine="vllm", max_trials=2, log_dir=tmp_path,
+        ready_timeout=30, progress=lines.append, measure=measure,
+    )  # fmt: skip
+    base, cand = result.trials
+    assert cand.change == {"--max-num-batched-tokens": "1024"}  # halves the 2048 the log reports
+    assert base.rates == [10.0, 10.2] and cand.rates == candidate_runs
+    assert any("noise" in x for x in lines)
+    assert result.best is (cand if kept else base)
+    assert cand.decision.startswith("kept" if kept else "rejected")
+    text = format_result(result, _cfg(), color=False)
+    assert "runs: 10.00, 10.20" in text
+    assert result.to_dict()["trials"][1]["max_sustainable_rate_runs"] == candidate_runs
 
 
 def test_cli_autotune_dry_run_and_usage_errors():

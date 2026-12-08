@@ -828,8 +828,10 @@ def analyze(report: TuneReport) -> None:
                 head + f": no queueing, but {s.mean_running:.0f} concurrent sequences make each decode step too slow."
             )
             report.actions.append(
-                f"To protect TPOT, cap the batch near {max(1, int(s.mean_running * 0.8))} with {batch_flag}; "
-                "beyond that add GPUs (tensor / data parallel) or use a smaller or quantized model."
+                "TPOT is set by how many sequences decode together. Capping "
+                f"{batch_flag} lowers it only by making requests queue, which costs capacity. "
+                "To serve more at this TPOT target, add GPUs (tensor / data parallel) or use a smaller or "
+                f"quantized model; a smaller {chunk_flag} can help a little."
             )
         else:
             report.bottleneck = "prefill_compute"
@@ -1048,7 +1050,10 @@ def format_report(report: TuneReport, color: bool = True) -> str:
         )
 
     if report.probe:
-        out += ["", c(_BOLD, "Capacity probe") + c(_DIM, " (closed loop: c requests always in flight)")]
+        out += [
+            "",
+            c(_BOLD, "Capacity probe") + c(_DIM, " (closed loop: c requests always in flight; run/wait/KV are peaks)"),
+        ]
         out.append(c(_DIM, "  conc    req/s   output tok/s            TTFT p50  TPOT p50   run wait   KV  preempt"))
         peak = max(p.output_tok_per_s for p in report.probe) or 1.0
         for p in report.probe:
@@ -1062,7 +1067,11 @@ def format_report(report: TuneReport, color: bool = True) -> str:
             )
 
     if report.sweep:
-        out += ["", c(_BOLD, "Goodput sweep") + c(_DIM, f" (open loop, Poisson arrivals, {cfg.duration:g}s per rate)")]
+        out += [
+            "",
+            c(_BOLD, "Goodput sweep")
+            + c(_DIM, f" (open loop, Poisson arrivals, {cfg.duration:g}s per rate; run/wait/KV are peaks)"),
+        ]
         out.append(c(_DIM, "   req/s  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt"))
         for lv in sorted(report.sweep, key=lambda r: r.rate):
             ok = _passes(lv, cfg)

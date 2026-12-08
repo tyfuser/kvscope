@@ -25,6 +25,7 @@ class FakeEngine:
         self.running = 0
         self.waiting = 0
         self.reject_ignore_eos = False
+        self.flags: dict = {}  # launch flags, served at /kvscope-fake/flags so tests can tell trials apart
 
     def metrics(self) -> str:
         with self.lock:
@@ -59,6 +60,8 @@ def start_fake(engine: FakeEngine, port: int = 0):
                 self._send(200, engine.metrics().encode(), "text/plain")
             elif self.path == "/v1/models":
                 self._send(200, json.dumps({"data": [{"id": "fake-model"}]}).encode())
+            elif self.path == "/kvscope-fake/flags":
+                self._send(200, json.dumps(engine.flags).encode())
             elif self.path == "/version":
                 self._send(200, b'{"version": "0.0-fake"}')
             else:
@@ -111,7 +114,9 @@ def main() -> None:
     if args.fail_if_seqs_above and args.max_num_seqs > args.fail_if_seqs_above:
         raise SystemExit("ValueError: max_num_seqs too large for this fake GPU")
     print(f"fake engine: max_num_seqs={args.max_num_seqs} max_num_batched_tokens=2048", flush=True)
-    srv, _url = start_fake(FakeEngine(cap=args.max_num_seqs, step_s=args.step_ms / 1000), args.port)
+    engine = FakeEngine(cap=args.max_num_seqs, step_s=args.step_ms / 1000)
+    engine.flags = {"max_num_seqs": args.max_num_seqs, "max_num_batched_tokens": args.max_num_batched_tokens}
+    srv, _url = start_fake(engine, args.port)
     try:
         threading.Event().wait()
     except KeyboardInterrupt:

@@ -281,12 +281,9 @@ def propose_moves(
                     f"preemptions waste work; cap the batch below the {running:.0f} that thrashed",
                 )
             )
-    elif report.bottleneck == "decode_compute" and running >= 8:
-        moves.append(
-            Move(
-                {batch_flag: str(_round_to(0.75 * running, 8))}, "TPOT missed; a smaller batch decodes each step faster"
-            )
-        )
+    elif report.bottleneck == "decode_compute":
+        # A lower batch cap is not tried: it lowers TPOT only by making requests queue, which
+        # costs more capacity than it saves (on Qwen2.5-7B, capping at 48 and 40 lost ~10%).
         chunk = current.get(chunk_flag, _DEFAULTS[engine][chunk_flag])
         if chunk >= 1024:
             moves.append(Move({chunk_flag: str(int(chunk // 2))}, "smaller prefill chunks interrupt decode steps less"))
@@ -315,13 +312,26 @@ class Trial:
     report: Optional[TuneReport] = None
     decision: str = ""
     settings: Dict[str, float] = field(default_factory=dict)  # resolved values from the server log
+    repeats: List[float] = field(default_factory=list)  # max sustainable rate of each re-measurement
+
+    @property
+    def rates(self) -> List[float]:
+        """Max sustainable rate of every measurement of this configuration (first run first)."""
+        if self.report is None:
+            return []
+        return [self.report.max_sustainable_rate or 0.0] + self.repeats
+
+    @property
+    def rate(self) -> float:
+        r = self.rates
+        return sum(r) / len(r) if r else 0.0
 
     @property
     def score(self) -> Tuple[float, float]:
         if self.report is None:
             return (-1.0, -1.0)
         best_goodput = max((lv.goodput for lv in self.report.sweep), default=0.0)
-        return (self.report.max_sustainable_rate or 0.0, best_goodput)
+        return (self.rate, best_goodput)
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -334,6 +344,7 @@ class Trial:
             "error": self.error,
             "startup_s": round(self.startup_s, 1),
             "max_sustainable_rate": None if self.report is None else self.report.max_sustainable_rate,
+            "max_sustainable_rate_runs": self.rates,
             "bottleneck": None if self.report is None else self.report.bottleneck,
             "decision": self.decision,
             "tune": None if self.report is None else self.report.to_dict(),
@@ -382,6 +393,7 @@ def autotune(
     engine: Optional[str] = None,
     max_trials: int = 6,
     min_gain: float = 0.03,
+    confirm_below: float = 0.25,
     allow_lossy: bool = False,
     log_dir: Path = Path("kvscope-autotune"),
     ready_timeout: float = 900.0,
@@ -435,6 +447,21 @@ def autotune(
             say(f"  max sustainable {rate}, bottleneck {r.bottleneck}")
         return trial
 
+    def measure_again(trial: Trial) -> None:
+        """Re-measure a configuration on a fresh server; failures leave its runs unchanged."""
+        k = len(trial.repeats) + 2
+        server = ServerProcess(trial.command, port, log_dir / f"trial{trial.index}_run{k}.log", ready_timeout)
+        try:
+            server.start()
+            server.wait_ready()
+            r = measure_fn(server.url)
+            trial.repeats.append(r.max_sustainable_rate or 0.0)
+            say(f"  trial {trial.index} run {k}: {trial.repeats[-1]:.2f} req/s")
+        except (LaunchError, ConnectionError) as exc:
+            say(f"  trial {trial.index} run {k} failed: {str(exc).splitlines()[0]}")
+        finally:
+            server.stop()
+
     base = run_trial({}, {}, "baseline")
     if base.status != "ok":
         result.stop_reason = "your command did not start or could not be measured"
@@ -477,7 +504,25 @@ def autotune(
         trial = run_trial(merged, move.overrides, move.reason)
         if trial.status == "ok" and trial.score[0] > best.score[0] * (1 + min_gain):
             gain = trial.score[0] / best.score[0] - 1 if best.score[0] else float("inf")
-            trial.decision = f"kept (+{gain:.0%})" if math.isfinite(gain) else "kept"
+            if math.isfinite(gain) and gain < confirm_below:
+                # Run-to-run spread of the whole measurement (server start, warm-up, Poisson
+                # draws) is several percent, so a small gain from one run of each proves nothing.
+                # Re-measure both and keep the change only if every run of it beats every run of
+                # the incumbent by min_gain.
+                say(f"  +{gain:.0%} is small enough to be noise; re-measuring both configurations")
+                if len(best.repeats) == 0:
+                    measure_again(best)
+                measure_again(trial)
+                confirmed = min(trial.rates) > max(best.rates) * (1 + min_gain)
+                gain = trial.rate / best.rate - 1 if best.rate else gain
+                if not confirmed:
+                    trial.decision = (
+                        f"rejected (+{gain:.0%} did not repeat)" if gain > 0 else "rejected (did not repeat)"
+                    )
+                    continue
+                trial.decision = f"kept (+{gain:.0%}, repeated)"
+            else:
+                trial.decision = f"kept (+{gain:.0%})" if math.isfinite(gain) else "kept"
             best = trial
             pending = []  # re-diagnose from the new best
         elif trial.status == "ok":
@@ -516,8 +561,8 @@ def format_result(result: AutotuneResult, config: TuneConfig, color: bool = True
     ]
     for t in result.trials:
         change = " ".join(f"{k} {v}" for k, v in t.change.items()) or "(your command)"
-        if t.report is not None and t.report.max_sustainable_rate:
-            rate = f"{t.report.max_sustainable_rate:>7.2f} req/s"
+        if t.report is not None and t.rate:
+            rate = f"{t.rate:>7.2f} req/s"
         elif t.report is not None:
             rate = "    none     "
         else:
@@ -526,7 +571,8 @@ def format_result(result: AutotuneResult, config: TuneConfig, color: bool = True
         dec = t.decision
         if dec.startswith("kept"):
             dec = c(_GREEN, dec)
-        out.append(f"  {t.index:>5}  {change[:40]:<40} {rate}   {bn:<22}  {dec}")
+        runs = c(_DIM, f"  runs: {', '.join(f'{x:.2f}' for x in t.rates)}") if len(t.rates) > 1 else ""
+        out.append(f"  {t.index:>5}  {change[:40]:<40} {rate}   {bn:<22}  {dec}{runs}")
     out.append("")
     best = result.best
     if best is None:
@@ -539,10 +585,11 @@ def format_result(result: AutotuneResult, config: TuneConfig, color: bool = True
     else:
         sp = result.speedup
         sp_txt = f"{sp:.1f}x the max sustainable rate of your command" if sp else "better than your command"
-        out.append(c(_BOLD, f"Best: {best.report.max_sustainable_rate:.2f} req/s, {sp_txt}"))  # type: ignore[union-attr]
+        out.append(c(_BOLD, f"Best: {best.rate:.2f} req/s, {sp_txt}"))
         out.append("  " + c(_CYAN, format_command(best.command)))
     out.append(c(_DIM, f"Stopped: {result.stop_reason}."))
     if best.report is not None and best.report.findings:
-        out += ["", c(_BOLD, "At the best configuration")]
+        runs = f" (first of {len(best.rates)} runs)" if len(best.rates) > 1 else ""
+        out += ["", c(_BOLD, "At the best configuration") + c(_DIM, runs)]
         out += [f"  • {f}" for f in best.report.findings]
     return "\n".join(out) + "\n"

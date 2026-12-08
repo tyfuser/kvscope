@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows
 - **`kvscope autotune -- <serve command>`**: starts your vLLM / SGLang command, runs `tune`,
   changes the one flag behind the bottleneck (batch cap, KV memory, prefill budget, optionally
   an fp8 KV cache), restarts, and keeps the change only if the max sustainable rate improves.
+  Gains under 25% are re-measured on fresh servers and kept only if they repeat, because
+  run-to-run spread is several percent.
   Prints the best command. Refuses a port that is already in use; always stops the servers it
   started.
 - [docs/validation.md](docs/validation.md): known-bottleneck experiments, interventions, and a

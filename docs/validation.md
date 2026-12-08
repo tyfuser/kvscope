@@ -51,6 +51,33 @@ That is 5.9× the starting command in five server launches. Each step changed on
 behind the bottleneck. The run stopped at the trial limit, with the bottleneck already moved
 from the batch cap to compute.
 
+### A 7B model on vLLM defaults
+
+Qwen2.5-7B-Instruct, vLLM 0.32 defaults, 1,024 / 256 tokens (log-normal), TTFT ≤ 1 s,
+TPOT ≤ 40 ms. `tune` says **decode compute**: no queue, KV under 10% full, and TPOT is the
+first SLO to fail (7.58 req/s sustainable, 20 s per rate).
+
+A first `autotune` run (one measurement per configuration) kept `--max-num-batched-tokens
+4096` for "+7%". The same default command had measured 7.58 req/s in `tune` and 8.09 req/s
+as the `autotune` baseline, so +7% was inside the run-to-run spread. It also tried
+`--max-num-seqs 48` and `40`, which `tune` had suggested for decode-bound servers: both lost
+about 10% (7.21 and 7.26 req/s), because a lower cap protects TPOT only by making requests
+queue.
+
+Two changes followed. `autotune` re-measures any gain under 25% on fresh servers and keeps
+it only if every run of the change beats every run of the incumbent, and decode-bound
+servers no longer get a lower batch cap (suggested or tried). The rerun:
+
+| Trial | Change | Runs (req/s) | Decision |
+|---|---|---|---|
+| 1 | (default command) | 6.63, 8.42 | baseline |
+| 2 | `--max-num-batched-tokens 4096` | 6.90, 7.26 | rejected (did not repeat) |
+
+Result: the vLLM defaults are already the best flags for this model and SLO, and `autotune`
+says so instead of claiming a gain. The capacity probe repeats within 1% (8.16 / 8.12 req/s
+at 256 in flight), but the knee of the open-loop sweep does not: the same server passed
+8.12 req/s in one run and failed 6.93 req/s in another. See the open observation below.
+
 ## 3. Measurement accuracy vs. `vllm bench serve`
 
 Same server (`--max-num-seqs 64`), same open-loop Poisson rates, same lengths. The server
@@ -98,5 +125,10 @@ covered by tests:
   run. This fits requests waiting in SGLang's tokenizer / HTTP layer, outside the scheduler, or
   gauges that update every few decode steps. `tune` flags it instead of hiding it. Until it is
   understood, SGLang attributions at very high load carry that caveat.
-- **Only a 0.5B model so far.** Small models make experiments fast but are often CPU-bound in
-  the API server. Results on 7B+ models are next.
+- **The knee is noisy with short windows.** On Qwen2.5-7B with 20 s per rate, four runs of
+  the same default server gave 7.58, 8.09, 6.63 and 8.42 req/s (mean 7.7, ±12%). Each
+  request runs for several seconds, so a 20 s window holds only a few generations of
+  requests, and attainment near the knee depends on which long requests overlap. `autotune`
+  now guards against this by re-measuring, but a single `tune` number at 20 s should be read
+  as ±10–15% near the knee. Use `--duration 60` or longer when the number drives a decision.
+  Measuring how the spread shrinks with window length is next.

@@ -73,8 +73,10 @@ the flags that move that bottleneck are tried: the batch cap (`--max-num-seqs` /
 `--max-running-requests`), KV memory (`--gpu-memory-utilization` / `--mem-fraction-static`),
 the prefill budget (`--max-num-batched-tokens` / `--chunked-prefill-size`), and, with
 `--allow-fp8-kv`, an fp8 KV cache. It stops when no flag can move what is left, which is
-usually compute. Servers are started and stopped by kvscope; it refuses a port that is already
-in use, so it never measures the wrong server.
+usually compute. A gain under 25% from one run could be noise (runs of the same 7B
+server ranged from 6.6 to 8.4 req/s), so `autotune` re-measures both configurations and keeps the change
+only if every run of it beats every run of the old one. Servers are started and stopped by
+kvscope; it refuses a port that is already in use, so it never measures the wrong server.
 
 ## How much load can it take: `tune`
 
@@ -192,7 +194,7 @@ Every release is run against real servers on A800 GPUs, not only unit tests:
 | `proxy`, interactive mode | ✅ | not run yet |
 | `tune`: attribution on known bottlenecks | ✅ batch cap, KV memory, decode, prefill | ✅ runs; no ground truth yet |
 | `tune`: latency vs. `vllm bench serve` | ✅ TPOT within 6%, TTFT +7 ms | — |
-| `autotune` (Docker-launched server) | ✅ 5.9× from a restrictive start | not run yet |
+| `autotune` (Docker-launched server) | ✅ 5.9× from a restrictive start; on 7B defaults, correctly finds nothing to gain | not run yet |
 
 Details and raw numbers: [docs/validation.md](docs/validation.md).
 
@@ -201,7 +203,7 @@ Details and raw numbers: [docs/validation.md](docs/validation.md).
 - kvscope shows what the engine exports. It does not measure KV fragmentation, because no
   engine exports it.
 - `tune` and `autotune` send real load and push the server past capacity: run them against a
-  server you own. Validated so far on one A800 with a 0.5B model; see
+  server you own. Validated so far on one A800 with 0.5B and 7B models; see
   [docs/validation.md](docs/validation.md) for what is and is not covered.
 - Hints are rules of thumb built on those metrics. They point at the usual cause; your
   workload may have another.

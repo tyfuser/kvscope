@@ -91,7 +91,7 @@ bottleneck:
 | Preemptions > 0 | **KV memory**: running sequences outgrew the cache and work is recomputed | More KV memory (`--gpu-memory-utilization` / `--mem-fraction-static`, shorter `--max-model-len`, fp8 KV), or cap the batch so requests queue instead |
 | Queue non-empty ≥ 20% of the time, KV ≥ 80% | **KV memory**: admission is blocked by free blocks | More KV memory |
 | Queue non-empty ≥ 20% of the time, running at its observed maximum, KV < 80% | **Batch cap**: the engine's sequence limit, not memory | Raise `--max-num-seqs` / `--max-running-requests` (unless TPOT already fails) |
-| Only TPOT fails, no queue | **Decode compute**: the batch is too large for the TPOT target | Cap the batch lower, add GPUs, or use a smaller or quantized model |
+| Only TPOT fails, no queue | **Decode compute**: the batch is too large for the TPOT target | Add GPUs or use a smaller or quantized model. Capping the batch lowers TPOT only by queueing requests, which costs capacity (−10% on Qwen2.5-7B) |
 | TTFT fails, no queue | **Prefill compute**: new prompts take too long | Tune `--max-num-batched-tokens` / `--chunked-prefill-size`, use prefix caching, add GPUs |
 
 The rules use only metrics both vLLM and SGLang export. SGLang *retractions* count as
