@@ -361,6 +361,22 @@ def test_adaptive_windows_stop_early_when_the_answer_is_clear(fake_engine):
     assert d["decided"] == "pass" and "warmup_s" in d
 
 
+def test_re_measuring_a_rate_never_resends_the_same_prompts(fake_engine):
+    """A confirmation run repeats a rate; identical prompts would hit the prefix cache."""
+    _engine, url = fake_engine
+    from kvscope.tune import stream_completion
+
+    seen = []
+
+    def recording_send(base, model, prompt, max_tokens, **kw):
+        seen.append(prompt)
+        return stream_completion(base, model, prompt, max_tokens, **kw)
+
+    report = run_tune(url, Workload(32, 8), _adaptive_cfg(), rates=[10], send=recording_send)
+    assert any(lv.confirmation for lv in report.sweep)
+    assert len(seen) == len(set(seen)), f"{len(seen) - len(set(seen))} prompts sent twice"
+
+
 def test_cli_tune_defaults_to_adaptive():
     from kvscope import cli, tune
 

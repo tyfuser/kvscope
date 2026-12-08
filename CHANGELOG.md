@@ -14,7 +14,15 @@ All notable changes to this project are documented here. The format follows
   now agree within 2.9% (CV), down from 10.2% with fixed 20 s windows. The fixed method had
   been biased upward by about 10%. `--duration N` still gives fixed windows;
   `--max-duration` caps adaptive ones. The report shows each rate's window and marks
-  undecided rates.
+  undecided rates. (The repeatability figures above predate the fix below and are being
+  re-measured.)
+
+### Fixed
+- **Re-measuring a rate re-sent the same prompts.** Prompt sampling was seeded only by the
+  rate, so a confirmation run, or `autotune` re-measuring a config on the same server
+  (0.4.0), replayed the exact prompts of the earlier run; the prefix cache then served them
+  and the re-run looked much faster than the server is. Every measurement now draws fresh
+  prompts.
 
 ## [0.4.0] - 2026-12-08
 

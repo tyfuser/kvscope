@@ -25,6 +25,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import random
@@ -440,6 +441,16 @@ class ProbeLevel:
         return d
 
 
+_DRAWS = itertools.count()
+
+
+def _fresh_rng(*key: object) -> random.Random:
+    """An rng for one measurement's prompts. The process-wide counter makes every call draw
+    different prompts: re-measuring a rate (a confirmation run, autotune's repeats) with the
+    same prompts would hit the server's prefix cache and look much faster than it is."""
+    return random.Random(":".join(map(str, key + (next(_DRAWS),))))
+
+
 def closed_loop_level(
     client: _Client,
     workload: Workload,
@@ -448,7 +459,7 @@ def closed_loop_level(
     timeline: MetricsTimeline,
     seed: int = 0,
 ) -> ProbeLevel:
-    rng = random.Random(seed * 7919 + concurrency)
+    rng = _fresh_rng("probe", seed, concurrency)
     jobs = [workload.sample(rng) for _ in range(num_requests)]
     start = time.perf_counter()
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
@@ -634,7 +645,7 @@ def open_loop_level(
     steady state, and a window that starts under-loaded is biased toward passing), and the
     window ends when `Adaptive`'s rule decides.
     """
-    rng = random.Random(seed * 104729 + int(rate * 1000))
+    rng = _fresh_rng("rate", seed, rate)
     arrivals: List[float] = []
     jobs: List[Tuple[str, int]] = []
     results: List[Optional[RequestResult]] = []
@@ -1138,7 +1149,7 @@ def run_tune(
         # warm-up so compilation / CUDA graph capture does not land in the first level
         # Warm-up: sequential requests, then a concurrent burst, so compilation and CUDA graph
         # capture for small and medium batch sizes do not land in the first measured levels.
-        warm_rng = random.Random(cfg.seed)
+        warm_rng = _fresh_rng("warmup", cfg.seed)
         for _ in range(2):
             client(*workload.sample(warm_rng))
         burst = [workload.sample(warm_rng) for _ in range(16)]
