@@ -130,3 +130,13 @@ def test_cli_twin_predict_compares_configs(tmp_path, capsys):
     assert rows[1]["capacity"] > rows[0]["capacity"] > 0  # a batch cap of 4 serves less
     assert rows[0]["low"] <= rows[0]["capacity"] <= rows[0]["high"]
     assert main(["twin", "predict", str(tmp_path / "missing.json")]) == 2
+
+
+def test_warns_when_the_operating_point_nears_the_cpu_paced_batch():
+    from kvscope.twin import cpu_regime_warning
+
+    m = dataclasses.replace(TwinModel.fit(_cal()), cpu_paced_batch=64)
+    wl, spec = Workload(256, 256, "fixed"), EngineSpec(1024, 8192, None)
+    assert cpu_regime_warning(m, spec, wl, 1.0, 2.0, 0.1) == ""  # a few requests running
+    assert "CPU pace" in cpu_regime_warning(m, spec, wl, 60.0, 2.0, 0.1)  # ~250 running
+    assert cpu_regime_warning(dataclasses.replace(m, cpu_paced_batch=0), spec, wl, 60.0, 2.0, 0.1) == ""

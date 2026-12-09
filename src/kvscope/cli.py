@@ -521,7 +521,7 @@ API server's CPU becomes the limit. Confirm a chosen config with `kvscope tune`.
 
 def _run_twin_cmd(argv: Sequence[str]) -> int:
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, predict_capacity
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, cpu_regime_warning, predict_capacity
 
     parser = argparse.ArgumentParser(
         prog="kvscope twin",
@@ -589,8 +589,10 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             caps = sorted(
                 predict_capacity(m, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain) for m in models
             )
-            rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": caps[len(caps) // 2],
-                         "low": caps[0], "high": caps[-1]})  # fmt: skip
+            med = caps[len(caps) // 2]
+            warn = cpu_regime_warning(models[0], spec, workload, med, args.slo_ttft, args.slo_tpot)
+            rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med,
+                         "low": caps[0], "high": caps[-1], "warning": warn})  # fmt: skip
     if args.json:
         sys.stdout.write(json.dumps({"workload": workload.describe(), "predictions": rows}, indent=2) + "\n")
         return 0
@@ -602,6 +604,8 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         mark = "  <- best" if len(rows) > 1 and r is best else ""
         print(f"  max-num-seqs {r['max_num_seqs']:5d}  max-num-batched-tokens {r['max_num_batched_tokens']:6d}: "
               f"{r['capacity']:8.2f} req/s{rng}{mark}")  # fmt: skip
+        if r["warning"]:
+            print(f"    warning: {r['warning']}")
     print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
     return 0
 

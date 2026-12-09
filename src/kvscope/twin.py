@@ -662,6 +662,10 @@ class TwinModel:
     # Beyond the largest measured batch: a line fitted to the upper part of the table, not
     # the slope of its last two points, which one noisy point can double.
     decode_tail: Tuple[float, float] = (0.0, 0.0)  # (intercept, slope); slope 0 = last two points
+    # Smallest batch at which a long decode run went at a CPU pace (engine and client both
+    # slowed, ~50 us per sequence on small models). The twin does not model that regime and
+    # over-predicts capacity once a workload runs near it; 0 = not seen.
+    cpu_paced_batch: float = 0.0
 
     def prefill(self, tokens: float, chunks: int, attn_prior: float, attn_all: float) -> float:
         t = self.prefill_table
@@ -699,6 +703,7 @@ class TwinModel:
         pts: Dict[float, float] = {}
         fe = _fit_frontend(cal.frontend)
         api = lambda b: fe.get("fe_step", 0.0) + fe.get("fe_gen", 0.0) * b  # noqa: E731
+        paced_batch = 0.0
         for p in cal.decode:
             if p.running_max and p.running_max < 0.75 * p.batch and len(cal.decode) > 2:
                 continue  # admission-limited: the engine never ran this batch, so TPOT is not a step
@@ -707,6 +712,8 @@ class TwinModel:
                 (b0, s0), (b1, s1) = sorted(pts.items())[-2:]
                 trend = s1 + max(0.0, (s1 - s0) / (b1 - b0)) * (b - b1)
                 if p.tpot > 1.5 * trend and api(b) > 0.6 * p.tpot:
+                    if p.engine_step >= 0.8 * p.tpot:  # the engine itself slowed to that pace
+                        paced_batch = min(paced_batch or b, b)
                     continue  # a jump the API server explains: it paces the client, not the GPU
             pts[b] = p.tpot
         table = sorted(pts.items())
@@ -798,6 +805,7 @@ class TwinModel:
             prefill_table=ptable,
             ctx_mixed=ctx_mixed,
             decode_tail=decode_tail,
+            cpu_paced_batch=paced_batch,
             **fe,
         )
         # What taking in new requests costs a busy engine beyond their in-step prefill,
@@ -1184,3 +1192,20 @@ def predict_capacity_range(
     of hiding it behind one number."""
     caps = sorted(predict_capacity(m, spec, workload, slo_ttft, slo_tpot, **kw) for m in models)
     return caps[0], statistics.median(caps), caps[-1]
+
+
+def cpu_regime_warning(
+    model: TwinModel, spec: EngineSpec, workload: Workload, rate: float, slo_ttft: float, slo_tpot: float
+) -> str:
+    """A warning when the predicted operating point runs near the batch at which calibration
+    saw the server go at a CPU pace: the twin over-predicts there (held-out: +22% to +53%)."""
+    if model.cpu_paced_batch <= 0 or rate <= 0:
+        return ""
+    r = simulate(model, spec, workload, rate, slo_ttft, slo_tpot, 1500, 0, token_offset=31)
+    if r.mean_running < 0.75 * model.cpu_paced_batch:
+        return ""
+    return (
+        f"about {r.mean_running:.0f} requests would be running; past ~{model.cpu_paced_batch:.0f} this server "
+        "went at a CPU pace in calibration, a regime the twin does not model: expect the real capacity "
+        "to be lower (held-out: 18-35% lower). Measure it with `kvscope tune`."
+    )
