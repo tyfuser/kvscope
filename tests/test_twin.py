@@ -92,3 +92,15 @@ def test_an_api_server_that_cannot_keep_up_makes_the_rate_unsustainable():
     m = dataclasses.replace(TwinModel.fit(_cal()), fe_req=0.05)  # at most 20 requests/s
     r = simulate(m, EngineSpec(256, 8192, None), Workload(64, 16, "fixed"), 25.0, 2.0, 0.1, 1500, 0)
     assert not r.stable or r.attainment < 0.5
+
+
+def test_decode_tail_is_a_fit_not_the_last_two_points():
+    from kvscope.twin import TwinModel
+
+    # a straight line 2 ms + 0.02 ms/seq, with the last point 8% high (noise)
+    table = [(16.0, 0.00232), (32.0, 0.00264), (64.0, 0.00328), (96.0, 0.00392), (128.0, 0.00456 * 1.08)]
+    two = TwinModel(table, 0, 0, 0, 0, 1e9)
+    fit = TwinModel(table, 0, 0, 0, 0, 1e9, decode_tail=(0.002, 2e-5))
+    true400 = 0.002 + 2e-5 * 400
+    assert abs(fit.decode(400) / true400 - 1) < 0.05
+    assert two.decode(400) / true400 - 1 > 0.2  # the old rule: one noisy point, 20%+ off

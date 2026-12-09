@@ -513,9 +513,12 @@ def calibrate(
     cal.ttft_idle = statistics.median(r.ttft for r in idle if r.ok)
 
     say("2/4 decode step vs batch size")
-    b = 1
-    while b <= max_batch:
-        p = _decode_point(client, base, b, 32, 128, rng)
+    # Powers of two, plus midpoints from 64 up: capacity near the cliff rests on the upper
+    # part of this table, so it gets more points; large batches decode longer so that the
+    # window with every stream running is long enough to time.
+    sizes = [x for x in (1, 2, 4, 8, 16, 32, 64, 96, 128, 192, 256, 384, 512) if x <= max_batch]
+    for b in sizes:
+        p = _decode_point(client, base, b, 32, 128 if b < 96 else 384, rng)
         cal.decode.append(p)
         mark()
         cal.batch_cap_seen = max(cal.batch_cap_seen, p.running_max)
@@ -525,7 +528,6 @@ def calibrate(
         )
         if p.running_max and p.running_max < 0.75 * b:
             break  # the engine caps the batch below b; larger batches only queue
-        b *= 2
 
     say("3/4 decode step vs context")
     long_len = min(2048, max_prompt)
@@ -657,6 +659,9 @@ class TwinModel:
     fe_step: float = 0.0
     fe_gen: float = 0.0
     arrival_cost: float = 0.0  # s a step that takes in new requests stalls beyond their prefill
+    # Beyond the largest measured batch: a line fitted to the upper part of the table, not
+    # the slope of its last two points, which one noisy point can double.
+    decode_tail: Tuple[float, float] = (0.0, 0.0)  # (intercept, slope); slope 0 = last two points
 
     def prefill(self, tokens: float, chunks: int, attn_prior: float, attn_all: float) -> float:
         t = self.prefill_table
@@ -681,6 +686,9 @@ class TwinModel:
         for (b0, s0), (b1, s1) in zip(t, t[1:]):
             if b <= b1:
                 return s0 + (s1 - s0) * (b - b0) / (b1 - b0)
+        if self.decode_tail[1] > 0:
+            a, k = self.decode_tail
+            return max(t[-1][1], a + k * b)
         (b0, s0), (b1, s1) = t[-2], t[-1]  # extrapolate linearly beyond the last point
         return s1 + (s1 - s0) / (b1 - b0) * (b - b1)
 
@@ -702,6 +710,12 @@ class TwinModel:
                     continue  # a jump the API server explains: it paces the client, not the GPU
             pts[b] = p.tpot
         table = sorted(pts.items())
+        tail = [(b, y) for b, y in table if b >= table[-1][0] / 4] if table else []
+        decode_tail = (0.0, 0.0)
+        if len(tail) >= 3:
+            a, k = _lstsq([[1.0, b] for b, _ in tail], [y for _, y in tail])
+            if k > 0:
+                decode_tail = (a, k)
         ctx_short = statistics.mean(p.prompt_tokens + p.output_tokens / 2 for p in cal.decode) if cal.decode else 0
         tmp = cls(table, 0.0, 0.0, 0.0, 0.0, cal.kv_tokens, cal.block_size)
         ctx_rows, ctx_ys = [], []
@@ -779,6 +793,7 @@ class TwinModel:
             prefill_fixed=max(0.0, h),
             prefill_table=ptable,
             ctx_mixed=ctx_mixed,
+            decode_tail=decode_tail,
             **fe,
         )
         # What taking in new requests costs a busy engine beyond their in-step prefill,
@@ -1151,3 +1166,15 @@ def predict_capacity(
         if hi - lo < 0.005 * hi:
             break
     return lo
+
+
+def predict_capacity_range(
+    models: Sequence[TwinModel], spec: EngineSpec, workload: Workload, slo_ttft: float, slo_tpot: float, **kw
+) -> Tuple[float, float, float]:
+    """(low, median, high) capacity over several calibrations of the same server.
+
+    One calibration is a sample: repeated ones move the prediction by a few percent, and by
+    more when the answer rests on extrapolating the decode table. Report the spread instead
+    of hiding it behind one number."""
+    caps = sorted(predict_capacity(m, spec, workload, slo_ttft, slo_tpot, **kw) for m in models)
+    return caps[0], statistics.median(caps), caps[-1]
