@@ -668,8 +668,9 @@ class TwinModel:
     cpu_paced_batch: float = 0.0
     # Under sustained load a small model's engine is CPU-bound (py-spy: GPU waits are 13-17%
     # of the engine's time at batch 64-256; the scheduler's share grows with the batch), so a
-    # decode step takes at least this many seconds per running sequence. Measured as engine
-    # step / batch in the long decode runs where the engine went at that pace; 0 = not seen.
+    # step takes at least this many seconds per running sequence. vLLM prepares the next step
+    # on the CPU while the GPU runs this one, so this bounds the step (max), it does not add.
+    # Measured as engine step / batch in the long decode runs that went at that pace; 0 = not seen.
     cpu_step_per_seq: float = 0.0
 
     def prefill(self, tokens: float, chunks: int, attn_prior: float, attn_all: float) -> float:
@@ -1061,11 +1062,12 @@ def simulate(
         if not sched:
             now = max(now + 1e-4, ready_q[0].ready if ready_q else now + 1e-3)
             continue
-        dt = model.decode_scale * (
-            max(model.decode(max(1, dec_n)), model.cpu_step_per_seq * len(running)) + model.ctx_cost * dec_ctx
-        )
+        dt = model.decode_scale * (model.decode(max(1, dec_n)) + model.ctx_cost * dec_ctx)
         if pre_tok:
             dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx)
+        # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
+        # per-sequence work bounds the whole step rather than adding to it.
+        dt = max(dt, model.cpu_step_per_seq * len(running))
         n_out = sum(1 for r, n in sched if r.done + n >= r.pre)
         dt += fe_pending
         fe_pending = 0.0
