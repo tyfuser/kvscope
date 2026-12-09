@@ -11,7 +11,8 @@ Methodology (see docs/tune-methodology.md for the full write-up):
    <= slo_tpot; goodput is the rate of such requests (as in DistServe, OSDI'24).
 3. Max sustainable rate. The highest rate whose SLO attainment is >= the target (90% by
    default), refined by bisection between the last passing and first failing rate.
-   Attainment carries a bootstrap 95% confidence interval.
+   Each rate runs until a 99% batch-means interval for attainment clears the target
+   (adaptive windows), with a warm-up of two request lifetimes.
 4. Attribution. /metrics is sampled throughout. At the first failing rate the scheduler
    state (queueing, KV occupancy, preemptions, running vs the batch cap) plus which SLO
    failed (TTFT or TPOT) names the bottleneck and the engine flags that move it.
@@ -24,6 +25,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import random
@@ -439,6 +441,16 @@ class ProbeLevel:
         return d
 
 
+_DRAWS = itertools.count()
+
+
+def _fresh_rng(*key: object) -> random.Random:
+    """An rng for one measurement's prompts. The process-wide counter makes every call draw
+    different prompts: re-measuring a rate (a confirmation run, autotune's repeats) with the
+    same prompts would hit the server's prefix cache and look much faster than it is."""
+    return random.Random(":".join(map(str, key + (next(_DRAWS),))))
+
+
 def closed_loop_level(
     client: _Client,
     workload: Workload,
@@ -447,7 +459,7 @@ def closed_loop_level(
     timeline: MetricsTimeline,
     seed: int = 0,
 ) -> ProbeLevel:
-    rng = random.Random(seed * 7919 + concurrency)
+    rng = _fresh_rng("probe", seed, concurrency)
     jobs = [workload.sample(rng) for _ in range(num_requests)]
     start = time.perf_counter()
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
@@ -499,6 +511,9 @@ class RateLevel:
     stable: bool = True  # False when the queue keeps growing: the rate is above capacity
     sched: SchedSummary = field(default_factory=SchedSummary)
     first_error: str = ""
+    warmup_s: float = 0.0  # unmeasured seconds at the start of this rate
+    decided: str = "fixed"  # fixed | pass | fail (adaptive, decided early) | limit (hit max window)
+    confirmation: bool = False  # a long re-run of the rate that would have been reported
 
     def to_dict(self) -> Dict[str, object]:
         d: Dict[str, object] = {}
@@ -514,6 +529,101 @@ class RateLevel:
         return d
 
 
+# Two-sided Student-t quantiles by degrees of freedom, for 95% and 99% intervals.
+_T95 = {
+    1: 12.71,
+    2: 4.30,
+    3: 3.18,
+    4: 2.78,
+    5: 2.57,
+    6: 2.45,
+    7: 2.36,
+    8: 2.31,
+    9: 2.26,
+    10: 2.23,
+    15: 2.13,
+    20: 2.09,
+    30: 2.04,
+}
+_T99 = {
+    1: 63.66,
+    2: 9.92,
+    3: 5.84,
+    4: 4.60,
+    5: 4.03,
+    6: 3.71,
+    7: 3.50,
+    8: 3.36,
+    9: 3.25,
+    10: 3.17,
+    15: 2.95,
+    20: 2.85,
+    30: 2.75,
+}
+
+
+def t_quantile(df: int, level: float = 0.95) -> float:
+    """Two-sided Student-t critical value (conservative: rounds df down to the table)."""
+    table = _T99 if level >= 0.99 else _T95
+    if df < 1:
+        return math.inf
+    if df > 30:
+        return 2.576 if level >= 0.99 else 1.960
+    return table[max(k for k in table if k <= df)]
+
+
+def batch_means_ci(times: Sequence[float], flags: Sequence[bool], block: float, level: float = 0.95):
+    """Attainment and its interval from batch means: (mean, lo, hi, blocks).
+
+    Requests that overlap in time share a batch, so their outcomes are correlated and an
+    i.i.d. interval (or bootstrap) is too narrow. Grouping arrivals into blocks at least one
+    request lifetime long and treating each block as one observation is the standard
+    batch-means fix from simulation output analysis. The estimate is the pooled ratio; its
+    standard error is the ratio estimator's, from the spread of the block means.
+    """
+    if not times:
+        return 0.0, 0.0, 0.0, 0
+    t0 = min(times)
+    hits: Dict[int, List[int]] = {}
+    for t, f in zip(times, flags):
+        b = hits.setdefault(int((t - t0) // block), [0, 0])
+        b[0] += 1 if f else 0
+        b[1] += 1
+    blocks = list(hits.values())
+    n = sum(b[1] for b in blocks)
+    mean = sum(b[0] for b in blocks) / n
+    k = len(blocks)
+    if k < 2:
+        return mean, 0.0, 1.0, k
+    nbar = n / k
+    var = sum((b[0] - mean * b[1]) ** 2 for b in blocks) / (k * (k - 1) * nbar * nbar)
+    half = t_quantile(k - 1, level) * math.sqrt(var)
+    return mean, max(0.0, mean - half), min(1.0, mean + half), k
+
+
+@dataclass
+class Adaptive:
+    """Sequential stopping rule for one open-loop rate.
+
+    Measure for at least `min_duration` seconds and `min_blocks` blocks, then stop as soon as
+    the 99% batch-means interval for attainment lies entirely above or below the target (the
+    stricter level pays for looking repeatedly). Stop at `max_duration` regardless; such a
+    rate is reported as undecided and judged by its point estimate.
+    """
+
+    min_duration: float = 10.0
+    max_duration: float = 90.0
+    min_blocks: int = 3
+    check_every: float = 1.0
+    level: float = 0.99
+    min_block: float = 2.0  # seconds; a block is at least one median request lifetime
+
+
+def _settled_bound(max_tokens: int, slo_ttft: float, slo_tpot: float) -> float:
+    """A request still running after this long cannot meet both SLOs (latency <= TTFT + TPOT x (n-1))."""
+    return slo_ttft + slo_tpot * max(0, max_tokens - 1) + 0.5
+
+
 def open_loop_level(
     client: _Client,
     workload: Workload,
@@ -525,55 +635,136 @@ def open_loop_level(
     timeline: MetricsTimeline,
     seed: int = 0,
     max_inflight: int = 2048,
+    adaptive: Optional[Adaptive] = None,
+    target: float = 0.9,
 ) -> RateLevel:
-    """Poisson arrivals at `rate` req/s for warmup + duration seconds; stats over the last `duration`."""
-    rng = random.Random(seed * 104729 + int(rate * 1000))
-    total = warmup + duration
-    arrivals: List[float] = []
-    t = rng.expovariate(rate)
-    while t < total:
-        arrivals.append(t)
-        t += rng.expovariate(rate)
-    jobs = [workload.sample(rng) for _ in arrivals]
+    """Poisson arrivals at `rate` req/s; stats over arrivals after the warm-up.
 
-    results: List[Optional[RequestResult]] = [None] * len(arrivals)
+    Fixed mode (adaptive=None): warmup + duration seconds. Adaptive mode: the warm-up grows to
+    two median request lifetimes (open-loop concurrency needs about one lifetime to reach its
+    steady state, and a window that starts under-loaded is biased toward passing), and the
+    window ends when `Adaptive`'s rule decides.
+    """
+    rng = _fresh_rng("rate", seed, rate)
+    arrivals: List[float] = []
+    jobs: List[Tuple[str, int]] = []
+    results: List[Optional[RequestResult]] = []
+    dropped: set = set()
     inflight = [0]
     lock = threading.Lock()
-    dropped_measured = 0
+    threads: List[threading.Thread] = []
+    stop_at = warmup + (duration if adaptive is None else adaptive.max_duration)
+    warm = warmup
+    block = 0.0
+    decided = "fixed" if adaptive is None else "limit"
+    last_check = 0.0
+    next_at = rng.expovariate(rate)
 
     def worker(i: int, t_sched: float) -> None:
         try:
-            results[i] = client(jobs[i][0], jobs[i][1], t0=t_sched)
+            res = client(jobs[i][0], jobs[i][1], t0=t_sched)
+            with lock:
+                results[i] = res
         finally:
             with lock:
                 inflight[0] -= 1
 
-    threads: List[threading.Thread] = []
+    def meets(r: Optional[RequestResult]) -> bool:
+        return r is not None and r.ok and r.ttft <= slo_ttft and r.tpot <= slo_tpot
+
+    def check(now_rel: float) -> Optional[str]:
+        """Adaptive decision from the settled prefix of arrivals: 'pass', 'fail' or None."""
+        nonlocal warm, block, stop_at
+        assert adaptive is not None
+        with lock:
+            snap = list(results)
+        lat = sorted(r.latency for r in snap if r is not None and r.ok)
+        if len(lat) < 5:
+            return None
+        med = lat[len(lat) // 2]
+        # Past capacity latency grows without bound, so the warm-up is capped at two lifetimes
+        # of a request that meets both SLOs: a ramp longer than that is itself a failure.
+        bounds = sorted(_settled_bound(n, slo_ttft, slo_tpot) for _p, n in jobs)
+        warm = max(warm, min(2 * med, 2 * bounds[len(bounds) // 2]))
+        stop_at = max(stop_at, warm + adaptive.max_duration)
+        if now_rel < warm + adaptive.min_duration:
+            return None
+        block = block or max(adaptive.min_block, med)  # fixed once chosen, so blocks stay comparable
+        times: List[float] = []
+        flags: List[bool] = []
+        for i, at in enumerate(arrivals):
+            if at < warm:
+                continue
+            r = snap[i]
+            if r is not None:
+                flags.append(meets(r))
+            elif i in dropped or now_rel - at > _settled_bound(jobs[i][1], slo_ttft, slo_tpot):
+                flags.append(False)
+            else:
+                break  # settled prefix ends at the first request whose outcome is unknown
+            times.append(at)
+        if not times or times[-1] - warm < adaptive.min_duration:
+            return None
+        att, lo, hi, k = batch_means_ci(times, flags, block, adaptive.level)
+        if k < adaptive.min_blocks:
+            return None
+        q = timeline.summary(start + warm, start + now_rel)
+        growing = q.samples >= 4 and q.queue_growth >= max(4.0, q.mean_running)
+        if lo >= target:
+            return None if growing else "pass"  # passing so far but the queue still grows: keep watching
+        if hi < target or (growing and att < target):
+            return "fail"
+        return None
+
     start = time.perf_counter()
-    for i, at in enumerate(arrivals):
+    i = 0
+    while next_at < stop_at:
+        at = next_at
+        next_at += rng.expovariate(rate)
+        arrivals.append(at)
+        jobs.append(workload.sample(rng))
+        results.append(None)
         t_sched = start + at
-        delay = t_sched - time.perf_counter()
-        if delay > 0:
-            time.sleep(delay)
+        while True:
+            now_rel = time.perf_counter() - start
+            if adaptive is not None and now_rel - last_check >= adaptive.check_every:
+                last_check = now_rel
+                verdict = check(now_rel)
+                if verdict is not None:
+                    decided = verdict
+                    stop_at = now_rel
+                    break
+            delay = t_sched - time.perf_counter()
+            if delay <= 0:
+                break
+            time.sleep(min(delay, adaptive.check_every if adaptive else delay))
+        if at >= stop_at:
+            arrivals.pop(), jobs.pop(), results.pop()
+            break
         with lock:
             if inflight[0] >= max_inflight:
-                if at >= warmup:
-                    dropped_measured += 1
+                dropped.add(i)
+                i += 1
                 continue
             inflight[0] += 1
         th = threading.Thread(target=worker, args=(i, t_sched), daemon=True)
         th.start()
         threads.append(th)
+        i += 1
     for th in threads:
         th.join()
 
-    measured = [results[i] for i, at in enumerate(arrivals) if at >= warmup]
+    total = stop_at
+    if adaptive is None:
+        warm = warmup
+    duration = max(1e-6, total - warm)
+    idx = [j for j, at in enumerate(arrivals) if at >= warm]
+    measured = [results[j] for j in idx]
+    times = [arrivals[j] for j in idx]
+    dropped_measured = sum(1 for j in idx if j in dropped)
     sent = [r for r in measured if r is not None]
     good = [r for r in sent if r.ok]
     bad = [r for r in sent if not r.ok]
-
-    def meets(r: Optional[RequestResult]) -> bool:
-        return r is not None and r.ok and r.ttft <= slo_ttft and r.tpot <= slo_tpot
 
     flags = [meets(r) for r in measured]
     n_arr = len(measured)
@@ -581,8 +772,12 @@ def open_loop_level(
     tpots = [r.tpot for r in good if r.output_tokens > 1]
     e2es = [r.latency for r in good]
     attain = sum(flags) / n_arr if n_arr else 0.0
-    ci = bootstrap_ci(flags, seed=seed)
-    win_start, win_end = start + warmup, start + total
+    if adaptive is not None and block:
+        _m, lo, hi, _k = batch_means_ci(times, flags, block, 0.95)
+        ci = (lo, hi)
+    else:
+        ci = bootstrap_ci(flags, seed=seed)
+    win_start, win_end = start + warm, start + total
     sched = timeline.summary(win_start, win_end)
     # Steady-state check: an over-capacity open-loop rate shows a queue that keeps growing
     # and TTFT that rises from the start of the window to the end.
@@ -594,6 +789,11 @@ def open_loop_level(
         stable = not (sched.queue_growth >= max(4.0, sched.mean_running) and trend > 1.5)
     else:
         stable = not (trend > 2.5 and percentile(late, 0.5) > 0.2 * slo_ttft)
+    # The early decision used only the settled prefix. Requests still running at that moment
+    # are drained and counted now; if the server collapsed right at the end, the full window
+    # overrules the early pass.
+    if decided == "pass" and attain < target:
+        decided = "fail"
     return RateLevel(
         rate=rate,
         duration_s=duration,
@@ -620,6 +820,8 @@ def open_loop_level(
         stable=stable,
         sched=sched,
         first_error=bad[0].error if bad else "",
+        warmup_s=warm,
+        decided=decided,
     )
 
 
@@ -631,8 +833,12 @@ class TuneConfig:
     slo_ttft: float = 2.0
     slo_tpot: float = 0.1
     attainment_target: float = 0.9
-    duration: float = 30.0
-    warmup: float = 5.0
+    duration: float = 30.0  # fixed window per rate, used when adaptive is False
+    warmup: float = 5.0  # minimum warm-up; adaptive mode extends it to two request lifetimes
+    adaptive: bool = True
+    min_duration: float = 10.0
+    max_duration: float = 90.0
+    confirm: int = 2  # adaptive: long re-runs of the answer before reporting it (0 = off)
     max_concurrency: int = 256
     probe_requests: int = 0  # per concurrency level; 0 = max(8, 3 * concurrency)
     rate_fractions: Tuple[float, ...] = (0.3, 0.5, 0.7, 0.85, 1.0, 1.15)
@@ -692,6 +898,8 @@ class TuneReport:
 
 
 def _passes(lv: RateLevel, cfg: TuneConfig) -> bool:
+    if lv.decided in ("pass", "fail"):  # adaptive: decided by the interval, not the point estimate
+        return lv.decided == "pass" and lv.arrivals > 0 and lv.stable
     return lv.arrivals > 0 and lv.attainment >= cfg.attainment_target and lv.stable
 
 
@@ -941,7 +1149,7 @@ def run_tune(
         # warm-up so compilation / CUDA graph capture does not land in the first level
         # Warm-up: sequential requests, then a concurrent burst, so compilation and CUDA graph
         # capture for small and medium batch sizes do not land in the first measured levels.
-        warm_rng = random.Random(cfg.seed)
+        warm_rng = _fresh_rng("warmup", cfg.seed)
         for _ in range(2):
             client(*workload.sample(warm_rng))
         burst = [workload.sample(warm_rng) for _ in range(16)]
@@ -974,12 +1182,32 @@ def run_tune(
 
         say("phase 2/2: goodput sweep (open loop, Poisson arrivals)")
 
-        def measure(rate: float) -> RateLevel:
+        def measure(rate: float, min_duration: Optional[float] = None) -> RateLevel:
+            ad = None
+            if cfg.adaptive:  # blocks short enough that the minimum window holds the minimum count
+                ad = Adaptive(
+                    min_duration or cfg.min_duration,
+                    max(cfg.max_duration, min_duration or 0.0),
+                    check_every=min(1.0, cfg.min_duration / 5),
+                    min_block=min(2.0, cfg.min_duration / 3),
+                )
             lv = open_loop_level(
-                client, workload, rate, cfg.duration, cfg.warmup, cfg.slo_ttft, cfg.slo_tpot, timeline, cfg.seed
+                client,
+                workload,
+                rate,
+                cfg.duration,
+                cfg.warmup,
+                cfg.slo_ttft,
+                cfg.slo_tpot,
+                timeline,
+                cfg.seed,
+                adaptive=ad,
+                target=cfg.attainment_target,
             )
             report.sweep.append(lv)
-            say(f"  {rate:7.2f} req/s: attainment {lv.attainment:5.0%}, goodput {lv.goodput:6.2f} req/s")
+            how = {"pass": "passed", "fail": "failed", "limit": "undecided"}.get(lv.decided, "")
+            how = f" ({how} after {lv.duration_s:.0f}s)" if how else ""
+            say(f"  {rate:7.2f} req/s: attainment {lv.attainment:5.0%}, goodput {lv.goodput:6.2f} req/s{how}")
             return lv
 
         for rate in sorted(set(rates)):
@@ -1003,6 +1231,44 @@ def run_tune(
             if hi - lo < 0.05 * hi:
                 break
             measure(round((lo + hi) / 2, 3))
+
+        # Near capacity a decode-bound server can be bistable: a lightly loaded state that
+        # meets the SLO, and a congested one (more running -> slower steps -> more running)
+        # that does not. A short window can land in the good state at a rate that will not
+        # hold. Re-run the rate about to be reported with a long minimum window; if it fails,
+        # the next lower passing rate becomes the candidate. A failed confirmation reopens the
+        # gap between the candidate and the lowest failing rate (up to the whole grid step),
+        # so narrow it again by bisection, now with long windows throughout.
+        if cfg.adaptive:
+
+            def long_window(lv: RateLevel) -> float:
+                return min(cfg.max_duration, max(3 * cfg.min_duration, 6 * lv.e2e_p50))
+
+            confirms = rebisects = 0
+            reopened = False  # a confirmation failed, so the gap above the candidate is unnarrowed
+            while True:
+                ok, rest = split_sweep(report.sweep, cfg)
+                if not ok:
+                    break
+                cand = ok[-1]
+                if not cand.confirmation and confirms < cfg.confirm:
+                    confirms += 1
+                    long_min = long_window(cand)
+                    say(f"  confirming {cand.rate:.2f} req/s with a {long_min:.0f}s minimum window")
+                    report.sweep.remove(cand)
+                    lv = measure(cand.rate, long_min)
+                    lv.confirmation = True
+                    reopened = reopened or not _passes(lv, cfg)
+                    continue
+                if not reopened or not rest or rebisects >= cfg.bisect_steps:
+                    break
+                lo, hi = cand.rate, rest[0].rate
+                if hi - lo < 0.05 * hi:
+                    break
+                rebisects += 1
+                long_min = long_window(cand)
+                say(f"  narrowing {lo:.2f}-{hi:.2f} req/s with a {long_min:.0f}s minimum window")
+                measure(round((lo + hi) / 2, 3), long_min).confirmation = True
 
     if client.n_ok:
         report.mean_prompt_tokens = client.prompt_tokens / client.n_ok
@@ -1070,9 +1336,20 @@ def format_report(report: TuneReport, color: bool = True) -> str:
         out += [
             "",
             c(_BOLD, "Goodput sweep")
-            + c(_DIM, f" (open loop, Poisson arrivals, {cfg.duration:g}s per rate; run/wait/KV are peaks)"),
+            + c(
+                _DIM,
+                " (open loop, Poisson arrivals; "
+                + (
+                    "each rate runs until its 99% interval clears the target"
+                    if cfg.adaptive
+                    else f"{cfg.duration:g}s per rate"
+                )
+                + "; run/wait/KV are peaks)",
+            ),
         ]
-        out.append(c(_DIM, "   req/s  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt"))
+        out.append(
+            c(_DIM, "   req/s  window  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt")
+        )
         for lv in sorted(report.sweep, key=lambda r: r.rate):
             ok = _passes(lv, cfg)
             att = c(_GREEN if ok else _RED, f"{lv.attainment:>7.0%}")
@@ -1084,8 +1361,12 @@ def format_report(report: TuneReport, color: bool = True) -> str:
             mark = c(_GREEN, "  ◀ max sustainable") if lv.rate == report.max_sustainable_rate else ""
             if not lv.stable:
                 mark += c(_YELLOW, "  queue growing")
+            if lv.decided == "limit":
+                mark += c(_YELLOW, "  undecided at max window")
+            if lv.confirmation:
+                mark += c(_DIM, "  (long confirmation run)")
             out.append(
-                f"  {lv.rate:>6.2f}  {att}  [{lo:>3.0%}-{hi:>4.0%}]  {lv.goodput:>7.2f}  {ttft}  {tpot}"
+                f"  {lv.rate:>6.2f}  {lv.duration_s:>5.0f}s  {att}  [{lo:>3.0%}-{hi:>4.0%}]  {lv.goodput:>7.2f}  {ttft}  {tpot}"
                 f"  {s.max_running:>4} {s.max_waiting:>4}  {s.max_kv:>4.0%} {pre}{mark}"
             )
 

@@ -78,7 +78,43 @@ says so instead of claiming a gain. The capacity probe repeats within 1% (8.16 /
 at 256 in flight), but the knee of the open-loop sweep does not: the same server passed
 8.12 req/s in one run and failed 6.93 req/s in another. See the open observation below.
 
-## 3. Measurement accuracy vs. `vllm bench serve`
+## 3. Repeatability
+
+The same experiment, run as independent fresh servers: Qwen2.5-7B-Instruct, vLLM 0.32
+defaults, 1,024 / 256 tokens (log-normal), TTFT ≤ 1 s, TPOT ≤ 40 ms, one A800 each.
+
+| Method | Runs | Max sustainable (req/s) | Mean | Spread (CV) | Time per `tune` |
+|---|---|---|---|---|---|
+| Fixed 20 s windows, 3 s warm-up (0.4.0) | 4 | 7.58, 8.09, 6.63, 8.42 | 7.68 | 10.2% | ~5 min |
+| Adaptive windows, no confirmation | 6 | 6.98, 7.19, 6.59, 6.89, 7.29, 8.03 | 7.16 | 6.9% | ~12 min |
+| Adaptive windows + confirmation (default) | 3 | 6.98, 7.36, 6.83 | 7.06 | **3.9%** | ~14 min |
+
+An earlier batch of six confirmed runs (CV 2.9%) is withdrawn: the confirmation run re-sent the
+prompts of the run it confirmed, so the server's prefix cache served them and the deciding run
+was easier than real traffic (TTFT p50 0.07 s for 1,024-token prompts). The three runs above
+use fresh prompts for every measurement. Re-measuring ten scenarios without the replay moved
+reported capacity by -16% to +79% (C, 4k-token prompts: 2.32 req/s with replay, 1.08–1.42
+without); part of that spread is run-to-run noise near a cliff.
+
+Three things changed, and each shows up in the data:
+
+- **The fixed method was biased upward, not just noisy.** Its warm-up (3 s) was shorter than a
+  request's lifetime (~9 s), so each window started under-loaded. One fixed run passed 8.12
+  req/s with 99% attainment. With the warm-up stretched to two lifetimes, 8.0–8.2 req/s failed
+  in 11 of 12 adaptive runs, mostly with 10–40% attainment, and the mean dropped from
+  7.7 to 7.1 req/s.
+- **The one outlier was a bistable server.** In the run without confirmation, one server
+  passed 8.03 req/s in 28 s with ~50 sequences running, while the others ran 100+ sequences
+  and failed. The confirmation run catches this case. In the confirmed batch, one server's
+  bisection passed 7.56 req/s early (the server collapsed right after the decision; the full
+  window had 69%). Its 44 s confirmation failed it (47%), and 6.95 req/s was confirmed
+  instead. That run also led to the rule that the full window overrules an early pass.
+- **It costs time.** On this 7B workload a `tune` now takes ~14 min instead of ~5. Easy rates
+  still finish in 15–25 s, but each rate near capacity runs 50–90 s, plus a warm-up of two
+  request lifetimes. `--duration` restores fixed windows when speed matters more than
+  precision. `--quick` caps each rate at 30 s.
+
+## 4. Measurement accuracy vs. `vllm bench serve`
 
 Same server (`--max-num-seqs 64`), same open-loop Poisson rates, same lengths. The server
 reported exactly 512 prompt tokens per request for both tools.
@@ -125,10 +161,7 @@ covered by tests:
   run. This fits requests waiting in SGLang's tokenizer / HTTP layer, outside the scheduler, or
   gauges that update every few decode steps. `tune` flags it instead of hiding it. Until it is
   understood, SGLang attributions at very high load carry that caveat.
-- **The knee is noisy with short windows.** On Qwen2.5-7B with 20 s per rate, four runs of
-  the same default server gave 7.58, 8.09, 6.63 and 8.42 req/s (mean 7.7, ±12%). Each
-  request runs for several seconds, so a 20 s window holds only a few generations of
-  requests, and attainment near the knee depends on which long requests overlap. `autotune`
-  now guards against this by re-measuring, but a single `tune` number at 20 s should be read
-  as ±10–15% near the knee. Use `--duration 60` or longer when the number drives a decision.
-  Measuring how the spread shrinks with window length is next.
+- **Rates within ~5% of capacity stay uncertain.** Some rates are still undecided after 90 s
+  (attainment 88–93% against a 90% target). This reflects the server rather than the method:
+  attainment there really is close to the target. The confirmation step keeps those rates out
+  of the reported number, but a finer answer would need many minutes per rate.

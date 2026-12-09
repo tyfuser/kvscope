@@ -107,7 +107,12 @@ It is built to give numbers you can trust:
 
 - **Open-loop Poisson arrivals**, with latency measured from the scheduled arrival, so a slow
   server cannot slow the client down and hide its own queueing (no coordinated omission).
-- **Goodput under SLOs** (as in DistServe), with a bootstrap 95% confidence interval.
+- **Goodput under SLOs** (as in DistServe), with a confidence interval that accounts for
+  requests sharing batches (batch means).
+- **Adaptive windows**: each rate runs until its 99% interval clears the target, so easy
+  rates take seconds and the rates near capacity get the time they need. The rate about to be
+  reported is then re-run with a long window. Six runs of the same 7B server now agree within
+  ±3% (fixed 20 s windows: ±10%).
 - **A steady-state check**: just above capacity a queue grows for a while before latency
   breaks, so a short test looks fine. Rates whose queue keeps growing do not count.
 - **Attribution from the scheduler's own metrics**: preemptions, queueing, KV occupancy and

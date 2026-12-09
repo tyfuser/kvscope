@@ -153,7 +153,9 @@ def test_server_process_starts_and_stops_cleanly(tmp_path):
 
 
 def _cfg():
-    return TuneConfig(slo_ttft=0.15, slo_tpot=0.08, duration=1.5, warmup=0.3, max_concurrency=32, bisect_steps=1)
+    return TuneConfig(
+        slo_ttft=0.15, slo_tpot=0.08, duration=1.5, adaptive=False, warmup=0.3, max_concurrency=32, bisect_steps=1
+    )
 
 
 def test_autotune_raises_batch_cap_and_skips_a_config_that_will_not_start(tmp_path):

@@ -42,14 +42,20 @@ traffic would see. That is why step 2 exists.
 ## Step 2: goodput sweep (open loop, Poisson arrivals)
 
 For each rate `λ` (by default `{0.3, 0.5, 0.7, 0.85, 1.0, 1.15} × X_max`) the client draws
-Poisson arrival times for `warmup + duration` seconds **before sending anything**. It then
+Poisson arrival times from a seeded generator, independent of how the server responds, and
 dispatches each request at its scheduled time, whether or not earlier requests have finished.
+How long each rate runs is decided by the adaptive rule below (or fixed with `--duration`).
 
 - **Latency is measured from the scheduled arrival time.** If the client falls behind, the
   delay is charged to the request rather than hidden. This avoids *coordinated omission*:
   measuring only the requests a struggling system let you send.
-- **Warm-up exclusion.** Requests that arrive during the first `--warmup` seconds are sent but
-  not measured, so the window starts with a loaded server rather than an empty one.
+- **Warm-up exclusion.** Requests that arrive during the warm-up are sent but not measured,
+  so the window starts with a loaded server rather than an empty one. In an open loop the
+  number of requests in flight takes about one request lifetime to reach its steady value
+  (Little's law), so the warm-up is `max(--warmup, 2 × median request latency)`, capped at
+  twice the lifetime of a request that just meets both SLOs. A fixed 3 s warm-up was too short
+  for Qwen2.5-7B, whose requests live about 9 s: the start of every window was under-loaded,
+  which biased results toward passing.
 - **Drain.** Every request that arrives in the measured window is waited for, including ones
   that finish after the window ends. Dropping slow late requests would bias the tail.
 - **Client cap.** If more than 2048 requests are in flight, new arrivals are dropped and
@@ -59,6 +65,46 @@ dispatches each request at its scheduled time, whether or not earlier requests h
   with your real prompts, shared prefixes included.
 - **Fixed output length.** Requests set `ignore_eos`, so every rate generates the same amount
   of work. If the engine rejects the field, `tune` falls back to natural stops and continues.
+
+### Adaptive windows (default)
+
+A fixed window is too long far from capacity, where the answer is obvious after a few
+seconds, and too short near it, where it matters. Four 20 s runs of the same 7B server gave
+max sustainable rates from 6.6 to 8.4 req/s. `tune` therefore decides each rate sequentially:
+
+1. **Batch means.** Requests that overlap in time share decode batches, so their SLO outcomes
+   are correlated, and an interval that treats them as independent (such as a bootstrap over
+   requests) is too narrow. Arrivals are grouped into blocks of `max(2 s, median latency)`.
+   Each block counts as one observation. Attainment is the pooled ratio; its standard error is
+   the ratio estimator's, computed from the spread of the block means, with a Student-t
+   critical value. This is the batch-means method from simulation output analysis.
+2. **Settled prefix only.** While a rate runs, only arrivals whose outcome is known are used:
+   finished requests, and requests still running after `TTFT_SLO + TPOT_SLO × (n − 1)`, which
+   can no longer meet both SLOs. The prefix stops at the first undecided request, so slow
+   requests are never left out.
+3. **Stopping rule.** Once at least 10 s and 3 blocks are measured, `tune` checks every second.
+   It stops with **pass** when the 99% interval lies entirely above the target and the queue
+   is not growing, and with **fail** when the interval lies entirely below the target or the
+   queue grows while attainment is below it. The 99% level is stricter than the 95% that is
+   reported. This is a simple guard against the extra false decisions that come from checking
+   repeatedly.
+4. **Upper limit.** A rate still undecided after `--max-duration` (90 s) is judged by its point
+   estimate and marked *undecided* in the report. Its attainment really is close to the
+   target.
+
+5. **The full window has the last word.** The early decision sees only the settled prefix.
+   Requests still running are drained and counted afterwards, and if they turn an early pass
+   into attainment below the target, the rate fails.
+6. **Confirmation.** After bisection, the rate about to be reported is re-run with a long
+   minimum window, `max(3 × 10 s, 6 × median latency)`. If it fails, the next lower passing
+   rate is confirmed the same way (at most twice). Near capacity a decode-bound server can be
+   bistable: a lightly loaded state that meets the SLO, and a congested one where more
+   running sequences make every step slower, which admits more running sequences. A short
+   window can land in the good state at a rate that will not hold. This happened in practice:
+   one server passed 8.03 req/s in 28 s with 50 sequences running, while five identical
+   servers ran 100+ sequences and failed at 8.1 req/s.
+
+The report shows each rate's window, so you can see where the time went.
 
 ## Step 3: max sustainable rate
 
@@ -75,9 +121,10 @@ A rate *passes* when both hold:
 After the grid, `tune` bisects between the highest passing rate and the lowest failing rate
 above it (two steps by default), stopping when the bracket is within 5%.
 
-**Confidence.** Attainment carries a 95% percentile-bootstrap interval over the requests at
-that rate (1000 resamples). The interval narrows with a longer `--duration`. If it crosses your
-target, measure longer before relying on that rate.
+**Confidence.** Attainment carries a 95% batch-means interval (adaptive mode), or a 95%
+percentile-bootstrap interval over requests (fixed `--duration`, kept for comparison; it
+ignores correlation between overlapping requests, so it is too narrow). In adaptive mode a
+pass or fail is decided by the 99% interval, not by the point estimate.
 
 ## Step 4: attribution
 

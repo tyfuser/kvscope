@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import random
+import time
 from contextlib import redirect_stderr, redirect_stdout
 
 import pytest
@@ -20,11 +22,13 @@ from kvscope.tune import (
     TuneReport,
     Workload,
     analyze,
+    batch_means_ci,
     bootstrap_ci,
     format_report,
     load_dataset,
     percentile,
     run_tune,
+    t_quantile,
 )
 
 # ----------------------------------------------------------------------------- fake engine
@@ -189,7 +193,9 @@ def test_best_concurrency_from_probe():
 
 
 def _quick_cfg():
-    return TuneConfig(slo_ttft=0.2, slo_tpot=0.05, duration=1.5, warmup=0.3, max_concurrency=16, bisect_steps=1)
+    return TuneConfig(
+        slo_ttft=0.2, slo_tpot=0.05, duration=1.5, adaptive=False, warmup=0.3, max_concurrency=16, bisect_steps=1
+    )
 
 
 def test_run_tune_end_to_end_finds_batch_cap(fake_engine):
@@ -303,3 +309,138 @@ def test_pass_above_a_failure_does_not_count_as_capacity():
     assert r.max_sustainable_rate == 56.62
     assert any(c.startswith("Non-monotonic: 68.75 req/s failed but 80.88 passed") for c in r.checks)
     assert any("At 68.75 req/s" in f for f in r.findings)
+
+
+# ----------------------------------------------------------------------------- adaptive windows
+
+
+def test_batch_means_ci_widens_for_correlated_outcomes():
+    # 40 requests, 10 per block. Independent misses vs. misses all in one block (one bad batch).
+    times = [i * 0.1 for i in range(40)]
+    spread = [i % 10 != 0 for i in range(40)]  # one miss per block
+    clumped = [not (10 <= i < 14) for i in range(40)]  # four misses, all in block 1
+    m1, lo1, hi1, k1 = batch_means_ci(times, spread, block=1.0)
+    m2, lo2, hi2, k2 = batch_means_ci(times, clumped, block=1.0)
+    assert k1 == k2 == 4 and m1 == m2 == 0.9
+    assert hi1 - lo1 < 1e-9  # every block 90%: no between-block spread
+    assert hi2 - lo2 > 0.3  # same mean, but the misses came together: much less certain
+    assert batch_means_ci(times, [True] * 40, 1.0)[1:3] == (1.0, 1.0)
+    assert batch_means_ci([0.0, 0.5], [True, False], 1.0) == (0.5, 0.0, 1.0, 1)  # one block: no interval
+    assert batch_means_ci([], [], 1.0) == (0.0, 0.0, 0.0, 0)
+
+
+def test_t_quantile_is_conservative_and_monotone():
+    assert t_quantile(2) == 4.30 and t_quantile(12) == 2.23  # 12 rounds down to the 10 row
+    assert t_quantile(100) == 1.96 and t_quantile(100, 0.99) == 2.576
+    assert t_quantile(0) == math.inf
+    vals = [t_quantile(k, 0.99) for k in range(1, 40)]
+    assert vals == sorted(vals, reverse=True)
+
+
+def _adaptive_cfg():
+    return TuneConfig(
+        slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, max_concurrency=16, bisect_steps=0
+    )
+
+
+def test_adaptive_windows_stop_early_when_the_answer_is_clear(fake_engine):
+    """Far below capacity passes and far above fails, each well before the max window."""
+    _engine, url = fake_engine  # capacity ~50 req/s
+    t0 = time.perf_counter()
+    report = run_tune(url, Workload(32, 8), _adaptive_cfg(), rates=[10, 90])
+    low, high = sorted(report.sweep, key=lambda r: r.rate)
+    assert low.decided == "pass" and low.confirmation  # the reported rate was re-run with a long window
+    assert 4.5 <= low.duration_s < 8.0, low.duration_s  # 3 x min_duration minimum
+    assert high.decided == "fail" and high.duration_s < 6.0, (high.decided, high.duration_s)
+    assert low.warmup_s >= 0.3
+    assert report.max_sustainable_rate == 10
+    assert time.perf_counter() - t0 < 45  # includes draining the overloaded rate
+    text = format_report(report, color=False)
+    assert "window" in text and "99% interval" in text and "long confirmation run" in text
+    d = report.to_dict()["sweep"][0]
+    assert d["decided"] == "pass" and "warmup_s" in d
+
+
+def test_re_measuring_a_rate_never_resends_the_same_prompts(fake_engine):
+    """A confirmation run repeats a rate; identical prompts would hit the prefix cache."""
+    _engine, url = fake_engine
+    from kvscope.tune import stream_completion
+
+    seen = []
+
+    def recording_send(base, model, prompt, max_tokens, **kw):
+        seen.append(prompt)
+        return stream_completion(base, model, prompt, max_tokens, **kw)
+
+    report = run_tune(url, Workload(32, 8), _adaptive_cfg(), rates=[10], send=recording_send)
+    assert any(lv.confirmation for lv in report.sweep)
+    assert len(seen) == len(set(seen)), f"{len(seen) - len(set(seen))} prompts sent twice"
+
+
+def test_cli_tune_defaults_to_adaptive():
+    from kvscope import cli, tune
+
+    seen = {}
+    real = tune.run_tune
+
+    def fake_run_tune(url, workload, config, **kw):
+        seen["cfg"] = config
+        raise SystemExit(0)
+
+    tune.run_tune = fake_run_tune
+    try:
+        for argv, adaptive in ((["tune", "http://x"], True), (["tune", "http://x", "--duration", "20"], False)):
+            with pytest.raises(SystemExit):
+                cli.main(argv)
+            assert seen["cfg"].adaptive is adaptive
+    finally:
+        tune.run_tune = real
+
+
+def test_failed_confirmation_is_followed_by_long_window_bisection(fake_engine, monkeypatch):
+    """A bistable server: short windows pass up to 6 req/s, long windows only up to 5.
+
+    The grid passes 4 and 5.8 and fails 7; confirming 5.8 fails. Before the fix tune
+    reported 4 (the next lower pass) with a 45% gap to the first failure. Now it bisects
+    4-5.8 with long windows and lands within the bisection resolution of the real cliff.
+    """
+    _engine, url = fake_engine
+    import kvscope.tune as tune_mod
+
+    def fake_level(client, workload, rate, duration, warmup, slo_ttft, slo_tpot, timeline, seed=0, **kw):
+        ad = kw.get("adaptive")
+        long_run = ad is not None and ad.min_duration >= 4.0
+        ok = rate <= (5.0 if long_run else 6.0)
+        att = 0.97 if ok else 0.4
+        lv = _rate(rate, att, SchedSummary(), ttft_ok=att, tpot_ok=att)
+        lv.decided = "pass" if ok else "fail"
+        return lv
+
+    monkeypatch.setattr(tune_mod, "open_loop_level", fake_level)
+    cfg = TuneConfig(slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, bisect_steps=3)
+    report = run_tune(url, Workload(32, 8), cfg, rates=[4.0, 5.8, 7.0])
+    rates = [round(lv.rate, 3) for lv in report.sweep]
+    assert 4.9 in rates  # the first long-window midpoint of 4-5.8
+    assert 4.6 <= report.max_sustainable_rate <= 5.0, (report.max_sustainable_rate, rates)
+    assert all(lv.confirmation for lv in report.sweep if 4.0 < lv.rate < 5.8)
+
+
+def test_passing_confirmation_adds_no_extra_runs(fake_engine, monkeypatch):
+    _engine, url = fake_engine
+    import kvscope.tune as tune_mod
+
+    calls = []
+
+    def fake_level(client, workload, rate, duration, warmup, slo_ttft, slo_tpot, timeline, seed=0, **kw):
+        calls.append(rate)
+        ok = rate <= 5.0
+        att = 0.97 if ok else 0.4
+        lv = _rate(rate, att, SchedSummary(), ttft_ok=att, tpot_ok=att)
+        lv.decided = "pass" if ok else "fail"
+        return lv
+
+    monkeypatch.setattr(tune_mod, "open_loop_level", fake_level)
+    cfg = TuneConfig(slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, bisect_steps=0)
+    report = run_tune(url, Workload(32, 8), cfg, rates=[4.0, 5.0, 7.0])
+    assert calls == [4.0, 5.0, 7.0, 5.0]  # the grid, then one confirmation of 5.0
+    assert report.max_sustainable_rate == 5.0

@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **`tune` adaptive windows (default).** Each rate runs until a 99% batch-means interval for
+  SLO attainment lies clearly above or below the target (10–90 s), instead of a fixed window.
+  The warm-up stretches to two request lifetimes, the reported rate is re-run with a long
+  window, and the full window overrules an early pass. On Qwen2.5-7B, three independent runs
+  agree within 3.9% (CV), down from 10.2% with fixed 20 s windows. The fixed method had
+  been biased upward by about 9%. `--duration N` still gives fixed windows;
+  `--max-duration` caps adaptive ones. The report shows each rate's window and marks
+  undecided rates.
+
+### Fixed
+- **A failed confirmation could leave capacity under-reported by up to 40%.** When the long
+  re-run of the top passing rate failed, `tune` fell back to the next lower passing rate
+  without searching the gap between them, which can be a whole grid step. On a decode-heavy
+  7B workload two of three runs reported about 4.1 req/s although their first failing rate
+  was 5.6–5.8 (the third run reported 5.71). `tune` now bisects that gap again, with long
+  windows throughout. Runs whose confirmation passes are unchanged.
+- **Re-measuring a rate re-sent the same prompts.** Prompt sampling was seeded only by the
+  rate, so a confirmation run, or `autotune` re-measuring a config on the same server
+  (0.4.0), replayed the exact prompts of the earlier run; the prefix cache then served them
+  and the re-run looked much faster than the server is. Every measurement now draws fresh
+  prompts.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
