@@ -30,10 +30,10 @@ mean |err| 17%  max 53%  within 15%: 5/10
 | | scenarios | mean abs err vs interval midpoint | within +-15% |
 |---|---|---|---|
 | 7B | K L M N U V W | 7% | 6/7 (L +18%) |
-| 0.5B / 1.5B | O P Q R S T X Y Z AA AB AC AD | ~19% | 6/13 |
+| 0.5B / 1.5B | O P Q R S T X Y Z AA AB AC AD | 17% | 6/13 |
 
-(K-T were scored here against the midpoints of their first measurement, with the predictions
-made before that measurement.)
+(K-T: errors vs interval midpoints, using the predictions recorded before their truth runs,
+from the older model version 5ad9ab6; U-AD from 4ff7b6c.)
 
 ## The CPU-paced regime, and the warning added afterwards
 

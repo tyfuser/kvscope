@@ -122,6 +122,30 @@ It is built to give numbers you can trust:
 The method is written up in [docs/tune-methodology.md](docs/tune-methodology.md). Every run can
 save a JSON report (`--out`) with all settings, percentiles and scheduler samples.
 
+## Predict without load: `twin` (experimental)
+
+`tune` answers for the workload you run. `kvscope twin` answers for the ones you have not run yet.
+It calibrates a running server once, in about two minutes, through its API and `/metrics`:
+decode step against batch size, prefill cost, the extra cost an arrival adds to a busy engine,
+and the API server's CPU per request. It then simulates continuous batching (chunked prefill,
+the batch cap, KV blocks and preemption, and the API server as its own queue) to predict the
+highest request rate that meets your SLOs, for any workload and for configs you have not started:
+
+```console
+$ kvscope twin calibrate http://localhost:8000 --out cal.json
+$ kvscope twin predict cal.json --input-len 1024 --output-len 256 --dist lognormal \
+    --slo-ttft 1 --slo-tpot 0.04 --max-num-seqs 32,1024
+workload: 1024 in / 256 out tokens (lognormal); SLO TTFT <= 1s, TPOT <= 40ms for 90% of requests
+  max-num-seqs    32  max-num-batched-tokens   8192:     5.32 req/s
+  max-num-seqs  1024  max-num-batched-tokens   8192:     7.42 req/s  <- best
+```
+
+<sub>Qwen2.5-7B on one A800. `kvscope tune` measured 5.55 and 7.17 req/s for these two configs.</sub>
+
+How far to trust it: __TWIN_ACCURACY__ It is experimental. Confirm the config you choose with
+`kvscope tune`. Several calibration files give a range instead of one number. The method,
+the pre-registered held-out tests and the failures are in [docs/validation/](docs/validation/).
+
 ## Live dashboard: what it tells you
 
 | | |
