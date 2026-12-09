@@ -73,3 +73,12 @@ R moved from +21% to -8% and K, M and P are within 6%. But O (+31%) is unresolve
 moved to -24% (the denser probe changed the front-end fit), and the 1.5B calibrations
 still spread 26-65%. Their decode tables agree, so the spread comes from another part of
 the fit (prefill table, arrival or front-end terms), not yet located.
+
+## 6. Source of the 1.5B spread: the prefill table
+
+Swapping one part of the fit at a time between calibrations (scenario S): the front-end and
+arrival terms move capacity by <1.5%; the prefill table moves it by 17%. The mixed-step
+measurement of the extra time a prefill adds is noisy for 1.5B: 1054 tokens -> 23.0 / 12.4 /
+11.3 ms, 2078 tokens -> 36.3 / 36.8 / 26.5 ms across three calibrations (median of 3
+repeats each). Next: more repeats per length, and a robust fit across lengths instead of
+interpolating per-length medians.
