@@ -107,3 +107,9 @@ mean |err| 8%   max 25%
    table extrapolated.
 4. **Development-set numbers were optimistic**: 9% mean on A-J (the scenarios the model was
    tuned on) versus 15% on held-out scenarios.
+
+## Commit ids
+
+feat/twin was later rebased onto the tune fix (5660406), which changed the ids quoted
+above. The mapping is: 5ad9ab6 -> 40fd1dd (frozen model), df130e4 -> 3db1661
+(pre-registration), f254be0 -> f5f8ac8 (predictions). Content is unchanged.
