@@ -395,3 +395,52 @@ def test_cli_tune_defaults_to_adaptive():
             assert seen["cfg"].adaptive is adaptive
     finally:
         tune.run_tune = real
+
+
+def test_failed_confirmation_is_followed_by_long_window_bisection(fake_engine, monkeypatch):
+    """A bistable server: short windows pass up to 6 req/s, long windows only up to 5.
+
+    The grid passes 4 and 5.8 and fails 7; confirming 5.8 fails. Before the fix tune
+    reported 4 (the next lower pass) with a 45% gap to the first failure. Now it bisects
+    4-5.8 with long windows and lands within the bisection resolution of the real cliff.
+    """
+    _engine, url = fake_engine
+    import kvscope.tune as tune_mod
+
+    def fake_level(client, workload, rate, duration, warmup, slo_ttft, slo_tpot, timeline, seed=0, **kw):
+        ad = kw.get("adaptive")
+        long_run = ad is not None and ad.min_duration >= 4.0
+        ok = rate <= (5.0 if long_run else 6.0)
+        att = 0.97 if ok else 0.4
+        lv = _rate(rate, att, SchedSummary(), ttft_ok=att, tpot_ok=att)
+        lv.decided = "pass" if ok else "fail"
+        return lv
+
+    monkeypatch.setattr(tune_mod, "open_loop_level", fake_level)
+    cfg = TuneConfig(slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, bisect_steps=3)
+    report = run_tune(url, Workload(32, 8), cfg, rates=[4.0, 5.8, 7.0])
+    rates = [round(lv.rate, 3) for lv in report.sweep]
+    assert 4.9 in rates  # the first long-window midpoint of 4-5.8
+    assert 4.6 <= report.max_sustainable_rate <= 5.0, (report.max_sustainable_rate, rates)
+    assert all(lv.confirmation for lv in report.sweep if 4.0 < lv.rate < 5.8)
+
+
+def test_passing_confirmation_adds_no_extra_runs(fake_engine, monkeypatch):
+    _engine, url = fake_engine
+    import kvscope.tune as tune_mod
+
+    calls = []
+
+    def fake_level(client, workload, rate, duration, warmup, slo_ttft, slo_tpot, timeline, seed=0, **kw):
+        calls.append(rate)
+        ok = rate <= 5.0
+        att = 0.97 if ok else 0.4
+        lv = _rate(rate, att, SchedSummary(), ttft_ok=att, tpot_ok=att)
+        lv.decided = "pass" if ok else "fail"
+        return lv
+
+    monkeypatch.setattr(tune_mod, "open_loop_level", fake_level)
+    cfg = TuneConfig(slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, bisect_steps=0)
+    report = run_tune(url, Workload(32, 8), cfg, rates=[4.0, 5.0, 7.0])
+    assert calls == [4.0, 5.0, 7.0, 5.0]  # the grid, then one confirmation of 5.0
+    assert report.max_sustainable_rate == 5.0

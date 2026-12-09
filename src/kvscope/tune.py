@@ -1236,20 +1236,39 @@ def run_tune(
         # meets the SLO, and a congested one (more running -> slower steps -> more running)
         # that does not. A short window can land in the good state at a rate that will not
         # hold. Re-run the rate about to be reported with a long minimum window; if it fails,
-        # the next lower passing rate becomes the candidate.
+        # the next lower passing rate becomes the candidate. A failed confirmation reopens the
+        # gap between the candidate and the lowest failing rate (up to the whole grid step),
+        # so narrow it again by bisection, now with long windows throughout.
         if cfg.adaptive:
-            for _ in range(cfg.confirm):
-                ok, _rest = split_sweep(report.sweep, cfg)
-                if not ok or ok[-1].confirmation:
+
+            def long_window(lv: RateLevel) -> float:
+                return min(cfg.max_duration, max(3 * cfg.min_duration, 6 * lv.e2e_p50))
+
+            confirms = rebisects = 0
+            reopened = False  # a confirmation failed, so the gap above the candidate is unnarrowed
+            while True:
+                ok, rest = split_sweep(report.sweep, cfg)
+                if not ok:
                     break
                 cand = ok[-1]
-                long_min = min(cfg.max_duration, max(3 * cfg.min_duration, 6 * cand.e2e_p50))
-                say(f"  confirming {cand.rate:.2f} req/s with a {long_min:.0f}s minimum window")
-                report.sweep.remove(cand)
-                lv = measure(cand.rate, long_min)
-                lv.confirmation = True
-                if _passes(lv, cfg):
+                if not cand.confirmation and confirms < cfg.confirm:
+                    confirms += 1
+                    long_min = long_window(cand)
+                    say(f"  confirming {cand.rate:.2f} req/s with a {long_min:.0f}s minimum window")
+                    report.sweep.remove(cand)
+                    lv = measure(cand.rate, long_min)
+                    lv.confirmation = True
+                    reopened = reopened or not _passes(lv, cfg)
+                    continue
+                if not reopened or not rest or rebisects >= cfg.bisect_steps:
                     break
+                lo, hi = cand.rate, rest[0].rate
+                if hi - lo < 0.05 * hi:
+                    break
+                rebisects += 1
+                long_min = long_window(cand)
+                say(f"  narrowing {lo:.2f}-{hi:.2f} req/s with a {long_min:.0f}s minimum window")
+                measure(round((lo + hi) / 2, 3), long_min).confirmation = True
 
     if client.n_ok:
         report.mean_prompt_tokens = client.prompt_tokens / client.n_ok
