@@ -666,6 +666,11 @@ class TwinModel:
     # slowed, ~50 us per sequence on small models). The twin does not model that regime and
     # over-predicts capacity once a workload runs near it; 0 = not seen.
     cpu_paced_batch: float = 0.0
+    # Under sustained load a small model's engine is CPU-bound (py-spy: GPU waits are 13-17%
+    # of the engine's time at batch 64-256; the scheduler's share grows with the batch), so a
+    # decode step takes at least this many seconds per running sequence. Measured as engine
+    # step / batch in the long decode runs where the engine went at that pace; 0 = not seen.
+    cpu_step_per_seq: float = 0.0
 
     def prefill(self, tokens: float, chunks: int, attn_prior: float, attn_all: float) -> float:
         t = self.prefill_table
@@ -704,6 +709,7 @@ class TwinModel:
         fe = _fit_frontend(cal.frontend)
         api = lambda b: fe.get("fe_step", 0.0) + fe.get("fe_gen", 0.0) * b  # noqa: E731
         paced_batch = 0.0
+        cpu_per_seq: List[float] = []
         for p in cal.decode:
             if p.running_max and p.running_max < 0.75 * p.batch and len(cal.decode) > 2:
                 continue  # admission-limited: the engine never ran this batch, so TPOT is not a step
@@ -714,6 +720,7 @@ class TwinModel:
                 if p.tpot > 1.5 * trend and api(b) > 0.6 * p.tpot:
                     if p.engine_step >= 0.8 * p.tpot:  # the engine itself slowed to that pace
                         paced_batch = min(paced_batch or b, b)
+                        cpu_per_seq.append(p.engine_step / b)
                     continue  # a jump the API server explains: it paces the client, not the GPU
             pts[b] = p.tpot
         table = sorted(pts.items())
@@ -806,6 +813,7 @@ class TwinModel:
             ctx_mixed=ctx_mixed,
             decode_tail=decode_tail,
             cpu_paced_batch=paced_batch,
+            cpu_step_per_seq=statistics.median(cpu_per_seq) if cpu_per_seq else 0.0,
             **fe,
         )
         # What taking in new requests costs a busy engine beyond their in-step prefill,
@@ -1053,7 +1061,9 @@ def simulate(
         if not sched:
             now = max(now + 1e-4, ready_q[0].ready if ready_q else now + 1e-3)
             continue
-        dt = model.decode_scale * (model.decode(max(1, dec_n)) + model.ctx_cost * dec_ctx)
+        dt = model.decode_scale * (
+            max(model.decode(max(1, dec_n)), model.cpu_step_per_seq * len(running)) + model.ctx_cost * dec_ctx
+        )
         if pre_tok:
             dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx)
         n_out = sum(1 for r, n in sched if r.done + n >= r.pre)
