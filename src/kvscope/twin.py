@@ -771,7 +771,11 @@ class TwinModel:
         ptable = []
         for g in groups:
             n_tok = statistics.mean(m.prefill_tokens for m in g)
-            y = statistics.median(max(0.0, m.step - m.base) for m in g) - max(0.0, e) * n_tok**2 / 2
+            # The lowest, not the median: the GPU work a prefill adds hardly depends on the
+            # background batch (7B: within 5% at 16 and 64), but on small models the gap the
+            # client sees at a large batch also holds API delivery hiccups (0.5B: 170-270 ms
+            # for a 300-token prefill at batch 64, 3 ms at batch 16). Those only add.
+            y = min(max(0.0, m.step - m.base) for m in g) - max(0.0, e) * n_tok**2 / 2
             ptable.append((n_tok, max(y, ptable[-1][1] if ptable else 0.0)))
         if len(ptable) < 3:
             ptable = []
@@ -1103,7 +1107,9 @@ def simulate(
         )
 
     mid, late = in_system(0.4 * horizon, 0.6 * horizon), in_system(0.8 * horizon, horizon)
-    growing = late > 1.3 * mid + 5
+    # Heavy-tailed outputs make the count wander by tens; real growth past a cliff does not
+    # stop, so it must be large as well as relative.
+    growing = late > 1.5 * mid + 10
     return SimResult(
         rate=rate,
         attainment=ok / max(1, len(meas)),

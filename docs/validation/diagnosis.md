@@ -82,3 +82,21 @@ measurement of the extra time a prefill adds is noisy for 1.5B: 1054 tokens -> 2
 11.3 ms, 2078 tokens -> 36.3 / 36.8 / 26.5 ms across three calibrations (median of 3
 repeats each). Next: more repeats per length, and a robust fit across lengths instead of
 interpolating per-length medians.
+
+## 7. Follow-up (same day)
+
+- **Prefill table fixed.** The noise came from the batch-64 mixed points on small models.
+  The client-seen gap there includes API delivery hiccups: for a 300-token prefill, 0.5B
+  shows 170-270 ms at batch 64 versus 3 ms at batch 16. That gap only ever adds time, so
+  the table now takes the lowest value per length. The three 1.5B tables agree within ~5%.
+- **Growth test made robust.** With heavy-tailed outputs, the number of requests in the
+  system wanders by tens. The old `late > 1.3 mid + 5` test flagged a stable run (attainment
+  1.00, 56 running) as unstable, which made predicted capacity non-monotone in rate. It is now
+  `late > 1.5 mid + 10`.
+- **Correction to section 5.** "R moved to -8%" was an artifact of that spurious flag. With
+  two of three calibrations the twin keeps R stable to about 38 req/s, while the server
+  collapses at 25-26. R and O are the same failure: a CPU-side collapse on small models when
+  running passes ~130 sequences. In long decode runs past that point, steps follow a CPU pace
+  of about 50 us per sequence. Putting that pace into the decode table moves F to -26..-30%,
+  because simulated steps at moderate load are 15-20% too slow (4.5 vs 4.0 ms at 65 req/s).
+  This is the main open modelling problem.
