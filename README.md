@@ -37,6 +37,7 @@ Or try it without installing: `uvx kvscope --demo`. Python 3.9+, standard librar
 ```bash
 kvscope                                   # live dashboard (finds vLLM / SGLang on :8000 or :30000)
 kvscope tune                              # how much load it sustains under your SLOs, and why not more
+kvscope twin calibrate                    # 2-minute calibration, then `twin predict` answers what-ifs offline
 kvscope autotune -- vllm serve <model>    # restarts it with better flags until goodput stops improving
 kvscope --demo                            # scripted replay, no GPU needed
 ```
@@ -142,7 +143,12 @@ workload: 1024 in / 256 out tokens (lognormal); SLO TTFT <= 1s, TPOT <= 40ms for
 
 <sub>Qwen2.5-7B on one A800. `kvscope tune` measured 5.55 and 7.17 req/s for these two configs.</sub>
 
-How far to trust it: __TWIN_ACCURACY__ It is experimental. Confirm the config you choose with
+How far to trust it: on 20 held-out scenarios that were pre-registered
+and measured after the predictions were written down, it was within 7% on average for
+Qwen2.5-7B (6 of 7 within 15%). For 0.5B and 1.5B models it was within 17% on average, and
+over-predicted by 22-53% when many requests run at once: past about 190 sequences these small
+models go at a CPU pace that the twin does not model. `predict` warns when a prediction falls
+in that regime. It is experimental. Confirm the config you choose with
 `kvscope tune`. Several calibration files give a range instead of one number. The method,
 the pre-registered held-out tests and the failures are in [docs/validation/](docs/validation/).
 
@@ -223,6 +229,7 @@ Every release is run against real servers on A800 GPUs, not only unit tests:
 | `proxy`, interactive mode | ✅ | not run yet |
 | `tune`: attribution on known bottlenecks | ✅ batch cap, KV memory, decode, prefill | ✅ runs; no ground truth yet |
 | `tune`: latency vs. `vllm bench serve` | ✅ TPOT within 6%, TTFT +7 ms | — |
+| `twin` predictions vs. `tune` (pre-registered held-out) | 7B: 7% mean error over 7 scenarios; 0.5B/1.5B: 17% over 13, over-predicts in the CPU-paced regime (warned) | not run yet |
 | `autotune` (Docker-launched server) | ✅ 5.9× from a restrictive start; on 7B defaults, correctly finds nothing to gain | not run yet |
 
 Details and raw numbers: [docs/validation.md](docs/validation.md).
@@ -234,6 +241,8 @@ Details and raw numbers: [docs/validation.md](docs/validation.md).
 - `tune` and `autotune` send real load and push the server past capacity: run them against a
   server you own. Validated so far on one A800 with 0.5B and 7B models; see
   [docs/validation.md](docs/validation.md) for what is and is not covered.
+- `twin` is experimental: validated on one A800 with vLLM 0.32 and Qwen2.5 0.5B/1.5B/7B, single
+  GPU, synthetic length distributions. It needs a server it can calibrate while otherwise idle.
 - Hints are rules of thumb built on those metrics. They point at the usual cause; your
   workload may have another.
 - The [browser playground](https://tyfuser.github.io/kvscope/) is a simulation for
