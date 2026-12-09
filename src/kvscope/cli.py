@@ -504,6 +504,108 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     return 0 if result.best is not None else 1
 
 
+_TWIN_EPILOG = """\
+examples:
+  kvscope twin calibrate http://localhost:8000 --out cal.json      # ~2 minutes, any load-free server
+  kvscope twin predict cal.json --input-len 2000 --output-len 300 --slo-ttft 1 --slo-tpot 0.05
+  kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
+  kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
+
+Experimental. The twin calibrates a running server through its API and /metrics, then
+simulates continuous batching to predict SLO capacity for workloads and configs you have
+not run. On A800 / vLLM 0.32 it is within ~8% on 10 development scenarios but 15% on 10
+held-out ones; it over-predicts small models (<= 1.5B) at high request rates, where the
+API server's CPU becomes the limit. Confirm a chosen config with `kvscope tune`.
+"""
+
+
+def _run_twin_cmd(argv: Sequence[str]) -> int:
+    from kvscope.tune import Workload
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, predict_capacity
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope twin",
+        description="Digital twin of a vLLM server (experimental): calibrate once, predict SLO capacity offline.",
+        epilog=_TWIN_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (about 2 minutes).")
+    c.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
+    c.add_argument("--model", help="Model name (default: first from /v1/models).")
+    c.add_argument("--out", help="Where to write the calibration (default: twin-<model>.json).")
+    c.add_argument("--max-prompt", type=int, default=16384, help="Longest prompt to measure (default: 16384).")
+    pr = sub.add_parser("predict", help="Predict the highest request rate that meets the SLOs.")
+    pr.add_argument("calibration", nargs="+", help="Calibration file(s); several give a range.")
+    pr.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
+    pr.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
+    pr.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+    pr.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+    pr.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+    pr.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
+    pr.add_argument("--max-num-seqs", default="1024", help="Batch cap(s), comma-separated (default: 1024).")
+    pr.add_argument(
+        "--max-num-batched-tokens", default="8192", help="Token budget(s) per step, comma-separated (default: 8192)."
+    )
+    pr.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
+    pr.add_argument("--json", action="store_true", help="Print JSON.")
+    args = parser.parse_args(argv)
+
+    if args.cmd == "calibrate":
+        url = args.target or discover_server()
+        if url is None:
+            print("kvscope twin: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
+            return 1
+        try:
+            cal = calibrate(
+                url, model=args.model, max_prompt=args.max_prompt, progress=lambda m: print(m, file=sys.stderr)
+            )
+        except ConnectionError as exc:
+            print(f"kvscope twin: {exc}", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            print("kvscope twin: interrupted", file=sys.stderr)
+            return 130
+        out = args.out or f"twin-{cal.model.replace('/', '_')}.json"
+        Path(out).write_text(json.dumps(cal.to_dict(), indent=1) + "\n", encoding="utf-8")
+        print(f"calibrated {cal.model} in {cal.seconds:.0f}s -> {out}")
+        return 0
+
+    try:
+        models = [
+            TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
+            for f in args.calibration
+        ]
+        seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
+        mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: error: {exc}", file=sys.stderr)
+        return 2
+    workload = Workload(args.input_len, args.output_len, args.dist)
+    rows = []
+    for n in seqs:
+        for b in mbts:
+            spec = EngineSpec(n, b, args.kv_tokens)
+            caps = sorted(
+                predict_capacity(m, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain) for m in models
+            )
+            rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": caps[len(caps) // 2],
+                         "low": caps[0], "high": caps[-1]})  # fmt: skip
+    if args.json:
+        sys.stdout.write(json.dumps({"workload": workload.describe(), "predictions": rows}, indent=2) + "\n")
+        return 0
+    print(f"workload: {workload.describe()}; SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms "
+          f"for {args.attain:.0%} of requests")  # fmt: skip
+    best = max(rows, key=lambda r: r["capacity"])
+    for r in rows:
+        rng = f"  (range {r['low']:.2f}-{r['high']:.2f})" if len(models) > 1 else ""
+        mark = "  <- best" if len(rows) > 1 and r is best else ""
+        print(f"  max-num-seqs {r['max_num_seqs']:5d}  max-num-batched-tokens {r['max_num_batched_tokens']:6d}: "
+              f"{r['capacity']:8.2f} req/s{rng}{mark}")  # fmt: skip
+    print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if args_list:
@@ -511,6 +613,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_autotune_cmd(args_list[1:])
         if args_list[0] == "tune":
             return _run_tune_cmd(args_list[1:])
+        if args_list[0] == "twin":
+            return _run_twin_cmd(args_list[1:])
         if args_list[0] == "prefix-xray":
             return _run_prefix_xray_cmd(args_list[1:])
         if args_list[0] == "proxy":

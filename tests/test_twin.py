@@ -104,3 +104,29 @@ def test_decode_tail_is_a_fit_not_the_last_two_points():
     true400 = 0.002 + 2e-5 * 400
     assert abs(fit.decode(400) / true400 - 1) < 0.05
     assert two.decode(400) / true400 - 1 > 0.2  # the old rule: one noisy point, 20%+ off
+
+
+def test_mixed_points_use_the_lowest_gap_per_length():
+    """A delivery hiccup at a large background batch must not enter the prefill table."""
+    cal = _cal()
+    cal.mixed += [MixedPoint(64, 1024.0, 0.0116 + 0.2, 0.0116, context=300.0)]  # +200 ms artifact
+    m = TwinModel.fit(cal)
+    y = dict((round(n, -2), v) for n, v in m.prefill_table)[1000.0]
+    assert y < 0.03, y
+
+
+def test_cli_twin_predict_compares_configs(tmp_path, capsys):
+    import json
+
+    from kvscope.cli import main
+
+    f = tmp_path / "cal.json"
+    f.write_text(json.dumps(_cal().to_dict()))
+    rc = main(["twin", "predict", str(f), str(f), "--input-len", "256", "--output-len", "32",
+               "--max-num-seqs", "4,64", "--json"])  # fmt: skip
+    assert rc == 0
+    rows = json.loads(capsys.readouterr().out)["predictions"]
+    assert [r["max_num_seqs"] for r in rows] == [4, 64]
+    assert rows[1]["capacity"] > rows[0]["capacity"] > 0  # a batch cap of 4 serves less
+    assert rows[0]["low"] <= rows[0]["capacity"] <= rows[0]["high"]
+    assert main(["twin", "predict", str(tmp_path / "missing.json")]) == 2
