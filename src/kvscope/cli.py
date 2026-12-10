@@ -513,9 +513,9 @@ examples:
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
 simulates continuous batching to predict SLO capacity for workloads and configs you have
-not run. On A800 / vLLM 0.32 it is within ~8% on 10 development scenarios but 15% on 10
-held-out ones; it over-predicts small models (<= 1.5B) at high request rates, where the
-API server's CPU becomes the limit. Confirm a chosen config with `kvscope tune`.
+not run. On A800 / vLLM 0.32 it was within 9% on average on 10 pre-registered held-out
+scenarios (7B and 1.5B within 6%; 0.5B 8-25% under, i.e. conservative). Confirm a chosen
+config with `kvscope tune`.
 """
 
 

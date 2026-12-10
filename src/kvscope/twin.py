@@ -1217,8 +1217,9 @@ def predict_capacity_range(
 def cpu_regime_warning(
     model: TwinModel, spec: EngineSpec, workload: Workload, rate: float, slo_ttft: float, slo_tpot: float
 ) -> str:
-    """A warning when the predicted operating point runs near the batch at which calibration
-    saw the server go at a CPU pace: the twin over-predicts there (held-out: +22% to +53%)."""
+    """A note when the predicted operating point runs near the batch at which calibration saw
+    the server go at a CPU pace. The twin models that regime (a CPU floor per running sequence),
+    but it is where its error is largest (held-out, 0.5B: 8-25% under)."""
     if model.cpu_paced_batch <= 0 or rate <= 0:
         return ""
     r = simulate(model, spec, workload, rate, slo_ttft, slo_tpot, 1500, 0, token_offset=31)
@@ -1226,6 +1227,6 @@ def cpu_regime_warning(
         return ""
     return (
         f"about {r.mean_running:.0f} requests would be running; past ~{model.cpu_paced_batch:.0f} this server "
-        "went at a CPU pace in calibration, a regime the twin does not model: expect the real capacity "
-        "to be lower (held-out: 18-35% lower). Measure it with `kvscope tune`."
+        "went at a CPU pace in calibration. The twin models that regime but is least accurate there "
+        "(held-out, 0.5B: 8-25% under the real capacity). Confirm it with `kvscope tune`."
     )
