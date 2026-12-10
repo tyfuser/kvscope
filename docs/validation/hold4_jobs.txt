@@ -1,0 +1,30 @@
+BK1|Qwen2.5-7B-Instruct|--input-len 512 --output-len 512 --dist lognormal --slo-ttft 1 --slo-tpot 0.04 --seed 1|
+BL1|Qwen2.5-7B-Instruct|--input-len 1024 --output-len 128 --slo-ttft 1 --slo-tpot 0.03 --seed 1|--max-num-batched-tokens 4096
+BM1|Qwen2.5-0.5B-Instruct|--input-len 1024 --output-len 256 --slo-ttft 1 --slo-tpot 0.02 --seed 1|
+BN1|Qwen2.5-0.5B-Instruct|--input-len 256 --output-len 1024 --dist lognormal --slo-ttft 1 --slo-tpot 0.03 --seed 1|
+BO1|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --dist lognormal --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--max-num-seqs 128
+BP1|Qwen2.5-0.5B-Instruct|--input-len 2048 --output-len 512 --slo-ttft 2 --slo-tpot 0.04 --seed 1|--num-gpu-blocks-override 1024 --max-model-len 4096
+BQ1|Qwen2.5-1.5B-Instruct|--input-len 256 --output-len 128 --dist lognormal --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|
+BR1|Qwen2.5-1.5B-Instruct|--input-len 2048 --output-len 256 --slo-ttft 1.5 --slo-tpot 0.04 --seed 1|
+BS1|Qwen2.5-1.5B-Instruct|--input-len 512 --output-len 512 --dist lognormal --slo-ttft 1 --slo-tpot 0.03 --seed 1|--max-num-seqs 128
+BT1|Qwen2.5-1.5B-Instruct|--input-len 1024 --output-len 512 --slo-ttft 2 --slo-tpot 0.05 --seed 1|--max-num-batched-tokens 2048
+BK2|Qwen2.5-7B-Instruct|--input-len 512 --output-len 512 --dist lognormal --slo-ttft 1 --slo-tpot 0.04 --seed 2|
+BL2|Qwen2.5-7B-Instruct|--input-len 1024 --output-len 128 --slo-ttft 1 --slo-tpot 0.03 --seed 2|--max-num-batched-tokens 4096
+BM2|Qwen2.5-0.5B-Instruct|--input-len 1024 --output-len 256 --slo-ttft 1 --slo-tpot 0.02 --seed 2|
+BN2|Qwen2.5-0.5B-Instruct|--input-len 256 --output-len 1024 --dist lognormal --slo-ttft 1 --slo-tpot 0.03 --seed 2|
+BO2|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --dist lognormal --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--max-num-seqs 128
+BP2|Qwen2.5-0.5B-Instruct|--input-len 2048 --output-len 512 --slo-ttft 2 --slo-tpot 0.04 --seed 2|--num-gpu-blocks-override 1024 --max-model-len 4096
+BQ2|Qwen2.5-1.5B-Instruct|--input-len 256 --output-len 128 --dist lognormal --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|
+BR2|Qwen2.5-1.5B-Instruct|--input-len 2048 --output-len 256 --slo-ttft 1.5 --slo-tpot 0.04 --seed 2|
+BS2|Qwen2.5-1.5B-Instruct|--input-len 512 --output-len 512 --dist lognormal --slo-ttft 1 --slo-tpot 0.03 --seed 2|--max-num-seqs 128
+BT2|Qwen2.5-1.5B-Instruct|--input-len 1024 --output-len 512 --slo-ttft 2 --slo-tpot 0.05 --seed 2|--max-num-batched-tokens 2048
+BK3|Qwen2.5-7B-Instruct|--input-len 512 --output-len 512 --dist lognormal --slo-ttft 1 --slo-tpot 0.04 --seed 3|
+BL3|Qwen2.5-7B-Instruct|--input-len 1024 --output-len 128 --slo-ttft 1 --slo-tpot 0.03 --seed 3|--max-num-batched-tokens 4096
+BM3|Qwen2.5-0.5B-Instruct|--input-len 1024 --output-len 256 --slo-ttft 1 --slo-tpot 0.02 --seed 3|
+BN3|Qwen2.5-0.5B-Instruct|--input-len 256 --output-len 1024 --dist lognormal --slo-ttft 1 --slo-tpot 0.03 --seed 3|
+BO3|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --dist lognormal --slo-ttft 0.5 --slo-tpot 0.02 --seed 3|--max-num-seqs 128
+BP3|Qwen2.5-0.5B-Instruct|--input-len 2048 --output-len 512 --slo-ttft 2 --slo-tpot 0.04 --seed 3|--num-gpu-blocks-override 1024 --max-model-len 4096
+BQ3|Qwen2.5-1.5B-Instruct|--input-len 256 --output-len 128 --dist lognormal --slo-ttft 0.5 --slo-tpot 0.02 --seed 3|
+BR3|Qwen2.5-1.5B-Instruct|--input-len 2048 --output-len 256 --slo-ttft 1.5 --slo-tpot 0.04 --seed 3|
+BS3|Qwen2.5-1.5B-Instruct|--input-len 512 --output-len 512 --dist lognormal --slo-ttft 1 --slo-tpot 0.03 --seed 3|--max-num-seqs 128
+BT3|Qwen2.5-1.5B-Instruct|--input-len 1024 --output-len 512 --slo-ttft 2 --slo-tpot 0.05 --seed 3|--max-num-batched-tokens 2048

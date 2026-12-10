@@ -143,14 +143,19 @@ workload: 1024 in / 256 out tokens (lognormal); SLO TTFT <= 1s, TPOT <= 40ms for
 
 <sub>Qwen2.5-7B on one A800. `kvscope tune` measured 5.55 and 7.17 req/s for these two configs.</sub>
 
-How far to trust it: on 20 held-out scenarios that were pre-registered
-and measured after the predictions were written down, it was within 7% on average for
-Qwen2.5-7B (6 of 7 within 15%). For 0.5B and 1.5B models it was within 17% on average, and
-over-predicted by 22-53% when many requests run at once: past about 190 sequences these small
-models go at a CPU pace that the twin does not model. `predict` warns when a prediction falls
-in that regime. It is experimental. Confirm the config you choose with
-`kvscope tune`. Several calibration files give a range instead of one number. The method,
-the pre-registered held-out tests and the failures are in [docs/validation/](docs/validation/).
+How far to trust it: on the latest pre-registered held-out set (10 scenarios, predictions
+committed before anything was measured) it was within 9% on average, 8 of 10 within 15%.
+Qwen2.5-7B and 1.5B were within 6% on every scenario. Qwen2.5-0.5B was 8-25% under the real
+capacity: conservative, not optimistic. Three earlier held-out sets missed the bar (15-17% mean
+error). Each miss was diagnosed and fixed, and the fixes are documented:
+- On small models the engine is CPU-bound: scheduling a step costs about 50 us per running
+  sequence, and this overlaps the GPU's work instead of adding to it.
+- A calibration term picked up API-server hiccups, so repeated calibrations disagreed by up to
+  30%.
+
+It is experimental. Confirm the config you choose with `kvscope tune`. Several calibration
+files give a range instead of one number. The method, all four held-out tests and the
+failures are in [docs/validation/](docs/validation/).
 
 ## Live dashboard: what it tells you
 
@@ -229,7 +234,7 @@ Every release is run against real servers on A800 GPUs, not only unit tests:
 | `proxy`, interactive mode | ✅ | not run yet |
 | `tune`: attribution on known bottlenecks | ✅ batch cap, KV memory, decode, prefill | ✅ runs; no ground truth yet |
 | `tune`: latency vs. `vllm bench serve` | ✅ TPOT within 6%, TTFT +7 ms | — |
-| `twin` predictions vs. `tune` (pre-registered held-out) | 7B: 7% mean error over 7 scenarios; 0.5B/1.5B: 17% over 13, over-predicts in the CPU-paced regime (warned) | not run yet |
+| `twin` predictions vs. `tune` (pre-registered held-out) | latest held-out set: 9% mean, 8/10 within 15% (7B, 1.5B ≤ 6%; 0.5B 8-25% under); earlier sets 15-17% | not run yet |
 | `autotune` (Docker-launched server) | ✅ 5.9× from a restrictive start; on 7B defaults, correctly finds nothing to gain | not run yet |
 
 Details and raw numbers: [docs/validation.md](docs/validation.md).

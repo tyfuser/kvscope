@@ -140,3 +140,13 @@ def test_warns_when_the_operating_point_nears_the_cpu_paced_batch():
     assert cpu_regime_warning(m, spec, wl, 1.0, 2.0, 0.1) == ""  # a few requests running
     assert "CPU pace" in cpu_regime_warning(m, spec, wl, 60.0, 2.0, 0.1)  # ~250 running
     assert cpu_regime_warning(dataclasses.replace(m, cpu_paced_batch=0), spec, wl, 60.0, 2.0, 0.1) == ""
+
+
+def test_cpu_work_per_sequence_bounds_the_step_instead_of_adding_to_it():
+    m = TwinModel.fit(_cal())
+    wl, spec = Workload(512, 256, "fixed"), EngineSpec(1024, 8192, None)
+    base = simulate(m, spec, wl, 8.0, 2.0, 0.1, 600, 0)
+    tiny = simulate(dataclasses.replace(m, cpu_step_per_seq=1e-6), spec, wl, 8.0, 2.0, 0.1, 600, 0)
+    assert abs(tiny.steps_per_s - base.steps_per_s) < 0.02 * base.steps_per_s  # below the GPU time: no effect
+    big = simulate(dataclasses.replace(m, cpu_step_per_seq=1e-3), spec, wl, 8.0, 2.0, 0.1, 600, 0)
+    assert big.steps_per_s < 0.8 * base.steps_per_s  # above it: the CPU sets the pace

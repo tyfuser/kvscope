@@ -666,6 +666,12 @@ class TwinModel:
     # slowed, ~50 us per sequence on small models). The twin does not model that regime and
     # over-predicts capacity once a workload runs near it; 0 = not seen.
     cpu_paced_batch: float = 0.0
+    # Under sustained load a small model's engine is CPU-bound (py-spy: GPU waits are 13-17%
+    # of the engine's time at batch 64-256; the scheduler's share grows with the batch), so a
+    # step takes at least this many seconds per running sequence. vLLM prepares the next step
+    # on the CPU while the GPU runs this one, so this bounds the step (max), it does not add.
+    # Measured as engine step / batch in the long decode runs that went at that pace; 0 = not seen.
+    cpu_step_per_seq: float = 0.0
 
     def prefill(self, tokens: float, chunks: int, attn_prior: float, attn_all: float) -> float:
         t = self.prefill_table
@@ -704,6 +710,7 @@ class TwinModel:
         fe = _fit_frontend(cal.frontend)
         api = lambda b: fe.get("fe_step", 0.0) + fe.get("fe_gen", 0.0) * b  # noqa: E731
         paced_batch = 0.0
+        cpu_per_seq: List[float] = []
         for p in cal.decode:
             if p.running_max and p.running_max < 0.75 * p.batch and len(cal.decode) > 2:
                 continue  # admission-limited: the engine never ran this batch, so TPOT is not a step
@@ -714,6 +721,7 @@ class TwinModel:
                 if p.tpot > 1.5 * trend and api(b) > 0.6 * p.tpot:
                     if p.engine_step >= 0.8 * p.tpot:  # the engine itself slowed to that pace
                         paced_batch = min(paced_batch or b, b)
+                        cpu_per_seq.append(p.engine_step / b)
                     continue  # a jump the API server explains: it paces the client, not the GPU
             pts[b] = p.tpot
         table = sorted(pts.items())
@@ -756,13 +764,21 @@ class TwinModel:
         # than one step.
         # Decode attention costs more in a step that also prefills (one varlen kernel for
         # both): extra = ctx_mixed * sum of decode contexts, fitted on points of one length.
+        # Fitted from the batch-16 short-context point and the batch-32 long-context point
+        # only: on small models the gap a batch-64 stream sees also holds API delivery
+        # hiccups (1.5B: 38-158 ms across three calibrations, vs 12-16 ms at batch 16-32),
+        # which made this term 0 in some calibrations and 67 ns in others.
         ctx_mixed = 0.0
-        ref = [m for m in clean if m.context > 0 and abs(m.prefill_tokens - 1050) < 60]
-        if len({round(m.batch * m.context, -3) for m in ref}) >= 3:  # a slope needs a third point to trust
-            a_k = _lstsq([[1.0, m.batch * m.context] for m in ref], [m.step - m.base for m in ref])
-            # One long-context point carries this fit and small models' steps are noisy:
-            # cap it at a few times the plain decode cost per context token.
-            ctx_mixed = min(max(0.0, a_k[1]), 4 * ctx_cost)
+        ref = [m for m in clean if m.context > 0 and abs(m.prefill_tokens - 1050) < 60 and m.batch <= 32]
+        lo = [m for m in ref if m.bg_prompt <= 256]
+        hi = [m for m in ref if m.bg_prompt > 256]
+        if lo and hi:
+            x0, y0 = statistics.mean(m.batch * m.context for m in lo), min(m.step - m.base for m in lo)
+            x1, y1 = statistics.mean(m.batch * m.context for m in hi), min(m.step - m.base for m in hi)
+            if x1 > 2 * x0:
+                # Small models' steps are noisy: cap at a few times the plain decode cost per
+                # context token.
+                ctx_mixed = min(max(0.0, (y1 - y0) / (x1 - x0)), 4 * ctx_cost)
         clean = [
             dataclasses.replace(m, step=m.step - ctx_mixed * m.batch * m.context) if ctx_mixed else m for m in clean
         ]
@@ -806,6 +822,7 @@ class TwinModel:
             ctx_mixed=ctx_mixed,
             decode_tail=decode_tail,
             cpu_paced_batch=paced_batch,
+            cpu_step_per_seq=statistics.median(cpu_per_seq) if cpu_per_seq else 0.0,
             **fe,
         )
         # What taking in new requests costs a busy engine beyond their in-step prefill,
@@ -1056,6 +1073,9 @@ def simulate(
         dt = model.decode_scale * (model.decode(max(1, dec_n)) + model.ctx_cost * dec_ctx)
         if pre_tok:
             dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx)
+        # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
+        # per-sequence work bounds the whole step rather than adding to it.
+        dt = max(dt, model.cpu_step_per_seq * len(running))
         n_out = sum(1 for r, n in sched if r.done + n >= r.pre)
         dt += fe_pending
         fe_pending = 0.0
@@ -1197,8 +1217,9 @@ def predict_capacity_range(
 def cpu_regime_warning(
     model: TwinModel, spec: EngineSpec, workload: Workload, rate: float, slo_ttft: float, slo_tpot: float
 ) -> str:
-    """A warning when the predicted operating point runs near the batch at which calibration
-    saw the server go at a CPU pace: the twin over-predicts there (held-out: +22% to +53%)."""
+    """A note when the predicted operating point runs near the batch at which calibration saw
+    the server go at a CPU pace. The twin models that regime (a CPU floor per running sequence),
+    but it is where its error is largest (held-out, 0.5B: 8-25% under)."""
     if model.cpu_paced_batch <= 0 or rate <= 0:
         return ""
     r = simulate(model, spec, workload, rate, slo_ttft, slo_tpot, 1500, 0, token_offset=31)
@@ -1206,6 +1227,6 @@ def cpu_regime_warning(
         return ""
     return (
         f"about {r.mean_running:.0f} requests would be running; past ~{model.cpu_paced_batch:.0f} this server "
-        "went at a CPU pace in calibration, a regime the twin does not model: expect the real capacity "
-        "to be lower (held-out: 18-35% lower). Measure it with `kvscope tune`."
+        "went at a CPU pace in calibration. The twin models that regime but is least accurate there "
+        "(held-out, 0.5B: 8-25% under the real capacity). Confirm it with `kvscope tune`."
     )

@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+### Changed
+- **`twin`: CPU-bound steps.** Profiling (py-spy) showed that on small models the engine is
+  CPU-bound under sustained load: about 50 us per running sequence, with GPU waits at only
+  13-17% of its time. vLLM prepares the next step on the CPU while the GPU runs this one, so
+  the twin now takes a step's time as max(GPU time, CPU per sequence x running) instead of
+  ignoring the CPU. Findings: [docs/validation/cpu-regime.md](docs/validation/cpu-regime.md).
+- The CPU-regime note from `twin predict` no longer says to expect a lower capacity: the
+  regime is modelled, and the note only flags where the twin is least accurate.
+
+### Fixed
+- **`twin`: repeated calibrations disagreed by up to 30% on 1.5B.** The extra decode-attention
+  cost in a step that also prefills (`ctx_mixed`) was fitted partly from a batch-64 point that
+  holds API-server hiccups. It came out 0 in some calibrations and 67 ns in others. It is now
+  fitted from the batch-16 and batch-32 points: 39-53 ns across three calibrations.
+
+### Validation
+- Fourth pre-registered held-out set (10 new scenarios, A800, vLLM 0.32): 9.0% mean error,
+  8/10 within 15%. This is the first set to meet the bar set in advance.
+  - Qwen2.5-7B and 1.5B were within 6% on every scenario.
+  - Qwen2.5-0.5B was 8-25% under.
+  - The third set, used for diagnosis, scored 14.8% and 7/10 before the fixes.
+
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
@@ -142,7 +167,8 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/tyfuser/kvscope/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tyfuser/kvscope/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tyfuser/kvscope/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tyfuser/kvscope/compare/v0.2.0...v0.3.0
