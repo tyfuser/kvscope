@@ -25,6 +25,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import bisect
 import itertools
 import json
 import math
@@ -514,6 +515,7 @@ class RateLevel:
     warmup_s: float = 0.0  # unmeasured seconds at the start of this rate
     decided: str = "fixed"  # fixed | pass | fail (adaptive, decided early) | limit (hit max window)
     confirmation: bool = False  # a long re-run of the rate that would have been reported
+    client_late: float = 0.0  # share of requests the client sent >100 ms after their scheduled time
 
     def to_dict(self) -> Dict[str, object]:
         d: Dict[str, object] = {}
@@ -659,12 +661,21 @@ def open_loop_level(
     decided = "fixed" if adaptive is None else "limit"
     last_check = 0.0
     next_at = rng.expovariate(rate)
+    # Incremental state for check(): it runs every second, so it must not rescan the level.
+    # Outcomes in the settled prefix are final (a request past its bound can no longer meet
+    # both SLOs), so the prefix only grows.
+    lat: List[float] = []  # sorted latencies of completed requests
+    flags_pre: List[bool] = []  # SLO outcome of arrivals[0:len(flags_pre)]
+    bound_med = [0.0, 0]  # median settled bound, and the job count it was computed from
+    n_late = [0]
 
     def worker(i: int, t_sched: float) -> None:
         try:
             res = client(jobs[i][0], jobs[i][1], t0=t_sched)
             with lock:
                 results[i] = res
+                if res.ok:
+                    bisect.insort(lat, res.latency)
         finally:
             with lock:
                 inflight[0] -= 1
@@ -677,32 +688,34 @@ def open_loop_level(
         nonlocal warm, block, stop_at
         assert adaptive is not None
         with lock:
-            snap = list(results)
-        lat = sorted(r.latency for r in snap if r is not None and r.ok)
-        if len(lat) < 5:
-            return None
-        med = lat[len(lat) // 2]
+            if len(lat) < 5:
+                return None
+            med = lat[len(lat) // 2]
+            n_arr = len(arrivals)
+            k = len(flags_pre)
+            while k < n_arr:  # extend the settled prefix
+                r = results[k]
+                if r is not None:
+                    flags_pre.append(meets(r))
+                elif k in dropped or now_rel - arrivals[k] > _settled_bound(jobs[k][1], slo_ttft, slo_tpot):
+                    flags_pre.append(False)
+                else:
+                    break  # settled prefix ends at the first request whose outcome is unknown
+                k += 1
         # Past capacity latency grows without bound, so the warm-up is capped at two lifetimes
         # of a request that meets both SLOs: a ramp longer than that is itself a failure.
-        bounds = sorted(_settled_bound(n, slo_ttft, slo_tpot) for _p, n in jobs)
-        warm = max(warm, min(2 * med, 2 * bounds[len(bounds) // 2]))
+        if bound_med[1] < min(len(jobs), 4096) and len(jobs) >= 2 * bound_med[1]:
+            sample = sorted(_settled_bound(n, slo_ttft, slo_tpot) for _p, n in jobs[:4096])
+            bound_med[:] = [sample[len(sample) // 2], len(jobs)]
+        warm = max(warm, min(2 * med, 2 * bound_med[0]))
         stop_at = max(stop_at, warm + adaptive.max_duration)
         if now_rel < warm + adaptive.min_duration:
             return None
         block = block or max(adaptive.min_block, med)  # fixed once chosen, so blocks stay comparable
-        times: List[float] = []
-        flags: List[bool] = []
-        for i, at in enumerate(arrivals):
-            if at < warm:
-                continue
-            r = snap[i]
-            if r is not None:
-                flags.append(meets(r))
-            elif i in dropped or now_rel - at > _settled_bound(jobs[i][1], slo_ttft, slo_tpot):
-                flags.append(False)
-            else:
-                break  # settled prefix ends at the first request whose outcome is unknown
-            times.append(at)
+        n_set = len(flags_pre)
+        j0 = bisect.bisect_left(arrivals, warm, 0, n_set)
+        times = arrivals[j0:n_set]
+        flags = flags_pre[j0:n_set]
         if not times or times[-1] - warm < adaptive.min_duration:
             return None
         att, lo, hi, k = batch_means_ci(times, flags, block, adaptive.level)
@@ -719,6 +732,10 @@ def open_loop_level(
     start = time.perf_counter()
     i = 0
     while next_at < stop_at:
+        # Arrival times are in schedule time. If the client cannot keep up (CPU-bound), real
+        # time runs ahead of them and the level would never end; cap it on the wall clock.
+        if time.perf_counter() - start > stop_at + max(10.0, 0.25 * stop_at):
+            break
         at = next_at
         next_at += rng.expovariate(rate)
         arrivals.append(at)
@@ -736,6 +753,8 @@ def open_loop_level(
                     break
             delay = t_sched - time.perf_counter()
             if delay <= 0:
+                if delay < -0.1:
+                    n_late[0] += 1
                 break
             time.sleep(min(delay, adaptive.check_every if adaptive else delay))
         if at >= stop_at:
@@ -822,6 +841,7 @@ def open_loop_level(
         first_error=bad[0].error if bad else "",
         warmup_s=warm,
         decided=decided,
+        client_late=n_late[0] / max(1, len(arrivals)),
     )
 
 
@@ -1363,6 +1383,8 @@ def format_report(report: TuneReport, color: bool = True) -> str:
                 mark += c(_YELLOW, "  queue growing")
             if lv.decided == "limit":
                 mark += c(_YELLOW, "  undecided at max window")
+            if lv.client_late > 0.05:
+                mark += c(_RED, f"  client fell behind ({lv.client_late:.0%} sent late)")
             if lv.confirmation:
                 mark += c(_DIM, "  (long confirmation run)")
             out.append(

@@ -444,3 +444,34 @@ def test_passing_confirmation_adds_no_extra_runs(fake_engine, monkeypatch):
     report = run_tune(url, Workload(32, 8), cfg, rates=[4.0, 5.0, 7.0])
     assert calls == [4.0, 5.0, 7.0, 5.0]  # the grid, then one confirmation of 5.0
     assert report.max_sustainable_rate == 5.0
+
+
+def test_open_loop_level_ends_on_the_wall_clock_when_the_client_falls_behind():
+    """A client that cannot issue arrivals on schedule must not stretch a level forever.
+
+    Arrivals are in schedule time, so a main thread that issues them slower than the rate
+    used to advance schedule time far slower than real time (seen with 2 API servers at
+    ~150 req/s: one level ran for hours). The level is capped on the wall clock and says
+    how many requests went out late.
+    """
+    from kvscope.tune import Adaptive, MetricsTimeline, open_loop_level
+
+    class SlowWorkload(Workload):
+        def sample(self, rng):
+            time.sleep(0.05)  # the main thread manages ~20 arrivals/s
+            return ("x", 8)
+
+    flip = random.Random(0)
+
+    def client(prompt, max_tokens, t0=None):  # ~90% meet the SLO: never decided early
+        ok = flip.random() < 0.9
+        return RequestResult(ok=True, ttft=0.01 if ok else 5.0, latency=0.02 if ok else 5.0, output_tokens=8)
+
+    t = time.perf_counter()
+    lv = open_loop_level(
+        client, SlowWorkload(8, 8), 400.0, 3.0, 0.0, 0.5, 0.05, MetricsTimeline(None),
+        adaptive=Adaptive(min_duration=2.0, max_duration=3.0), target=0.9,
+    )
+    took = time.perf_counter() - t
+    assert took < 25.0  # uncapped, 400 req/s x ~3 s at 20 arrivals/s is a minute or more
+    assert lv.client_late > 0.5
