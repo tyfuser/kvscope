@@ -150,3 +150,29 @@ def test_cpu_work_per_sequence_bounds_the_step_instead_of_adding_to_it():
     assert abs(tiny.steps_per_s - base.steps_per_s) < 0.02 * base.steps_per_s  # below the GPU time: no effect
     big = simulate(dataclasses.replace(m, cpu_step_per_seq=1e-3), spec, wl, 8.0, 2.0, 0.1, 600, 0)
     assert big.steps_per_s < 0.8 * base.steps_per_s  # above it: the CPU sets the pace
+
+
+def test_more_api_servers_lift_a_front_end_limit_but_not_an_engine_limit():
+    m = dataclasses.replace(TwinModel.fit(_cal()), fe_req=0.04)  # one API process takes ~25 requests/s
+    wl = Workload(64, 16, "fixed")
+    one = simulate(m, EngineSpec(256, 8192, None), wl, 35.0, 2.0, 0.1, 1500, 0)
+    two = simulate(m, EngineSpec(256, 8192, None, api_servers=2), wl, 35.0, 2.0, 0.1, 1500, 0)
+    assert not one.stable or one.attainment < 0.5
+    assert two.stable and two.attainment > 0.9
+    same = TwinModel.fit(_cal())  # no front-end cost: the count changes nothing
+    a = simulate(same, EngineSpec(256, 8192, None), wl, 20.0, 2.0, 0.1, 800, 0)
+    b = simulate(same, EngineSpec(256, 8192, None, api_servers=4), wl, 20.0, 2.0, 0.1, 800, 0)
+    assert a.steps_per_s == b.steps_per_s
+
+
+def test_cli_twin_predict_takes_api_server_counts(tmp_path, capsys):
+    import json as _json
+
+    from kvscope.cli import main
+
+    p = tmp_path / "cal.json"
+    p.write_text(_json.dumps(_cal().to_dict()))
+    assert main(["twin", "predict", str(p), "--api-server-count", "1,2", "--json"]) == 0
+    rows = _json.loads(capsys.readouterr().out)["predictions"]
+    assert [r["api_server_count"] for r in rows] == [1, 2]
+    assert main(["twin", "predict", str(p), "--api-server-count", "0"]) == 2

@@ -1,0 +1,36 @@
+PA1_1|Qwen2.5-0.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.015 --seed 1|--api-server-count 1
+PB1_1|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --slo-ttft 2 --slo-tpot 0.1 --seed 1|--api-server-count 1
+PC1_1|Qwen2.5-0.5B-Instruct|--input-len 768 --output-len 192 --dist lognormal --slo-ttft 1 --slo-tpot 0.025 --seed 1|--api-server-count 1
+PD1_1|Qwen2.5-0.5B-Instruct|--input-len 64 --output-len 256 --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--api-server-count 1
+PE1_1|Qwen2.5-1.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--api-server-count 1
+PF1_1|Qwen2.5-7B-Instruct|--input-len 256 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.03 --seed 1|--api-server-count 1
+PA2_1|Qwen2.5-0.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.015 --seed 1|--api-server-count 2
+PB2_1|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --slo-ttft 2 --slo-tpot 0.1 --seed 1|--api-server-count 2
+PC2_1|Qwen2.5-0.5B-Instruct|--input-len 768 --output-len 192 --dist lognormal --slo-ttft 1 --slo-tpot 0.025 --seed 1|--api-server-count 2
+PD2_1|Qwen2.5-0.5B-Instruct|--input-len 64 --output-len 256 --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--api-server-count 2
+PE2_1|Qwen2.5-1.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--api-server-count 2
+PF2_1|Qwen2.5-7B-Instruct|--input-len 256 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.03 --seed 1|--api-server-count 2
+PA4_1|Qwen2.5-0.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.015 --seed 1|--api-server-count 4
+PB4_1|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --slo-ttft 2 --slo-tpot 0.1 --seed 1|--api-server-count 4
+PC4_1|Qwen2.5-0.5B-Instruct|--input-len 768 --output-len 192 --dist lognormal --slo-ttft 1 --slo-tpot 0.025 --seed 1|--api-server-count 4
+PD4_1|Qwen2.5-0.5B-Instruct|--input-len 64 --output-len 256 --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--api-server-count 4
+PE4_1|Qwen2.5-1.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.02 --seed 1|--api-server-count 4
+PF4_1|Qwen2.5-7B-Instruct|--input-len 256 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.03 --seed 1|--api-server-count 4
+PA1_2|Qwen2.5-0.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.015 --seed 2|--api-server-count 1
+PB1_2|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --slo-ttft 2 --slo-tpot 0.1 --seed 2|--api-server-count 1
+PC1_2|Qwen2.5-0.5B-Instruct|--input-len 768 --output-len 192 --dist lognormal --slo-ttft 1 --slo-tpot 0.025 --seed 2|--api-server-count 1
+PD1_2|Qwen2.5-0.5B-Instruct|--input-len 64 --output-len 256 --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--api-server-count 1
+PE1_2|Qwen2.5-1.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--api-server-count 1
+PF1_2|Qwen2.5-7B-Instruct|--input-len 256 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.03 --seed 2|--api-server-count 1
+PA2_2|Qwen2.5-0.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.015 --seed 2|--api-server-count 2
+PB2_2|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --slo-ttft 2 --slo-tpot 0.1 --seed 2|--api-server-count 2
+PC2_2|Qwen2.5-0.5B-Instruct|--input-len 768 --output-len 192 --dist lognormal --slo-ttft 1 --slo-tpot 0.025 --seed 2|--api-server-count 2
+PD2_2|Qwen2.5-0.5B-Instruct|--input-len 64 --output-len 256 --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--api-server-count 2
+PE2_2|Qwen2.5-1.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--api-server-count 2
+PF2_2|Qwen2.5-7B-Instruct|--input-len 256 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.03 --seed 2|--api-server-count 2
+PA4_2|Qwen2.5-0.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.015 --seed 2|--api-server-count 4
+PB4_2|Qwen2.5-0.5B-Instruct|--input-len 512 --output-len 128 --slo-ttft 2 --slo-tpot 0.1 --seed 2|--api-server-count 4
+PC4_2|Qwen2.5-0.5B-Instruct|--input-len 768 --output-len 192 --dist lognormal --slo-ttft 1 --slo-tpot 0.025 --seed 2|--api-server-count 4
+PD4_2|Qwen2.5-0.5B-Instruct|--input-len 64 --output-len 256 --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--api-server-count 4
+PE4_2|Qwen2.5-1.5B-Instruct|--input-len 128 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.02 --seed 2|--api-server-count 4
+PF4_2|Qwen2.5-7B-Instruct|--input-len 256 --output-len 128 --slo-ttft 0.5 --slo-tpot 0.03 --seed 2|--api-server-count 4

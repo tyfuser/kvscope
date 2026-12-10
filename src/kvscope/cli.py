@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import shutil
@@ -523,6 +524,7 @@ examples:
   kvscope twin calibrate http://localhost:8000 --out cal.json      # ~2 minutes, any load-free server
   kvscope twin predict cal.json --input-len 2000 --output-len 300 --slo-ttft 1 --slo-tpot 0.05
   kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
+  kvscope twin predict cal.json --api-server-count 1,2,4           # what-if: more front-end processes
   kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
@@ -562,6 +564,11 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         "--max-num-batched-tokens", default="8192", help="Token budget(s) per step, comma-separated (default: 8192)."
     )
     pr.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
+    pr.add_argument(
+        "--api-server-count",
+        default="1",
+        help="vLLM front-end processes, comma-separated (default: 1). Calibrate with one.",
+    )
     pr.add_argument("--json", action="store_true", help="Print JSON.")
     args = parser.parse_args(argv)
 
@@ -592,21 +599,23 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         ]
         seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
         mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
+        apis = [int(x) for x in args.api_server_count.split(",") if x.strip()]
+        if any(a < 1 for a in apis):
+            raise ValueError("--api-server-count must be >= 1")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
     workload = Workload(args.input_len, args.output_len, args.dist)
     rows = []
-    for n in seqs:
-        for b in mbts:
-            spec = EngineSpec(n, b, args.kv_tokens)
-            caps = sorted(
-                predict_capacity(m, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain) for m in models
-            )
-            med = caps[len(caps) // 2]
-            warn = cpu_regime_warning(models[0], spec, workload, med, args.slo_ttft, args.slo_tpot)
-            rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med,
-                         "low": caps[0], "high": caps[-1], "warning": warn})  # fmt: skip
+    for n, b, a in itertools.product(seqs, mbts, apis):
+        spec = EngineSpec(n, b, args.kv_tokens, api_servers=a)
+        caps = sorted(
+            predict_capacity(m, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain) for m in models
+        )
+        med = caps[len(caps) // 2]
+        warn = cpu_regime_warning(models[0], spec, workload, med, args.slo_ttft, args.slo_tpot)
+        rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "api_server_count": a, "capacity": med,
+                     "low": caps[0], "high": caps[-1], "warning": warn})  # fmt: skip
     if args.json:
         sys.stdout.write(json.dumps({"workload": workload.describe(), "predictions": rows}, indent=2) + "\n")
         return 0
@@ -616,7 +625,8 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     for r in rows:
         rng = f"  (range {r['low']:.2f}-{r['high']:.2f})" if len(models) > 1 else ""
         mark = "  <- best" if len(rows) > 1 and r is best else ""
-        print(f"  max-num-seqs {r['max_num_seqs']:5d}  max-num-batched-tokens {r['max_num_batched_tokens']:6d}: "
+        api = f"  api-server-count {r['api_server_count']:2d}" if len(apis) > 1 or apis[0] != 1 else ""
+        print(f"  max-num-seqs {r['max_num_seqs']:5d}  max-num-batched-tokens {r['max_num_batched_tokens']:6d}{api}: "
               f"{r['capacity']:8.2f} req/s{rng}{mark}")  # fmt: skip
         if r["warning"]:
             print(f"    warning: {r['warning']}")

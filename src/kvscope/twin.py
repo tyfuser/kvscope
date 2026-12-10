@@ -21,6 +21,8 @@ Standard library only.
 from __future__ import annotations
 
 import dataclasses
+import heapq
+import itertools
 import json
 import math
 import random
@@ -28,10 +30,9 @@ import statistics
 import threading
 import time
 import urllib.request
-from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
-from typing import Callable, Deque, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
 from kvscope.tune import _WORDS, RequestResult, Workload, _base_url, _Client, fetch_model, stream_completion
@@ -865,6 +866,7 @@ class EngineSpec:
     max_batched_tokens: int = 8192
     kv_tokens: Optional[float] = None  # None: the calibrated server's
     prefix_caching: bool = True  # vLLM's default: a preempted request resumes from cached blocks
+    api_servers: int = 1  # vLLM --api-server-count: front-end processes, requests spread over them
 
 
 # ----------------------------------------------------------------------------- simulator
@@ -886,7 +888,7 @@ class SimResult:
 
 
 class _Req:
-    __slots__ = ("arr", "prompt", "out", "done", "gen", "first", "end", "blocks", "pre", "kept", "ready", "seen")
+    __slots__ = ("arr", "prompt", "out", "done", "gen", "first", "end", "blocks", "pre", "kept", "ready", "seen", "srv")
 
     def __init__(self, arr: float, prompt: int, out: int):
         self.arr, self.prompt, self.out = arr, prompt, out
@@ -899,6 +901,7 @@ class _Req:
         self.blocks = 0
         self.ready = -1.0  # handed to the engine by the API server
         self.seen = [-1.0, -1.0]  # first and last token delivered to the client
+        self.srv = 0  # which API server process handles it
 
 
 def simulate(
@@ -949,55 +952,73 @@ def simulate(
         lat = model.frontend + model.frontend_per_token * r.prompt
         return r.arr + (max(0.0, lat - api_cost(r)) if api_on else lat)
 
-    api_t = 0.0
-    out_q: List[Tuple[float, int, List[Tuple[_Req, int]]]] = []
-    out_head = 0
-    ready_q: Deque[_Req] = deque()
+    # With --api-server-count N there are N such processes, each serving the requests it was
+    # given (spread evenly) and paying its own per-step cost for their output.
+    n_api = max(1, spec.api_servers) if api_on else 1
+    for k, r in enumerate(arrivals):
+        r.srv = k % n_api
+    by_srv = [arrivals[s::n_api] for s in range(n_api)]
+    ptr = [0] * n_api
+    api_t = [0.0] * n_api
+    out_q: List[List[Tuple[float, int, List[Tuple[_Req, int]]]]] = [[] for _ in range(n_api)]
+    out_head = [0] * n_api
+    ready_h: List[Tuple[float, int, _Req]] = []  # handed to the engine, by time
+    seq = itertools.count()
 
     def advance_api(limit: float) -> None:
-        nonlocal api_t, out_head, i
-        while True:
-            a = avail(arrivals[i]) if i < len(arrivals) else inf
-            o = out_q[out_head][0] if api_on and out_head < len(out_q) else inf
-            start = max(api_t, min(a, o))
-            if start > limit or start == inf:
-                return
-            if not api_on:
-                arrivals[i].ready = a
-                ready_q.append(arrivals[i])
-                i += 1
-                continue
-            if o <= a:
-                tok, evs = 0, []
-                while out_head < len(out_q) and out_q[out_head][0] <= start:
-                    tok += out_q[out_head][1]
-                    evs += out_q[out_head][2]
-                    out_head += 1
-                api_t = start + model.fe_step + model.fe_gen * tok
-                for r, kind in evs:
-                    r.seen[kind] = api_t
-            else:
-                r = arrivals[i]
-                i += 1
-                api_t = start + api_cost(r)
-                r.ready = api_t
-                ready_q.append(r)
+        nonlocal i
+        for s in range(n_api):
+            q, oq = by_srv[s], out_q[s]
+            while True:
+                a = avail(q[ptr[s]]) if ptr[s] < len(q) else inf
+                o = oq[out_head[s]][0] if api_on and out_head[s] < len(oq) else inf
+                start = max(api_t[s], min(a, o))
+                if start > limit or start == inf:
+                    break
+                if not api_on:
+                    r = q[ptr[s]]
+                    ptr[s] += 1
+                    i += 1
+                    r.ready = a
+                    heapq.heappush(ready_h, (a, next(seq), r))
+                    continue
+                if o <= a:
+                    tok, evs = 0, []
+                    while out_head[s] < len(oq) and oq[out_head[s]][0] <= start:
+                        tok += oq[out_head[s]][1]
+                        evs += oq[out_head[s]][2]
+                        out_head[s] += 1
+                    api_t[s] = start + model.fe_step + model.fe_gen * tok
+                    for r, kind in evs:
+                        r.seen[kind] = api_t[s]
+                else:
+                    r = q[ptr[s]]
+                    ptr[s] += 1
+                    i += 1
+                    api_t[s] = start + api_cost(r)
+                    r.ready = api_t[s]
+                    heapq.heappush(ready_h, (r.ready, next(seq), r))
+
+    def next_intake() -> float:  # earliest time an API server can take its next request
+        return min(
+            (max(api_t[s], avail(by_srv[s][ptr[s]])) for s in range(n_api) if ptr[s] < len(by_srv[s])), default=inf
+        )
 
     # A step that takes in newly arrived requests stalls the engine beyond their prefill
     # (admission): charged once to the next step, however many arrived.
     fe_pending = 0.0
 
-    while i < len(arrivals) or ready_q or waiting or running:
+    while i < len(arrivals) or ready_h or waiting or running:
         advance_api(now)
-        while ready_q and ready_q[0].ready <= now:
-            r = ready_q.popleft()
+        while ready_h and ready_h[0][0] <= now:
+            r = heapq.heappop(ready_h)[2]
             waiting.append(r)
             fe_pending = model.arrival_cost
         if not waiting and not running:
-            if not ready_q and i < len(arrivals):
-                advance_api(max(api_t, now, avail(arrivals[i])))
-            if ready_q:
-                now = max(now, ready_q[0].ready)
+            if not ready_h and i < len(arrivals):
+                advance_api(max(now, next_intake()))
+            if ready_h:
+                now = max(now, ready_h[0][0])
             continue
         if len(waiting) > 20 * spec.max_num_seqs + 5000:
             break  # hopelessly overloaded
@@ -1068,7 +1089,7 @@ def simulate(
             attn += n * (r.done + n / 2)
             attn_prior += n * r.done
         if not sched:
-            now = max(now + 1e-4, ready_q[0].ready if ready_q else now + 1e-3)
+            now = max(now + 1e-4, ready_h[0][0] if ready_h else now + 1e-3)
             continue
         dt = model.decode_scale * (model.decode(max(1, dec_n)) + model.ctx_cost * dec_ctx)
         if pre_tok:
@@ -1076,7 +1097,10 @@ def simulate(
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.
         dt = max(dt, model.cpu_step_per_seq * len(running))
-        n_out = sum(1 for r, n in sched if r.done + n >= r.pre)
+        n_out_s = [0] * n_api
+        for r, n in sched:
+            if r.done + n >= r.pre:
+                n_out_s[r.srv] += 1
         dt += fe_pending
         fe_pending = 0.0
         run_area += len(running) * dt
@@ -1099,7 +1123,15 @@ def simulate(
                 r.end = now
                 evs.append((r, 1))
         if api_on:
-            out_q.append((now, n_out, evs))
+            if n_api == 1:
+                out_q[0].append((now, n_out_s[0], evs))
+            else:
+                ev_s: List[List[Tuple[_Req, int]]] = [[] for _ in range(n_api)]
+                for r, kind in evs:
+                    ev_s[r.srv].append((r, kind))
+                for s in range(n_api):
+                    if n_out_s[s] or ev_s[s]:
+                        out_q[s].append((now, n_out_s[s], ev_s[s]))
         keep = []
         for r in running:
             if r.end >= 0:
