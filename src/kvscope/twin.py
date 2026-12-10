@@ -764,13 +764,21 @@ class TwinModel:
         # than one step.
         # Decode attention costs more in a step that also prefills (one varlen kernel for
         # both): extra = ctx_mixed * sum of decode contexts, fitted on points of one length.
+        # Fitted from the batch-16 short-context point and the batch-32 long-context point
+        # only: on small models the gap a batch-64 stream sees also holds API delivery
+        # hiccups (1.5B: 38-158 ms across three calibrations, vs 12-16 ms at batch 16-32),
+        # which made this term 0 in some calibrations and 67 ns in others.
         ctx_mixed = 0.0
-        ref = [m for m in clean if m.context > 0 and abs(m.prefill_tokens - 1050) < 60]
-        if len({round(m.batch * m.context, -3) for m in ref}) >= 3:  # a slope needs a third point to trust
-            a_k = _lstsq([[1.0, m.batch * m.context] for m in ref], [m.step - m.base for m in ref])
-            # One long-context point carries this fit and small models' steps are noisy:
-            # cap it at a few times the plain decode cost per context token.
-            ctx_mixed = min(max(0.0, a_k[1]), 4 * ctx_cost)
+        ref = [m for m in clean if m.context > 0 and abs(m.prefill_tokens - 1050) < 60 and m.batch <= 32]
+        lo = [m for m in ref if m.bg_prompt <= 256]
+        hi = [m for m in ref if m.bg_prompt > 256]
+        if lo and hi:
+            x0, y0 = statistics.mean(m.batch * m.context for m in lo), min(m.step - m.base for m in lo)
+            x1, y1 = statistics.mean(m.batch * m.context for m in hi), min(m.step - m.base for m in hi)
+            if x1 > 2 * x0:
+                # Small models' steps are noisy: cap at a few times the plain decode cost per
+                # context token.
+                ctx_mixed = min(max(0.0, (y1 - y0) / (x1 - x0)), 4 * ctx_cost)
         clean = [
             dataclasses.replace(m, step=m.step - ctx_mixed * m.batch * m.context) if ctx_mixed else m for m in clean
         ]
