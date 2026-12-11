@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-10
+
 ### Fixed
 - **`tune` measured its own limit on fast servers.** One Python process parses every
   streamed token under the GIL. Against a 0.5B model on vLLM with `--api-server-count` 2-4 it
@@ -182,7 +184,8 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/tyfuser/kvscope/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/tyfuser/kvscope/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tyfuser/kvscope/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tyfuser/kvscope/compare/v0.3.0...v0.4.0
