@@ -237,6 +237,24 @@ def test_sweep_extends_until_a_rate_fails(fake_engine):
     assert report.bottleneck != "none" or len(rates) == 1 + cfg.max_extensions
 
 
+def test_requests_from_several_processes_measure_the_same_server(fake_engine):
+    """client_procs > 1 sends from a process pool; nothing is lost and the verdicts match."""
+    _engine, url = fake_engine
+    one, many = _quick_cfg(), _quick_cfg()
+    many.client_procs = 3
+    a = run_tune(url, Workload(32, 8), one, rates=[10, 120])
+    b = run_tune(url, Workload(32, 8), many, rates=[10, 120])
+    la, lb = sorted(a.sweep, key=lambda r: r.rate), sorted(b.sweep, key=lambda r: r.rate)
+    assert [r.rate for r in la] == [r.rate for r in lb]
+    for x, y in zip(la, lb):
+        assert y.completed > 0 and y.errors == 0
+        assert y.completed == y.arrivals  # every request sent from the pool came back
+        assert abs(y.arrivals - x.arrivals) <= max(5, 0.3 * x.arrivals)  # fresh draws per run, same rate
+        assert (x.attainment >= 0.9) == (y.attainment >= 0.9)
+    assert lb[0].ttft_p90 < 0.2 and lb[-1].ttft_p90 > 5 * lb[0].ttft_p90  # queueing still timed from arrival
+    assert b.mean_output_tokens == 8 and b.mean_prompt_tokens == 28
+
+
 def test_ignore_eos_fallback(fake_engine):
     engine, url = fake_engine
     engine.reject_ignore_eos = True
@@ -469,8 +487,16 @@ def test_open_loop_level_ends_on_the_wall_clock_when_the_client_falls_behind():
 
     t = time.perf_counter()
     lv = open_loop_level(
-        client, SlowWorkload(8, 8), 400.0, 3.0, 0.0, 0.5, 0.05, MetricsTimeline(None),
-        adaptive=Adaptive(min_duration=2.0, max_duration=3.0), target=0.9,
+        client,
+        SlowWorkload(8, 8),
+        400.0,
+        3.0,
+        0.0,
+        0.5,
+        0.05,
+        MetricsTimeline(None),
+        adaptive=Adaptive(min_duration=2.0, max_duration=3.0),
+        target=0.9,
     )
     took = time.perf_counter() - t
     assert took < 25.0  # uncapped, 400 req/s x ~3 s at 20 arrivals/s is a minute or more
@@ -492,8 +518,16 @@ def test_a_verdict_ends_the_level_even_when_the_client_is_behind_schedule():
 
     t = time.perf_counter()
     lv = open_loop_level(
-        client, SlowWorkload(8, 8), 200.0, 30.0, 0.0, 0.5, 0.05, MetricsTimeline(None),
-        adaptive=Adaptive(min_duration=1.0, max_duration=30.0, min_block=0.3), target=0.9,
+        client,
+        SlowWorkload(8, 8),
+        200.0,
+        30.0,
+        0.0,
+        0.5,
+        0.05,
+        MetricsTimeline(None),
+        adaptive=Adaptive(min_duration=1.0, max_duration=30.0, min_block=0.3),
+        target=0.9,
     )
     assert lv.decided == "fail"
     assert time.perf_counter() - t < 15.0
