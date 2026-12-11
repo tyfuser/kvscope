@@ -314,7 +314,7 @@ Methodology: https://github.com/tyfuser/kvscope/blob/main/docs/tune-methodology.
 
 
 def _run_tune_cmd(argv: Sequence[str]) -> int:
-    from kvscope.tune import TuneConfig, Workload, format_report, run_tune
+    from kvscope.tune import TuneConfig, Workload, default_client_procs, format_report, run_tune
 
     parser = argparse.ArgumentParser(
         prog="kvscope tune",
@@ -341,6 +341,12 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     )
     parser.add_argument("--max-duration", type=float, default=90.0, help="Adaptive: longest window per rate (90).")
     parser.add_argument("--warmup", type=float, default=5.0, help="Minimum unmeasured seconds per rate (5).")
+    parser.add_argument(
+        "--client-procs",
+        type=int,
+        help="Processes sending requests (default: half the CPUs, at most 8). One Python process "
+        "parses only a few tens of thousands of streamed tokens per second.",
+    )
     parser.add_argument("--max-concurrency", type=int, default=256, help="Probe ceiling (default: 256).")
     parser.add_argument("--rates", help="Comma-separated req/s to sweep; skips the capacity probe.")
     parser.add_argument("--quick", action="store_true", help="Shorter windows (at most 30s per rate): a rough answer.")
@@ -371,6 +377,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         warmup=2.0 if args.quick else args.warmup,
         max_concurrency=max(1, args.max_concurrency),
         seed=args.seed,
+        client_procs=args.client_procs or default_client_procs(),
     )
 
     def progress(msg: str) -> None:
@@ -409,7 +416,7 @@ port to itself and the GPUs your command uses; run it where you would run the se
 
 def _run_autotune_cmd(argv: Sequence[str]) -> int:
     from kvscope.autotune import autotune, format_command, format_result, prepare_command
-    from kvscope.tune import TuneConfig, Workload
+    from kvscope.tune import TuneConfig, Workload, default_client_procs
 
     argv = list(argv)
     if "--" in argv:
@@ -439,6 +446,12 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     )
     parser.add_argument("--max-duration", type=float, default=90.0, help="Adaptive: longest window per rate (90).")
     parser.add_argument("--warmup", type=float, default=3.0, help="Minimum unmeasured seconds per rate (3).")
+    parser.add_argument(
+        "--client-procs",
+        type=int,
+        help="Processes sending requests (default: half the CPUs, at most 8). One Python process "
+        "parses only a few tens of thousands of streamed tokens per second.",
+    )
     parser.add_argument("--max-trials", type=int, default=6, help="Server launches, baseline included (6).")
     parser.add_argument("--min-gain", type=float, default=0.03, help="Keep a change only above this gain (0.03).")
     parser.add_argument("--allow-fp8-kv", action="store_true", help="Allow an fp8 KV cache (slightly lossy).")
@@ -476,6 +489,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         max_duration=args.max_duration,
         warmup=args.warmup,
         seed=args.seed,
+        client_procs=args.client_procs or default_client_procs(),
     )
 
     def progress(msg: str) -> None:

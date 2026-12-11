@@ -237,6 +237,23 @@ def test_sweep_extends_until_a_rate_fails(fake_engine):
     assert report.bottleneck != "none" or len(rates) == 1 + cfg.max_extensions
 
 
+def test_requests_from_several_processes_measure_the_same_server(fake_engine):
+    """client_procs > 1 sends from a process pool; nothing is lost and the verdicts match."""
+    _engine, url = fake_engine
+    one, many = _quick_cfg(), _quick_cfg()
+    many.client_procs = 3
+    a = run_tune(url, Workload(32, 8), one, rates=[10, 120])
+    b = run_tune(url, Workload(32, 8), many, rates=[10, 120])
+    la, lb = sorted(a.sweep, key=lambda r: r.rate), sorted(b.sweep, key=lambda r: r.rate)
+    assert [r.rate for r in la] == [r.rate for r in lb]
+    for x, y in zip(la, lb):
+        assert y.completed > 0 and y.errors == 0
+        assert y.completed == y.arrivals  # every request sent from the pool came back
+        assert (x.attainment >= 0.9) == (y.attainment >= 0.9)
+    assert lb[0].ttft_p90 < 0.2 and lb[-1].ttft_p90 > 5 * lb[0].ttft_p90  # queueing still timed from arrival
+    assert b.mean_output_tokens == 8 and b.mean_prompt_tokens == 28
+
+
 def test_ignore_eos_fallback(fake_engine):
     engine, url = fake_engine
     engine.reject_ignore_eos = True
@@ -444,3 +461,72 @@ def test_passing_confirmation_adds_no_extra_runs(fake_engine, monkeypatch):
     report = run_tune(url, Workload(32, 8), cfg, rates=[4.0, 5.0, 7.0])
     assert calls == [4.0, 5.0, 7.0, 5.0]  # the grid, then one confirmation of 5.0
     assert report.max_sustainable_rate == 5.0
+
+
+def test_open_loop_level_ends_on_the_wall_clock_when_the_client_falls_behind():
+    """A client that cannot issue arrivals on schedule must not stretch a level forever.
+
+    Arrivals are in schedule time, so a main thread that issues them slower than the rate
+    used to advance schedule time far slower than real time (seen with 2 API servers at
+    ~150 req/s: one level ran for hours). The level is capped on the wall clock and says
+    how many requests went out late.
+    """
+    from kvscope.tune import Adaptive, MetricsTimeline, open_loop_level
+
+    class SlowWorkload(Workload):
+        def sample(self, rng):
+            time.sleep(0.05)  # the main thread manages ~20 arrivals/s
+            return ("x", 8)
+
+    flip = random.Random(0)
+
+    def client(prompt, max_tokens, t0=None):  # ~90% meet the SLO: never decided early
+        ok = flip.random() < 0.9
+        return RequestResult(ok=True, ttft=0.01 if ok else 5.0, latency=0.02 if ok else 5.0, output_tokens=8)
+
+    t = time.perf_counter()
+    lv = open_loop_level(
+        client,
+        SlowWorkload(8, 8),
+        400.0,
+        3.0,
+        0.0,
+        0.5,
+        0.05,
+        MetricsTimeline(None),
+        adaptive=Adaptive(min_duration=2.0, max_duration=3.0),
+        target=0.9,
+    )
+    took = time.perf_counter() - t
+    assert took < 25.0  # uncapped, 400 req/s x ~3 s at 20 arrivals/s is a minute or more
+    assert lv.client_late > 0.5
+
+
+def test_a_verdict_ends_the_level_even_when_the_client_is_behind_schedule():
+    """Behind schedule, the end time used to be set to real time, ahead of every arrival,
+    so a 'fail' verdict kept the level sending (one ran for over an hour)."""
+    from kvscope.tune import Adaptive, MetricsTimeline, open_loop_level
+
+    class SlowWorkload(Workload):
+        def sample(self, rng):
+            time.sleep(0.01)  # ~100 arrivals/s against a 200 req/s schedule
+            return ("x", 8)
+
+    def client(prompt, max_tokens, t0=None):
+        return RequestResult(ok=True, ttft=0.6, latency=0.6, output_tokens=8)  # misses the TTFT SLO
+
+    t = time.perf_counter()
+    lv = open_loop_level(
+        client,
+        SlowWorkload(8, 8),
+        200.0,
+        30.0,
+        0.0,
+        0.5,
+        0.05,
+        MetricsTimeline(None),
+        adaptive=Adaptive(min_duration=1.0, max_duration=30.0, min_block=0.3),
+        target=0.9,
+    )
+    assert lv.decided == "fail"
+    assert time.perf_counter() - t < 15.0

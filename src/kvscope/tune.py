@@ -25,9 +25,13 @@ Standard library only.
 
 from __future__ import annotations
 
+import bisect
 import itertools
 import json
 import math
+import multiprocessing
+import os
+import queue
 import random
 import threading
 import time
@@ -286,11 +290,95 @@ class _Client:
                 self.base_url, self.model, prompt, max_tokens, timeout=self.timeout, ignore_eos=False, t0=t0
             )
         if res.ok:
-            with self._lock:
-                self.n_ok += 1
-                self.prompt_tokens += res.prompt_tokens
-                self.output_tokens += res.output_tokens
+            self.count(res)
         return res
+
+    def count(self, res: RequestResult) -> None:
+        with self._lock:
+            self.n_ok += 1
+            self.prompt_tokens += res.prompt_tokens
+            self.output_tokens += res.output_tokens
+
+
+def _pool_main(base_url: str, model: str, send: Sender, timeout: float, jobs, out) -> None:
+    """A request process: one thread per request, results back to the parent."""
+    client = _Client(base_url, model, send, timeout)
+
+    def run(tag: int, i: int, prompt: str, max_tokens: int, t_sched: float) -> None:
+        out.put((tag, i, client(prompt, max_tokens, t0=t_sched)))
+
+    while True:
+        item = jobs.get()
+        if item is None:
+            return
+        threading.Thread(target=run, args=item, daemon=True).start()
+
+
+class RequestPool:
+    """Sends open-loop requests from several processes.
+
+    One Python process streams at most a few tens of thousands of tokens per second: every
+    SSE chunk is parsed under the GIL. Against a fast server (a small model, several vLLM
+    API processes) the client then falls behind its arrival schedule and the measured
+    capacity is the client's. Arrivals are dealt round-robin to `procs` processes; times
+    are taken from time.perf_counter, which is system-wide on Linux and macOS, so a request
+    is still timed from its scheduled arrival.
+    """
+
+    def __init__(self, base_url: str, model: str, send: Sender, timeout: float, procs: int):
+        ctx = multiprocessing.get_context("spawn")  # the parent has threads: do not fork it
+        self._out = ctx.Queue()
+        self._jobs = [ctx.Queue() for _ in range(procs)]
+        self._procs = [
+            ctx.Process(target=_pool_main, args=(base_url, model, send, timeout, q, self._out), daemon=True)
+            for q in self._jobs
+        ]
+        for pr in self._procs:
+            pr.start()
+        self._k = 0
+        self._tag = 0
+        self._sink: Optional[Callable[[int, RequestResult], None]] = None
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._reader = threading.Thread(target=self._read, daemon=True)
+        self._reader.start()
+        self.procs = procs
+
+    def _read(self) -> None:
+        while not self._stop.is_set():
+            try:
+                tag, i, res = self._out.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            except (EOFError, OSError):
+                return
+            with self._lock:
+                sink = self._sink if tag == self._tag else None
+            if sink is not None:
+                sink(i, res)
+
+    def begin(self, sink: Callable[[int, RequestResult], None]) -> None:
+        """Start a level: results of earlier levels that arrive late are discarded."""
+        with self._lock:
+            self._tag += 1
+            self._sink = sink
+
+    def submit(self, i: int, prompt: str, max_tokens: int, t_sched: float) -> None:
+        self._jobs[self._k].put((self._tag, i, prompt, max_tokens, t_sched))
+        self._k = (self._k + 1) % len(self._jobs)
+
+    def close(self) -> None:
+        for q in self._jobs:
+            q.put(None)
+        for pr in self._procs:
+            pr.join(timeout=5)
+            if pr.is_alive():
+                pr.terminate()
+        self._stop.set()
+
+
+def default_client_procs() -> int:
+    return max(1, min(8, (os.cpu_count() or 2) // 2))
 
 
 # ----------------------------------------------------------------------------- server metrics
@@ -514,6 +602,7 @@ class RateLevel:
     warmup_s: float = 0.0  # unmeasured seconds at the start of this rate
     decided: str = "fixed"  # fixed | pass | fail (adaptive, decided early) | limit (hit max window)
     confirmation: bool = False  # a long re-run of the rate that would have been reported
+    client_late: float = 0.0  # share of requests the client sent >100 ms after their scheduled time
 
     def to_dict(self) -> Dict[str, object]:
         d: Dict[str, object] = {}
@@ -637,6 +726,7 @@ def open_loop_level(
     max_inflight: int = 2048,
     adaptive: Optional[Adaptive] = None,
     target: float = 0.9,
+    pool: Optional[RequestPool] = None,
 ) -> RateLevel:
     """Poisson arrivals at `rate` req/s; stats over arrivals after the warm-up.
 
@@ -659,15 +749,32 @@ def open_loop_level(
     decided = "fixed" if adaptive is None else "limit"
     last_check = 0.0
     next_at = rng.expovariate(rate)
+    # Incremental state for check(): it runs every second, so it must not rescan the level.
+    # Outcomes in the settled prefix are final (a request past its bound can no longer meet
+    # both SLOs), so the prefix only grows.
+    lat: List[float] = []  # sorted latencies of completed requests
+    flags_pre: List[bool] = []  # SLO outcome of arrivals[0:len(flags_pre)]
+    bound_med = [0.0, 0]  # median settled bound, and the job count it was computed from
+    n_late = [0]
+
+    def record(i: int, res: RequestResult) -> None:
+        with lock:
+            results[i] = res
+            if res.ok:
+                bisect.insort(lat, res.latency)
+            inflight[0] -= 1
+        if pool is not None and res.ok:  # in-process requests are counted by the client itself
+            client.count(res)
 
     def worker(i: int, t_sched: float) -> None:
         try:
             res = client(jobs[i][0], jobs[i][1], t0=t_sched)
-            with lock:
-                results[i] = res
-        finally:
-            with lock:
-                inflight[0] -= 1
+        except Exception as exc:  # never leave inflight counted
+            res = RequestResult(ok=False, error=repr(exc))
+        record(i, res)
+
+    if pool is not None:
+        pool.begin(record)
 
     def meets(r: Optional[RequestResult]) -> bool:
         return r is not None and r.ok and r.ttft <= slo_ttft and r.tpot <= slo_tpot
@@ -677,32 +784,34 @@ def open_loop_level(
         nonlocal warm, block, stop_at
         assert adaptive is not None
         with lock:
-            snap = list(results)
-        lat = sorted(r.latency for r in snap if r is not None and r.ok)
-        if len(lat) < 5:
-            return None
-        med = lat[len(lat) // 2]
+            if len(lat) < 5:
+                return None
+            med = lat[len(lat) // 2]
+            n_arr = len(arrivals)
+            k = len(flags_pre)
+            while k < n_arr:  # extend the settled prefix
+                r = results[k]
+                if r is not None:
+                    flags_pre.append(meets(r))
+                elif k in dropped or now_rel - arrivals[k] > _settled_bound(jobs[k][1], slo_ttft, slo_tpot):
+                    flags_pre.append(False)
+                else:
+                    break  # settled prefix ends at the first request whose outcome is unknown
+                k += 1
         # Past capacity latency grows without bound, so the warm-up is capped at two lifetimes
         # of a request that meets both SLOs: a ramp longer than that is itself a failure.
-        bounds = sorted(_settled_bound(n, slo_ttft, slo_tpot) for _p, n in jobs)
-        warm = max(warm, min(2 * med, 2 * bounds[len(bounds) // 2]))
+        if bound_med[1] < min(len(jobs), 4096) and len(jobs) >= 2 * bound_med[1]:
+            sample = sorted(_settled_bound(n, slo_ttft, slo_tpot) for _p, n in jobs[:4096])
+            bound_med[:] = [sample[len(sample) // 2], len(jobs)]
+        warm = max(warm, min(2 * med, 2 * bound_med[0]))
         stop_at = max(stop_at, warm + adaptive.max_duration)
         if now_rel < warm + adaptive.min_duration:
             return None
         block = block or max(adaptive.min_block, med)  # fixed once chosen, so blocks stay comparable
-        times: List[float] = []
-        flags: List[bool] = []
-        for i, at in enumerate(arrivals):
-            if at < warm:
-                continue
-            r = snap[i]
-            if r is not None:
-                flags.append(meets(r))
-            elif i in dropped or now_rel - at > _settled_bound(jobs[i][1], slo_ttft, slo_tpot):
-                flags.append(False)
-            else:
-                break  # settled prefix ends at the first request whose outcome is unknown
-            times.append(at)
+        n_set = len(flags_pre)
+        j0 = bisect.bisect_left(arrivals, warm, 0, n_set)
+        times = arrivals[j0:n_set]
+        flags = flags_pre[j0:n_set]
         if not times or times[-1] - warm < adaptive.min_duration:
             return None
         att, lo, hi, k = batch_means_ci(times, flags, block, adaptive.level)
@@ -719,6 +828,10 @@ def open_loop_level(
     start = time.perf_counter()
     i = 0
     while next_at < stop_at:
+        # Arrival times are in schedule time. If the client cannot keep up (CPU-bound), real
+        # time runs ahead of them and the level would never end; cap it on the wall clock.
+        if time.perf_counter() - start > stop_at + max(10.0, 0.25 * stop_at):
+            break
         at = next_at
         next_at += rng.expovariate(rate)
         arrivals.append(at)
@@ -732,13 +845,17 @@ def open_loop_level(
                 verdict = check(now_rel)
                 if verdict is not None:
                     decided = verdict
-                    stop_at = now_rel
+                    # Schedule time: if the client is behind, `at` < now_rel, and ending at
+                    # now_rel would keep the loop sending.
+                    stop_at = min(now_rel, at)
                     break
             delay = t_sched - time.perf_counter()
             if delay <= 0:
+                if delay < -0.1:
+                    n_late[0] += 1
                 break
             time.sleep(min(delay, adaptive.check_every if adaptive else delay))
-        if at >= stop_at:
+        if at >= stop_at or decided in ("pass", "fail"):
             arrivals.pop(), jobs.pop(), results.pop()
             break
         with lock:
@@ -747,12 +864,20 @@ def open_loop_level(
                 i += 1
                 continue
             inflight[0] += 1
-        th = threading.Thread(target=worker, args=(i, t_sched), daemon=True)
-        th.start()
-        threads.append(th)
+        if pool is not None:
+            pool.submit(i, jobs[i][0], jobs[i][1], t_sched)
+        else:
+            th = threading.Thread(target=worker, args=(i, t_sched), daemon=True)
+            th.start()
+            threads.append(th)
         i += 1
     for th in threads:
         th.join()
+    while True:  # requests in other processes: wait for every result
+        with lock:
+            if inflight[0] <= 0:
+                break
+        time.sleep(0.05)
 
     total = stop_at
     if adaptive is None:
@@ -822,6 +947,7 @@ def open_loop_level(
         first_error=bad[0].error if bad else "",
         warmup_s=warm,
         decided=decided,
+        client_late=n_late[0] / max(1, len(arrivals)),
     )
 
 
@@ -846,6 +972,7 @@ class TuneConfig:
     max_extensions: int = 4  # extra rates (x1.3 each) when every tested rate passes
     seed: int = 0
     timeout: float = 300.0
+    client_procs: int = 1  # processes sending open-loop requests (see RequestPool)
 
 
 @dataclass
@@ -1144,7 +1271,20 @@ def run_tune(
         config=cfg,
     )
     client = _Client(base, model, send, cfg.timeout)
+    pool = RequestPool(base, model, send, cfg.timeout, cfg.client_procs) if cfg.client_procs > 1 else None
+    try:
+        _sweep(cfg, report, workload, client, pool, rates, say, scraper)
+    finally:
+        if pool is not None:
+            pool.close()
+    if client.n_ok:
+        report.mean_prompt_tokens = client.prompt_tokens / client.n_ok
+        report.mean_output_tokens = client.output_tokens / client.n_ok
+    analyze(report)
+    return report
 
+
+def _sweep(cfg, report, workload, client, pool, rates, say, scraper) -> None:
     with MetricsTimeline(scraper) as timeline:
         # warm-up so compilation / CUDA graph capture does not land in the first level
         # Warm-up: sequential requests, then a concurrent burst, so compilation and CUDA graph
@@ -1153,8 +1293,8 @@ def run_tune(
         for _ in range(2):
             client(*workload.sample(warm_rng))
         burst = [workload.sample(warm_rng) for _ in range(16)]
-        with ThreadPoolExecutor(max_workers=16) as pool:
-            list(pool.map(lambda job: client(job[0], job[1]), burst))
+        with ThreadPoolExecutor(max_workers=16) as tp:
+            list(tp.map(lambda job: client(job[0], job[1]), burst))
         _wait_idle(timeline)
 
         if rates is None:
@@ -1203,6 +1343,7 @@ def run_tune(
                 cfg.seed,
                 adaptive=ad,
                 target=cfg.attainment_target,
+                pool=pool,
             )
             report.sweep.append(lv)
             how = {"pass": "passed", "fail": "failed", "limit": "undecided"}.get(lv.decided, "")
@@ -1269,12 +1410,6 @@ def run_tune(
                 long_min = long_window(cand)
                 say(f"  narrowing {lo:.2f}-{hi:.2f} req/s with a {long_min:.0f}s minimum window")
                 measure(round((lo + hi) / 2, 3), long_min).confirmation = True
-
-    if client.n_ok:
-        report.mean_prompt_tokens = client.prompt_tokens / client.n_ok
-        report.mean_output_tokens = client.output_tokens / client.n_ok
-    analyze(report)
-    return report
 
 
 # ----------------------------------------------------------------------------- rendering
@@ -1363,6 +1498,8 @@ def format_report(report: TuneReport, color: bool = True) -> str:
                 mark += c(_YELLOW, "  queue growing")
             if lv.decided == "limit":
                 mark += c(_YELLOW, "  undecided at max window")
+            if lv.client_late > 0.05:
+                mark += c(_RED, f"  client fell behind ({lv.client_late:.0%} sent late)")
             if lv.confirmation:
                 mark += c(_DIM, "  (long confirmation run)")
             out.append(
