@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **`tune` measured its own limit on fast servers.** One Python process parses every
+  streamed token under the GIL. Against a 0.5B model on vLLM with `--api-server-count` 2-4 it
+  fell behind its arrival schedule at 94-138 req/s, sending 5-85% of requests late, so the
+  reported capacity was the client's. Requests now go out from several processes
+  (`--client-procs`; default half the CPUs, at most 8). On an A800, 1 and 8 client processes
+  agree on a server the single process can keep up with (154 vs 151 req/s), and with 8 no
+  request is late up to 209 req/s.
+- **`tune` could hang on a rate it could not keep up with.** The adaptive check rescanned the
+  whole level every second and, once slower than that, throttled sending to about 1 req/s.
+  When the client was behind, a pass/fail verdict also failed to end the level. Levels now
+  check incrementally, end on a verdict, and stop on the wall clock.
+- Each rate in the JSON report carries `client_late`, the share of requests sent more than
+  100 ms late. Above 5%, the report marks the rate with "client fell behind".
+
 ## [0.6.0] - 2026-12-10
 
 ### Changed
