@@ -475,3 +475,25 @@ def test_open_loop_level_ends_on_the_wall_clock_when_the_client_falls_behind():
     took = time.perf_counter() - t
     assert took < 25.0  # uncapped, 400 req/s x ~3 s at 20 arrivals/s is a minute or more
     assert lv.client_late > 0.5
+
+
+def test_a_verdict_ends_the_level_even_when_the_client_is_behind_schedule():
+    """Behind schedule, the end time used to be set to real time, ahead of every arrival,
+    so a 'fail' verdict kept the level sending (one ran for over an hour)."""
+    from kvscope.tune import Adaptive, MetricsTimeline, open_loop_level
+
+    class SlowWorkload(Workload):
+        def sample(self, rng):
+            time.sleep(0.01)  # ~100 arrivals/s against a 200 req/s schedule
+            return ("x", 8)
+
+    def client(prompt, max_tokens, t0=None):
+        return RequestResult(ok=True, ttft=0.6, latency=0.6, output_tokens=8)  # misses the TTFT SLO
+
+    t = time.perf_counter()
+    lv = open_loop_level(
+        client, SlowWorkload(8, 8), 200.0, 30.0, 0.0, 0.5, 0.05, MetricsTimeline(None),
+        adaptive=Adaptive(min_duration=1.0, max_duration=30.0, min_block=0.3), target=0.9,
+    )
+    assert lv.decided == "fail"
+    assert time.perf_counter() - t < 15.0

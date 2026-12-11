@@ -749,7 +749,9 @@ def open_loop_level(
                 verdict = check(now_rel)
                 if verdict is not None:
                     decided = verdict
-                    stop_at = now_rel
+                    # Schedule time: if the client is behind, `at` < now_rel, and ending at
+                    # now_rel would keep the loop sending.
+                    stop_at = min(now_rel, at)
                     break
             delay = t_sched - time.perf_counter()
             if delay <= 0:
@@ -757,7 +759,7 @@ def open_loop_level(
                     n_late[0] += 1
                 break
             time.sleep(min(delay, adaptive.check_every if adaptive else delay))
-        if at >= stop_at:
+        if at >= stop_at or decided in ("pass", "fail"):
             arrivals.pop(), jobs.pop(), results.pop()
             break
         with lock:
