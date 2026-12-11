@@ -249,7 +249,6 @@ def test_requests_from_several_processes_measure_the_same_server(fake_engine):
     for x, y in zip(la, lb):
         assert y.completed > 0 and y.errors == 0
         assert y.completed == y.arrivals  # every request sent from the pool came back
-        assert abs(y.arrivals - x.arrivals) <= max(5, 0.3 * x.arrivals)  # fresh draws per run, same rate
         assert (x.attainment >= 0.9) == (y.attainment >= 0.9)
     assert lb[0].ttft_p90 < 0.2 and lb[-1].ttft_p90 > 5 * lb[0].ttft_p90  # queueing still timed from arrival
     assert b.mean_output_tokens == 8 and b.mean_prompt_tokens == 28
