@@ -36,3 +36,27 @@ any truth run. Truth measured 2026-12-10 (30 tune runs, A800, vLLM 0.32.0).
 
 Each set was used to diagnose the next change, so only set 4 counts for `2adbe74`. One
 passing set of 10 is a small sample. The 0.5B under-prediction is the open issue.
+
+## Recheck with the multi-process client (2026-12-11)
+
+0.6.1 found that `tune`'s single-process client can fall behind a fast server and report its
+own limit (see [api-servers-results.md](api-servers-results.md)). The four 0.5B truths here
+were measured with that client at 4-100 req/s, so they were rerun with
+`tune --client-procs 8`: same jobs, seeds 1-3, same A800s and vLLM 0.32.0.
+`recheck4.py` computes both.
+
+| key | prediction | truth (original) | truth (rerun) | shift | error (original -> rerun) |
+|---|---|---|---|---|---|
+| BM | 41.12 | 54.51 | 52.64 | -3.4% | -25% -> -22% |
+| BN | 20.04 | 21.86 | 21.73 | -0.6% | -8% -> -8% |
+| BO | 82.17 | 99.67 | 97.57 | -2.1% | -18% -> -16% |
+| BP | 4.41 | 5.04 | 4.95 | -1.7% | -12% -> -11% |
+
+- No rerun request was sent late (largest `client_late` 0.2%), so the original client was not
+  the limit at these rates. With one vLLM API process the server saturates first.
+- All four truths came out 0.6-3.4% lower. Three rerun means fall inside the original runs'
+  seed-to-seed range; BO (97.57) is just below it (98.2-101.5). The consistent sign suggests
+  the old client was slightly optimistic, but the effect is small.
+- With the rerun truths, set 4 scores 8.4% mean and 8/10 within 15% (was 9.0%, 8/10). The
+  verdict does not change, and the 0.5B under-prediction (8-22%) is still the open issue: it
+  is the twin, not the measurement.
