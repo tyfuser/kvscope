@@ -1,0 +1,92 @@
+{
+  "kind": "kvscope-validation-plan",
+  "version": 1,
+  "kvscope_version": "0.6.1",
+  "created": "2026-12-14T08:56:10-0800",
+  "calibrations": [
+    {
+      "file": "l3cal1.json",
+      "sha256": "3a94f1703e663e158bda7be7dab078871791a557f0521a08c53af41f495fc884"
+    },
+    {
+      "file": "l3cal2.json",
+      "sha256": "7e0726e1a4cd6dedca2cc43cfd7ffe1c4e3b2359df80002f2d5c8d1aa49335c0"
+    },
+    {
+      "file": "l3cal3.json",
+      "sha256": "d29742b093bda72c41f2d554efcefed11c8745ca75897ff1fec9f29ce1ff5046"
+    }
+  ],
+  "spec": {
+    "max_num_seqs": 1024,
+    "max_num_batched_tokens": 8192
+  },
+  "model": "Meta-Llama-3-8B-Instruct",
+  "scenarios": [
+    {
+      "key": "C1",
+      "input_len": 256,
+      "output_len": 128,
+      "dist": "lognormal",
+      "slo_ttft": 0.5,
+      "slo_tpot": 0.03,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "256 in / 128 out tokens (lognormal)",
+      "predicted": 16.496451287681438,
+      "interval_80": [
+        14.434394876721258,
+        18.85308718592164
+      ]
+    },
+    {
+      "key": "C2",
+      "input_len": 128,
+      "output_len": 512,
+      "dist": "lognormal",
+      "slo_ttft": 1.0,
+      "slo_tpot": 0.04,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "128 in / 512 out tokens (lognormal)",
+      "predicted": 8.592091481858766,
+      "interval_80": [
+        7.51808004662642,
+        9.819533122124303
+      ]
+    },
+    {
+      "key": "C3",
+      "input_len": 512,
+      "output_len": 256,
+      "dist": "lognormal",
+      "slo_ttft": 1.0,
+      "slo_tpot": 0.035,
+      "burstiness": 1.5,
+      "target": 0.9,
+      "workload": "512 in / 256 out tokens (lognormal), bursty arrivals (CV 1.5)",
+      "predicted": 8.242286230688944,
+      "interval_80": [
+        7.212000451852825,
+        9.419755692215935
+      ]
+    },
+    {
+      "key": "C4",
+      "input_len": 1024,
+      "output_len": 128,
+      "dist": "fixed",
+      "slo_ttft": 1.0,
+      "slo_tpot": 0.03,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "1024 in / 128 out tokens (fixed)",
+      "predicted": 5.837375128896413,
+      "interval_80": [
+        5.107703237784362,
+        6.6712858615959005
+      ]
+    }
+  ],
+  "predictions_sha256": "2ee92781546015e79d62c16a5f461b376fe9a49126db0a8ed8d6ded05f072dc8"
+}

@@ -42,16 +42,52 @@ Scored on everything (arrival cost refitted in each variant, since it absorbs wh
 **Kept: base.** Dropping the term is what V4 alone suggests, and it would have been
 overfitting: Qwen needs the term.
 
-The term is not noise. Llama's three calibrations give 1.33-1.52e-7 s per token.
+## 2026-12-15: the shape of the mixed-step term, and the arrival cost
 
-What is wrong is its form: a single coefficient on batch x context, fitted from two points:
-- one at batch 16 with short contexts;
-- one at batch 32 with 2048-token contexts.
+**Probe.** Llama-3-8B, batch 64, background contexts of 150 / 550 / 2100 tokens. A 264- or
+1032-token prompt was injected into each. Values are ms:
 
-V4 runs about 90 sequences at about 600 tokens each. That is inside the fitted range of
-batch x context, but at a much shorter context per sequence. The likely fix is in
-calibration:
-- add a mixed-step point at a medium context (e.g. batch 64 x 512 tokens);
-- fit the penalty against context per sequence, not just the product.
+| decode context | step without prefill | extra, 264-token prompt | extra, 1032-token prompt |
+|---|---|---|---|
+| ~150-210 | 14.9 | 14.7 | 63.5 |
+| ~540-600 | 17.0 | 17.9 | 65.7 |
+| ~2075-2120 | 25.0 | 36.8 | 86.8 |
 
-That needs new calibrations to test, so it is the next step, not a change made here.
+The extra cost a prefill adds does not depend on the prompt's length. It does depend on the
+decodes' context, and convexly: about 1e-7 s per token up to 550, and 2e-7 beyond.
+
+The twin's per-step model matches the probe within 1-2 ms at short and medium contexts.
+
+**Tried: a convex mixed term.** Calibration got a batch-64 x 512-token point, and the line
+was bent down between the calibrated points. On a fresh set of calibrations (3 per model,
+the medium point added), the medium point fell on the old line, and nothing changed
+(MAE 8.3% both ways). Not adopted.
+
+An earlier form of it was worse: h3 15.9%. It measured the medium point against the
+batch-16 reference, so it read the batch effect as a context effect.
+
+**Found: the arrival cost.** `arrival_cost` charges each newcomer's step a stall beyond
+its measured prefill, fitted from one busy-engine sample. Setting it to 0:
+
+| calibrations | variant | h2 | h3 | h4 | llama | all |
+|---|---|---|---|---|---|---|
+| original | base | 10.6% | 8.5% | 9.0% | 9.8% | 9.5% |
+| original | no arrival cost | 9.8% | 7.4% | **5.9%** | 7.3% | **7.6%** |
+| fresh (12-15) | base | 9.8% | 7.6% | 8.0% | 7.8% | 8.3% |
+| fresh (12-15) | no arrival cost | 8.1% | 7.3% | 6.3% | 6.8% | **7.1%** |
+| fresh (12-15) | half the arrival cost | — | 7.3% | 6.9% | 6.8% | 7.5% |
+
+It improves every set on both calibration batches. The fitted cost is large where it
+matters: 2.0-2.5 ms on 0.5B and 4-8 ms on Llama-3-8B (about 0 on Qwen-7B). The biggest moves:
+- BO: -18% → -3%;
+- BM: -25% → -16%;
+- BC: -11% → +4%;
+- V2: -10% → -2%;
+- V8: -16% → -10%.
+
+The finding is post hoc: chosen after seeing all 38 truths. It is not adopted until it
+passes the pre-registered confirmation in [confirm/](confirm/), which uses new scenarios
+picked where the two variants disagree.
+
+The calibration-to-calibration spread is itself large. On the same servers, fresh
+calibrations moved Llama's MAE from 9.8% to 7.8% with no model change.

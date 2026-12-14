@@ -47,10 +47,9 @@ VARIANTS = {
     # no extra decode-attention cost in mixed steps; arrival cost refitted to absorb what it held
     "no_ctx_mixed": lambda m, cal: _refit_arrival(dataclasses.replace(m, ctx_mixed=0.0), cal),
     "half_ctx_mixed": lambda m, cal: _refit_arrival(dataclasses.replace(m, ctx_mixed=m.ctx_mixed / 2), cal),
-    # the model before mixed_ctx_table: refit without the medium-context mixed point
-    "legacy_mixed": lambda m, cal: TwinModel.fit(
-        dataclasses.replace(cal, mixed=[x for x in cal.mixed if not 256 < x.bg_prompt < 1024])
-    ),
+    # no per-arrival cost beyond the measured prefill step
+    "no_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=0.0),
+    "half_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=m.arrival_cost / 2),
 }
 
 
