@@ -37,3 +37,24 @@ found; 128 is predicted +6% and is not tried (measured: no gain). Not yet re-run
 **Time.** Saving one 7B trial saved a third (A). For 0.5B the two-minute calibration costs
 about what the skipped trial would have (C). B took longer because of repeated
 measurements, not the twin.
+
+## Case B rerun with the current autotune (2026-12-14)
+
+Qwen2.5-7B, starting from `--max-num-seqs 16`, 1024/256 lognormal, SLO 1 s / 40 ms, A800.
+
+| run | trials | best | sustainable |
+|---|---|---|---|
+| twin, a | 4 | `--max-num-seqs 64` | 7.79 req/s (2.3x) |
+| twin, b | 4 | `--max-num-seqs 64` | 7.95 req/s (1.9x) |
+| plain | 3 | `--max-num-seqs 32` | 6.17 req/s (1.6x) |
+
+The twin made no proposals in these runs. Measured diagnoses (batch cap) still had moves
+left, and the twin's baseline predictions (3.39 and 3.29 req/s) matched the measured 3.41 and
+4.15 well enough. The gap between the two arms comes from one noisy measurement:
+- the plain run measured `--max-num-seqs 64` at 7.14 and then 5.69 req/s;
+- autotune rejects a gain that does not repeat, so it stopped at 32;
+- both twin runs measured 64 consistently (8.01/7.57, and 7.95).
+
+So this rerun is **not evidence that the twin helps**. It is evidence that a single
+noisy repeat can cost a 25% better config. The repeat rule protects against false gains at
+the price of sometimes missing real ones.
