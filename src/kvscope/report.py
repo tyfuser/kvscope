@@ -40,6 +40,8 @@ VALIDATION: List[Tuple[str, str, str, float, float]] = [
     ("BT", "1.5B", "1024/512, 2048-token budget", 18.48, 17.59),
 ]
 
+# Gains below this are inside the twin's error (held-out mean 9%; knobs-results.md).
+MIN_CLEAR_GAIN = 0.10
 SEQS_GRID = (32, 64, 128, 256, 512, 1024)
 MBT_GRID = (2048, 4096, 8192, 16384)
 CV_GRID = (1.0, 1.5, 2.0, 3.0)
@@ -533,6 +535,11 @@ def render_html(data: Dict[str, object]) -> str:
     if is_cur or gain < 0.02:
         best_value, best_foot = "Already best", "on the batch cap × token budget grid"
         best_txt = "Your config is already the best on this grid."
+    elif gain < MIN_CLEAR_GAIN:
+        best_value = "No clear win"
+        best_foot = f"best on the grid {_pct(gain)}, inside the twin's ~9% error"
+        best_txt = (f"The best cell is {_pct(gain)} over yours, inside the twin's error: measured, a predicted "
+                    "+5% on 7B came out −3%. Not worth a restart without <code>kvscope tune</code>.")  # fmt: skip
     else:
         best_value = f'<span class="pos">{_pct(gain)}</span>'
         moves = []
@@ -579,7 +586,7 @@ def render_html(data: Dict[str, object]) -> str:
         f"<div class='foot'>{_e(rng)}</div></div>",
         f"<div class='card kpi'><div class='label'>Bottleneck</div><div class='value text'>{_e(bn_label)}</div>"
         f"<div class='foot'>{_e(bn_foot)}</div></div>",
-        f"<div class='card kpi'><div class='label'>Best config</div><div class='value{' text' if is_cur or gain < 0.02 else ''}'>"
+        f"<div class='card kpi'><div class='label'>Best config</div><div class='value{' text' if is_cur or gain < MIN_CLEAR_GAIN else ''}'>"
         f"{best_value}</div><div class='foot'>{best_foot}</div></div>",
         f"<div class='card kpi'><div class='label'>Bursty traffic (CV {_f(worst['cv']):g})</div>"
         f"<div class='value'><span class='{'neg' if loss < -0.005 else ''}'>{_pct(loss)}</span></div>"

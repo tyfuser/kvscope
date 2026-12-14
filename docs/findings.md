@@ -54,6 +54,16 @@ twin predicted losses of 9-29% for them: it is too pessimistic about bursts, mos
 long fixed prompts. Two of three bars failed. Lesson: for these servers and SLOs, Poisson
 load tests were not the weak point, and the twin's burst numbers are an upper bound.
 
+## 4b. Which knob matters: the big call was right, the small ones were noise
+
+The twin report for 7B says what each change is worth. We pre-registered four of them
+([knobs-prereg](validation/knobs-prereg.md)) and measured ([knobs-results](validation/knobs-results.md)).
+Halving prompts: +71% predicted, +74% measured. Smaller token budget: no change predicted,
+-4% measured. But the headline "best config, +5%" (batch cap 256) measured -3%, and a looser
+TPOT SLO bought +4%, not +15%: the server was already near its throughput ceiling, which the
+twin's prediction exceeded. Both pre-registered bars failed on that one knob. The report now
+withholds a "best config" unless the predicted gain is at least 10%.
+
 ## 5. The twin passed one held-out set after failing three
 
 Each held-out set was pre-registered: predictions committed before any truth run. Sets 1-3

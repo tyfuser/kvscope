@@ -63,8 +63,9 @@ kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal 
 - **What it can serve and what limits it**, in words: here decode compute, which no flag fixes.
 - **What each knob is worth**: more KV memory, batch cap, token budget, looser SLOs, shorter
   requests, each as a predicted change in capacity. Here: KV memory buys nothing, and halving
-  prompts buys 71%.
-- **24 configs you never started**, with the best one marked.
+  prompts buys 71% (measured: 74%).
+- **24 configs you never started**, with the best one marked; it is called a win only when
+  the twin predicts at least 10% ([why](docs/validation/knobs-results.md)).
 - **What bursty traffic may cost**. Load tests use Poisson arrivals; production traffic is
   burstier (inter-arrival CV 2-4). The twin says up to 54% here at CV 3; measured, it was 37%,
   and in three other scenarios bursts cost almost nothing, so read it as an upper bound
