@@ -888,6 +888,7 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     r.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
     r.add_argument("--out-dir", default="kvscope-validate", help="Where tune reports go (kvscope-validate).")
     r.add_argument("--seeds", default="1,2", help="Seeds per scenario (default: 1,2).")
+    r.add_argument("--only", help="Comma-separated scenario keys (to split a plan across servers).")
     r.add_argument("--max-duration", type=float, default=90.0, help="Longest window per rate in tune (90).")
     r.add_argument("--client-procs", type=int, default=0, help="Load-generator processes (default: auto).")
     s = sub.add_parser("score", help="Score the plan against the measurements.")
@@ -929,7 +930,10 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
             return 1
         out = Path(args.out_dir)
         out.mkdir(parents=True, exist_ok=True)
+        only = {k.strip() for k in (args.only or "").split(",") if k.strip()}
         for sc in plan["scenarios"]:
+            if only and sc["key"] not in only:
+                continue
             for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
                 f = out / f"{sc['key']}_s{seed}.json"
                 if f.exists():

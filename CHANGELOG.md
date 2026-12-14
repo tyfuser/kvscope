@@ -29,6 +29,17 @@ All notable changes to this project are documented here. The format follows
   recent level and stays there while the KV cache is full and requests wait.
 - The test fake engine has an optional LRU prefix cache; `docs/validation/trap_demo.py`
   reproduces a trap without a GPU.
+- **`kvscope headroom`**: how much more of today's traffic a running server takes under your
+  SLOs, read from its live /metrics plus a twin calibration, with no load test.
+  - From /metrics: rate, arrival CV, lengths, and the share of requests that met each SLO.
+  - Inside coarse histogram buckets, the SLO share follows a fitted shape.
+  - Checked on live vLLM: verdicts 5/5; round 1 failed its pre-registration on the TPOT
+    reading, which led to the fix.
+- **`kvscope exporter --twin`**: exports `kvscope_headroom`, `kvscope_capacity_req_per_s` and
+  the live SLO shares. Ships with a Grafana dashboard and Prometheus alert rules (docs/grafana).
+- **`kvscope ab`**: A/B two server commands under the same workload. It runs A B B A, or in
+  parallel on separate GPUs, and calls a difference only beyond the run-to-run spread.
+- **`kvscope validate run --only`**: split a plan's scenarios across servers.
 - **`tune --trace`**: replay a request trace (Mooncake JSONL with prefix hashes, BurstGPT
   CSV, or time/input_len/output_len), scaled to each tested rate.
 - **`tune --gpu-power`**: GPU power per rate via nvidia-smi; tokens per joule and joules per

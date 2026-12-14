@@ -40,6 +40,8 @@ kvscope tune                              # how much load it sustains under your
 kvscope twin calibrate                    # 2-minute calibration, then `twin predict` answers what-ifs offline
 kvscope twin report cal.json              # one HTML page: capacity, bottleneck, what each knob is worth
 kvscope autotune -- vllm serve <model>    # restarts it with better flags until goodput stops improving
+kvscope headroom --twin cal.json          # production: how much more of today's traffic fits, no load test
+kvscope ab --a "vllm serve M" --b "vllm serve M --kv-cache-dtype fp8"   # is B really better?
 kvscope --demo                            # scripted replay, no GPU needed
 ```
 
@@ -77,6 +79,55 @@ kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal 
 replicas, GPUs and a cost per million output tokens. Every number is a prediction; confirm the
 config you pick with `kvscope tune`. [What we learned measuring vLLM](docs/findings.md) ·
 [where the twin sits among simulators](docs/related-work.md).
+
+## How much more traffic fits, right now: `headroom`
+
+```bash
+kvscope headroom http://prod:8000 --twin cal.json --slo-ttft 1 --slo-tpot 0.04
+```
+```
+kvscope headroom · last 60s of live traffic
+  traffic    2.97 req/s · 1,050 in / 230 out tokens (lognormal) · arrival CV 1.1
+  SLOs met   TTFT <= 1s: 100% · TPOT <= 40ms: 100%  (178 requests)
+  capacity   7.44 req/s for this traffic under the SLOs (80% interval 6.51-8.50)
+  headroom   +60%: about 2.5x today's traffic before the SLOs break
+OK: room to grow.
+```
+
+No load test. Over a window of live traffic, kvscope reads these from vLLM's counters and
+histograms:
+- the request rate, and how bursty arrivals are;
+- the prompt and output lengths;
+- the share of requests that met each SLO.
+
+The twin, calibrated once on the same model and GPU (`kvscope twin calibrate` on a staging
+replica), predicts what that traffic sustains under the SLOs.
+
+`kvscope exporter --twin cal.json` serves the same numbers to Prometheus. With the
+[Grafana dashboard](docs/grafana/kvscope-dashboard.json) and the
+[alert rules](docs/grafana/kvscope-alerts.yml), you get "headroom below 20%" alerts before
+the peak instead of SLO pages during it.
+
+Checked on live vLLM ([results](docs/validation/headroom-results.md)): the verdict was right in
+5 of 5 pre-registered runs, from 3 req/s to overload, Poisson or bursty. Readings are within
+6% on rate and close on burstiness: CV 1.93 for 2, 2.57 for 3. The first version misread the
+TPOT share when the SLO sat inside one of vLLM's coarse histogram buckets. It now fits a
+shape inside the bucket; a second pre-registered round checks the fix.
+
+## Is B really better? `ab`
+
+```bash
+kvscope ab --a "vllm serve M" --b "vllm serve M --kv-cache-dtype fp8" --repeats 2
+```
+
+This is for a vLLM upgrade, a quantized model, a flag, or a GPU:
+1. It starts each command and measures it with `tune`, under the same workload, SLOs and seeds.
+2. On one GPU the order is A B B A, so drift favours neither side; `--parallel` runs A and B at
+   once on separate GPUs.
+3. It calls B better or worse only when the gap beats the run-to-run spread seen in the
+   repeats, and only if no run of one side overlaps the other's. One `tune` of a 7B on an
+   A800 moves 3-10% between seeds, and a single before/after cannot tell that apart from a
+   real change.
 
 ## Make it faster: `autotune`
 

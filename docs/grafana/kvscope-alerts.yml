@@ -1,0 +1,24 @@
+# Prometheus alerting rules for `kvscope exporter --twin ...`
+groups:
+  - name: kvscope
+    rules:
+      - alert: LLMHeadroomLow
+        expr: kvscope_headroom < 0.2
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "vLLM within 20% of its SLO capacity for today's traffic"
+          description: "Live {{ $value | humanizePercentage }} headroom. Add a replica before the next peak."
+      - alert: LLMOverCapacity
+        expr: kvscope_headroom < 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "vLLM gets more traffic than it sustains under the SLOs"
+      - alert: LLMPrefixCacheTrap
+        expr: kvscope_trap == 1
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Prefix-cache trap: hit rate collapsed while the KV cache is full and requests queue"
+          description: "Shed or cap sessions until the cache refills; see kvscope agent."
