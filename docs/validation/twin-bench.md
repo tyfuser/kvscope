@@ -85,9 +85,9 @@ matters: 2.0-2.5 ms on 0.5B and 4-8 ms on Llama-3-8B (about 0 on Qwen-7B). The b
 - V2: -10% → -2%;
 - V8: -16% → -10%.
 
-The finding is post hoc: chosen after seeing all 38 truths. It is not adopted until it
-passes the pre-registered confirmation in [confirm/](confirm/), which uses new scenarios
-picked where the two variants disagree.
+The finding was post hoc: chosen after seeing all 38 truths. **It then passed the
+pre-registered confirmation in [confirm/](confirm/) and is the default now:** on 8 new
+scenarios, MAE was 6.9% against 12.6%, closer in 7 of 8.
 
 The calibration-to-calibration spread is itself large. On the same servers, fresh
 calibrations moved Llama's MAE from 9.8% to 7.8% with no model change.

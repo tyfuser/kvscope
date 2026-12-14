@@ -246,7 +246,9 @@ Both simulators' predictions were committed before measuring. The setup:
 | time per prediction | **~5 s** | ~5 min |
 
 Vidur wins the two decode-heavy scenarios, and kvscope wins the prompt-heavy ones, where
-Vidur misses by up to 37%. Details and caveats:
+Vidur misses by up to 37%. Since then the twin dropped its per-arrival cost: a pre-registered confirmation took MAE
+from 12.6% to 6.9% on 8 new scenarios ([confirm](docs/validation/confirm)). Scored post hoc,
+it would have been at 7.3% on these eight. Details and caveats:
 [docs/validation/vidur-results.md](docs/validation/vidur-results.md). Every twin change is
 scored on all 38 measured scenarios with
 [twin_bench.py](docs/validation/twin_bench.py) before it lands.

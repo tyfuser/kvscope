@@ -47,26 +47,27 @@ def _p(key, src, model, sc, pred, meas) -> ValidationPoint:
 
 
 H4, BU, KN = "holdout-4 (2026-12-11)", "burst-prereg CV 1 (2026-12-14)", "knobs-prereg (2026-12-14)"
-# Every check of the twin since its last change to the model, predicted before measuring.
+CF = "arrival-cost confirmation (2026-12-15)"
+# Every check of the twin as it now is, predicted before measuring: the confirmation of the
+# last model change (no arrival cost), and the earlier 7B checks, whose calibrations fitted
+# an arrival cost of about 0, so that change leaves their predictions as they were.
 BUILTIN: Tuple[ValidationPoint, ...] = (
     _p("BK", H4, "7B", "512/512 lognormal", 8.29, 8.16),
     _p("BL", H4, "7B", "1024/128, 4096-token budget", 7.36, 7.81),
-    _p("BM", H4, "0.5B", "1024/256", 41.12, 54.51),
-    _p("BN", H4, "0.5B", "256/1024 lognormal", 20.04, 21.86),
-    _p("BO", H4, "0.5B", "512/128, batch cap 128", 82.17, 99.67),
-    _p("BP", H4, "0.5B", "2048/512, 16k-token KV", 4.41, 5.04),
-    _p("BQ", H4, "1.5B", "256/128 lognormal", 92.63, 90.36),
-    _p("BR", H4, "1.5B", "2048/256", 15.58, 16.65),
-    _p("BS", H4, "1.5B", "512/512 lognormal, batch cap 128", 23.43, 22.21),
-    _p("BT", H4, "1.5B", "1024/512, 2048-token budget", 18.48, 17.59),
     _p("U1", BU, "7B", "1024/256 lognormal", 7.22, 7.10),
     _p("U2", BU, "7B", "512/512 lognormal", 8.29, 7.83),
-    _p("U3", BU, "1.5B", "256/128 lognormal, TTFT 0.5 s", 92.63, 87.29),
-    _p("U4", BU, "1.5B", "2048/256, TTFT 1.5 s", 15.58, 15.71),
     _p("K1", KN, "7B", "1024/256 lognormal, batch cap 256", 7.61, 6.89),
     _p("K2", KN, "7B", "512/256 lognormal", 12.35, 12.34),
     _p("K3", KN, "7B", "1024/256 lognormal, TPOT 60 ms", 8.29, 7.38),
     _p("K4", KN, "7B", "1024/256 lognormal, 4096-token budget", 7.22, 6.83),
+    _p("C1", CF, "Llama-3-8B", "256/128 lognormal, TTFT 0.5 s", 18.94, 20.36),
+    _p("C2", CF, "Llama-3-8B", "128/512 lognormal", 8.95, 10.59),
+    _p("C3", CF, "Llama-3-8B", "512/256 lognormal, burst CV 1.5", 8.24, 8.78),
+    _p("C4", CF, "Llama-3-8B", "1024/128", 5.89, 6.22),
+    _p("C5", CF, "0.5B", "256/128 lognormal, TPOT 15 ms", 132.47, 139.02),
+    _p("C6", CF, "0.5B", "128/512 lognormal", 46.44, 49.14),
+    _p("C7", CF, "0.5B", "512/64, TTFT 0.3 s", 156.82, 153.75),
+    _p("C8", CF, "0.5B", "1024/256 lognormal", 46.44, 51.10),
 )
 
 

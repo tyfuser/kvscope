@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import math
 import random
 import statistics
 import threading
@@ -825,18 +824,12 @@ class TwinModel:
             cpu_step_per_seq=statistics.median(cpu_per_seq) if cpu_per_seq else 0.0,
             **fe,
         )
-        # What taking in new requests costs a busy engine beyond their in-step prefill,
-        # measured open-loop. It is paid once per step, and a fraction (1 - e^-x)/x of
-        # Poisson arrivals start a step's batch of newcomers (x = arrivals per step).
-        extra = []
-        for a in cal.arrival:
-            if a.steps <= 0 or a.arrivals <= 0:
-                continue
-            x = a.arrivals / a.steps
-            share = (1 - math.exp(-x)) / x
-            gpu = m.prefill(a.prompt_tokens, 1, 0.0, a.prompt_tokens**2 / 2) + ctx_mixed * a.batch * a.context
-            extra.append((a.cost - gpu) / share)
-        m.arrival_cost = max(0.0, statistics.median(extra)) if extra else 0.0
+        # No per-arrival stall beyond the in-step prefill. Earlier versions fitted one from an
+        # open-loop busy-engine sample (`cal.arrival`, still recorded); it made the twin
+        # under-predict short, high-rate workloads. Dropping it lowered the error on all 38
+        # measured scenarios (9.5% -> 7.6%) and passed a pre-registered confirmation on 8 new
+        # ones: 12.6% -> 6.9% (docs/validation/confirm).
+        m.arrival_cost = 0.0
         return m
 
     def to_dict(self) -> Dict[str, object]:

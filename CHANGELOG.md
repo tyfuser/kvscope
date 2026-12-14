@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Twin: no arrival cost.** The twin no longer charges each arriving request a stall
+  beyond its measured prefill. This lowers the error on all 38 measured scenarios
+  (9.5% -> 7.6%), and it passed a pre-registered confirmation on 8 new ones
+  (12.6% -> 6.9%, docs/validation/confirm).
+  - Built-in prediction intervals now come from checks of this model.
+  - Short, high-rate workloads predict 5-16% higher than before.
+
 ### Added
 - **Head-to-head with Vidur** (pre-registered, Llama-3-8B, 8 scenarios): twin MAE 10.0% vs
   13.0%, closer in 6/8, about 60x faster per prediction (docs/validation/vidur-results.md).

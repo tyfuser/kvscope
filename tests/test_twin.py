@@ -1,5 +1,4 @@
 import dataclasses
-import math
 
 from kvscope.tune import Workload
 from kvscope.twin import (
@@ -42,19 +41,15 @@ def test_frontend_fit_recovers_the_cost_of_each_kind_of_work():
     assert _fit_frontend(samples[:5]) == {}  # too few phases to fit four costs
 
 
-def test_arrival_cost_is_what_a_busy_engine_loses_beyond_the_measured_prefill():
-    # 20 arrivals/s of 512-token prompts for 10 s; each costs the 10.24 ms prefill the
-    # mixed steps show plus 3 ms the in-step timing cannot see.
+def test_arrival_sample_is_recorded_but_not_charged():
+    # 20 arrivals/s of 512-token prompts for 10 s, each costing its 10.24 ms prefill plus 3 ms.
+    # The sample stays in the calibration, but the twin charges no stall beyond the prefill:
+    # charging it made the twin under-predict short, high-rate workloads (docs/validation/confirm).
     base, arrivals, prefill = 0.0132, 200, 2e-5 * 512
     steps = (10.0 - arrivals * (prefill + 0.003)) / base
     a = ArrivalSample(32, 512.0, 0.0, arrivals, 10.0, steps, base)
     assert abs(a.cost - (prefill + 0.003)) < 1e-9
-    m = TwinModel.fit(_cal(arrival=[a]))
-    # it is charged once per step, and Poisson arrivals sometimes share one
-    x = arrivals / steps
-    share = (1 - math.exp(-x)) / x
-    assert abs(m.arrival_cost - 0.003 / share) < 1e-6
-    assert TwinModel.fit(_cal()).arrival_cost == 0.0
+    assert TwinModel.fit(_cal(arrival=[a])).arrival_cost == 0.0
 
 
 def test_decode_point_paced_by_the_api_server_is_left_out_of_the_gpu_table():
