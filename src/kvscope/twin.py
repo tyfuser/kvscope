@@ -925,7 +925,7 @@ def simulate(
     kv_blocks = int((spec.kv_tokens or model.kv_tokens) // model.block_size)
     bs = model.block_size
     free = kv_blocks
-    waiting: List[_Req] = []
+    waiting: Deque[_Req] = deque()
     running: List[_Req] = []
     now, i = 0.0, 0
     preempt = 0
@@ -1021,17 +1021,19 @@ def simulate(
             else:
                 n = 1
             need = -(-(r.done + r.gen - r.kept + n) // bs) - r.blocks
+            lost = False
             while need > free and running:
                 victim = running.pop()  # preempt the newest; it recomputes, keeping its tokens
                 free += victim.blocks
                 victim.blocks, victim.done = 0, 0
                 victim.pre, victim.kept = victim.prompt + victim.gen, victim.gen
-                waiting.insert(0, victim)
+                waiting.appendleft(victim)
                 preempt += 1
                 preempted_now = True
                 if victim is r:
+                    lost = True
                     break
-            if r not in running:
+            if lost:
                 break
             free -= max(0, need)
             r.blocks += max(0, need)
@@ -1057,7 +1059,7 @@ def simulate(
                 if r.kept and spec.prefix_caching and r.done == r.pre - 1:
                     r.done = 0
                 break
-            waiting.pop(0)
+            waiting.popleft()
             free -= need
             r.blocks = need
             running.append(r)
@@ -1076,16 +1078,18 @@ def simulate(
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.
         dt = max(dt, model.cpu_step_per_seq * len(running))
-        n_out = sum(1 for r, n in sched if r.done + n >= r.pre)
         dt += fe_pending
         fe_pending = 0.0
         run_area += len(running) * dt
         n_steps += 1
-        n_step_tokens += sum(n for _r, n in sched)
         busy += dt
         now += dt
         evs: List[Tuple[_Req, int]] = []
+        n_out = 0
         for r, n in sched:
+            n_step_tokens += n
+            if r.done + n >= r.pre:
+                n_out += 1
             if r.done < r.pre:
                 r.done += n
                 if r.done >= r.pre:  # prefill (or recompute) done: it samples a token
