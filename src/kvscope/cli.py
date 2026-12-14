@@ -362,7 +362,20 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--out", help="Also write the full JSON report here.")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of the report.")
     parser.add_argument("--no-color", action="store_true", help="Disable colors (also honours NO_COLOR).")
+    parser.add_argument(
+        "--baseline", help="An earlier `--out` report: exit 3 if capacity fell more than --tolerance (for CI)."
+    )
+    parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop vs --baseline (0.10).")
     args = parser.parse_args(argv)
+    baseline = None
+    if args.baseline:
+        from kvscope.compare import load
+
+        try:
+            baseline = load(args.baseline)
+        except (OSError, ValueError) as exc:
+            print(f"kvscope tune: --baseline: {exc}", file=sys.stderr)
+            return 2
 
     url = args.target or discover_server()
     if url is None:
@@ -407,7 +420,34 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     else:
         color = not args.no_color and "NO_COLOR" not in os.environ and sys.stdout.isatty()
         sys.stdout.write("\n" + format_report(report, color=color))
+    if baseline is not None:
+        from kvscope.compare import compare, exit_code, format_comparison
+
+        c = compare(baseline, data, args.tolerance)
+        (sys.stderr if args.json else sys.stdout).write("\n" + format_comparison(c))
+        return exit_code(c)
     return 0
+
+
+def _run_compare_cmd(argv: Sequence[str]) -> int:
+    from kvscope.compare import compare, exit_code, format_comparison, load
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope compare",
+        description="Compare two `kvscope tune --out` reports. Exit 3 if max sustainable rate fell more "
+        "than --tolerance, 2 if they tested different workloads or SLOs, else 0.",
+    )
+    parser.add_argument("before", help="Earlier report (JSON from `kvscope tune --out`).")
+    parser.add_argument("after", help="Later report.")
+    parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop (default 0.10).")
+    args = parser.parse_args(argv)
+    try:
+        c = compare(load(args.before), load(args.after), args.tolerance)
+    except (OSError, ValueError) as exc:
+        print(f"kvscope compare: {exc}", file=sys.stderr)
+        return 2
+    sys.stdout.write(format_comparison(c))
+    return exit_code(c)
 
 
 _AUTOTUNE_EPILOG = """examples:
@@ -749,6 +789,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_autotune_cmd(args_list[1:])
         if args_list[0] == "tune":
             return _run_tune_cmd(args_list[1:])
+        if args_list[0] == "compare":
+            return _run_compare_cmd(args_list[1:])
         if args_list[0] == "twin":
             return _run_twin_cmd(args_list[1:])
         if args_list[0] == "prefix-xray":

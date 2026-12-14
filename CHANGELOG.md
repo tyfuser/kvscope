@@ -22,6 +22,11 @@ All notable changes to this project are documented here. The format follows
   measurement. With no calibration files, the baseline server is calibrated first. When the
   measured diagnosis has nothing left to try, the twin may propose a batch cap or token
   budget change it predicts at least +10% for, which is then measured.
+- **`kvscope compare`** and **`tune --baseline`**: a performance regression gate for CI. Exit
+  3 when max sustainable rate fell by more than `--tolerance` (10%), 2 when the two runs
+  tested different workloads or SLOs.
+- autotune: when repeated runs of a config disagree on the bottleneck, it tries the changes
+  for each diagnosis instead of only the first run's.
 - `docs/findings.md` (what measuring vLLM taught us) and `docs/related-work.md`.
 
 ### Changed

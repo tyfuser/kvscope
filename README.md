@@ -157,6 +157,26 @@ It is built to give numbers you can trust:
 The method is written up in [docs/tune-methodology.md](docs/tune-methodology.md). Every run can
 save a JSON report (`--out`) with all settings, percentiles and scheduler samples.
 
+## Catch slowdowns in CI: `compare`
+
+Did the vLLM upgrade, the new image or the changed flag cost capacity? Save a `tune` report
+once, then gate later runs on it:
+
+```bash
+kvscope tune http://localhost:8000 --slo-ttft 1 --slo-tpot 0.05 --out baseline.json
+# later, after the change:
+kvscope tune http://localhost:8000 --slo-ttft 1 --slo-tpot 0.05 --baseline baseline.json
+kvscope compare baseline.json after.json      # or compare two saved reports
+```
+
+Exit code 3 when max sustainable rate fell by more than `--tolerance` (10% by default: one
+`tune` run varies by several percent), 2 when the two runs used different workloads or SLOs
+(nothing to compare), 0 otherwise. In a GitHub Actions job on a GPU runner:
+
+```yaml
+- run: pipx run kvscope tune "$URL" --slo-ttft 1 --slo-tpot 0.05 --baseline perf/baseline.json --out after.json
+```
+
 ## Predict without load: `twin` (experimental)
 
 `tune` answers for the workload you run. `kvscope twin` answers for the ones you have not run yet.
