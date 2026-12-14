@@ -88,7 +88,7 @@ kvscope headroom http://prod:8000 --twin cal.json --slo-ttft 1 --slo-tpot 0.04
 ```
 kvscope headroom · last 60s of live traffic
   traffic    2.97 req/s · 1,050 in / 230 out tokens (lognormal) · arrival CV 1.1
-  SLOs met   TTFT <= 1s: 100% · TPOT <= 40ms: 100%  (178 requests)
+  SLOs met   TTFT <= 1s: 100% · TPOT <= 40ms: 100%  (175 requests)
   capacity   7.44 req/s for this traffic under the SLOs (80% interval 6.51-8.50)
   headroom   +60%: about 2.5x today's traffic before the SLOs break
 OK: room to grow.
