@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **`kvscope twin report`**: one self-contained HTML page from calibrations of a server. It
+  shows predicted capacity and what limits it, what each knob is worth, a batch cap x token
+  budget grid with the best config, the capacity lost to bursty traffic, and the
+  pre-registered held-out test (predicted vs measured). 37 what-ifs in about 30 s.
+- **`kvscope twin plan`**: replicas, GPUs and cost per million output tokens for a peak rate.
+- **`--burstiness CV`** for `tune`, `autotune`, `twin predict/report/plan`: Gamma arrivals with
+  that inter-arrival CV at the same mean rate (1 = Poisson, unchanged). The effect of CV 2 and 3
+  is pre-registered in `docs/validation/burst-prereg.md`, before measurement.
+- **`autotune --twin`**: a candidate change the twin models (vLLM `--max-num-seqs`,
+  `--max-num-batched-tokens`) and predicts no gain for is skipped, with no restart and no
+  measurement. With no calibration files, the baseline server is calibrated first.
+- `docs/findings.md` (what measuring vLLM taught us) and `docs/related-work.md`.
+
+### Changed
+- The twin simulates 2.2x faster and stops at the first seed that settles a rate, with
+  identical output. Several calibrations or what-ifs are predicted in parallel processes.
+  On a laptop, `twin predict` with three 0.5B calibrations went from about 4 minutes to 13 s.
+
 ## [0.6.1] - 2026-12-10
 
 ### Fixed

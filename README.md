@@ -38,11 +38,42 @@ Or try it without installing: `uvx kvscope --demo`. Python 3.9+, standard librar
 kvscope                                   # live dashboard (finds vLLM / SGLang on :8000 or :30000)
 kvscope tune                              # how much load it sustains under your SLOs, and why not more
 kvscope twin calibrate                    # 2-minute calibration, then `twin predict` answers what-ifs offline
+kvscope twin report cal.json              # one HTML page: capacity, bottleneck, what each knob is worth
 kvscope autotune -- vllm serve <model>    # restarts it with better flags until goodput stops improving
 kvscope --demo                            # scripted replay, no GPU needed
 ```
 
 Dashboard keys: `q` quit · `p` pause · `r` reset history · `?` help. For scripts: `kvscope URL --once --json`.
+
+## One page, no load test: `twin report`
+
+Calibrate a running server once (about two minutes, through its API and `/metrics`), then
+ask the twin everything a week of load testing would answer, in about 30 seconds:
+
+```bash
+kvscope twin calibrate http://localhost:8000 --out cal.json
+kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal --slo-ttft 1 --slo-tpot 0.04
+```
+
+<p align="center">
+  <a href="docs/examples/twin-report-7b.html"><img src="docs/img/twin-report.png" alt="kvscope twin report for Qwen2.5-7B on an A800" width="860"></a>
+  <br><sub>Qwen2.5-7B on one A800, from three calibrations. <a href="docs/examples/twin-report-7b.html">The page itself</a> is one self-contained HTML file with hover details and a dark mode.</sub>
+</p>
+
+- **What it can serve and what limits it**, in words: here decode compute, which no flag fixes.
+- **What each knob is worth**: more KV memory, batch cap, token budget, looser SLOs, shorter
+  requests, each as a predicted change in capacity. Here: KV memory buys nothing, and halving
+  prompts buys 71%.
+- **24 configs you never started**, with the best one marked.
+- **What bursty traffic costs**. Load tests use Poisson arrivals; production traffic is
+  burstier (inter-arrival CV 2-4). At CV 3, this server is predicted to lose 54%.
+- **How far to trust it**: the pre-registered held-out test, predicted against measured
+  (9% mean error, 8/10 within 15%).
+
+`kvscope twin plan cal.json --peak-rate 120 --gpu-hour-cost 2` turns a peak rate into
+replicas, GPUs and a cost per million output tokens. Every number is a prediction; confirm the
+config you pick with `kvscope tune`. [What we learned measuring vLLM](docs/findings.md) ·
+[where the twin sits among simulators](docs/related-work.md).
 
 ## Make it faster: `autotune`
 
