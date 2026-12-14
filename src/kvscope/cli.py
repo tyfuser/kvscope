@@ -609,6 +609,22 @@ config with `kvscope tune`.
 """
 
 
+_VALIDATION_HELP = (
+    "Scored checks of the twin on this server, from `kvscope validate score`: its intervals, and with "
+    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5, A800)."
+)
+
+
+def _trust(path: Optional[str]):
+    """(points, correction factor, description) for intervals around predictions."""
+    from kvscope.validation import BUILTIN, correction, load
+
+    if not path:
+        return BUILTIN, 1.0, f"{len(BUILTIN)} pre-registered checks on an A800 (Qwen2.5, vLLM 0.32)"
+    pts = load(path)
+    return pts, correction(pts), f"{len(pts)} checks on this server ({path})"
+
+
 def _run_twin_cmd(argv: Sequence[str]) -> int:
     from kvscope.tune import Workload
     from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, cpu_regime_warning, predict_capacities
@@ -642,6 +658,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     )
     pr.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
     pr.add_argument("--json", action="store_true", help="Print JSON.")
+    pr.add_argument("--validation", help=_VALIDATION_HELP)
     rp = sub.add_parser(
         "report",
         help="One HTML page: capacity and its limit, what each knob is worth, the best config, bursty traffic.",
@@ -658,6 +675,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
         q.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
         q.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+        q.add_argument("--validation", help=_VALIDATION_HELP)
         q.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
         q.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
         q.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
@@ -702,17 +720,28 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
     workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
+    from kvscope.validation import interval
+
+    try:
+        points, factor, trust = _trust(args.validation)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: --validation: {exc}", file=sys.stderr)
+        return 2
     rows = []
     for n in seqs:
         for b in mbts:
             spec = EngineSpec(n, b, args.kv_tokens)
             caps = predict_capacities(models, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain)
-            med = caps[len(caps) // 2]
-            warn = cpu_regime_warning(models[0], spec, workload, med, args.slo_ttft, args.slo_tpot)
-            rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med,
-                         "low": caps[0], "high": caps[-1], "warning": warn})  # fmt: skip
+            raw = caps[len(caps) // 2]
+            warn = cpu_regime_warning(models[0], spec, workload, raw, args.slo_ttft, args.slo_tpot)
+            med = raw * factor
+            iv = interval(med, points)
+            rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med, "simulated": raw,
+                         "low": caps[0] * factor, "high": caps[-1] * factor, "warning": warn,
+                         "interval_80": list(iv) if iv else None})  # fmt: skip
     if args.json:
-        sys.stdout.write(json.dumps({"workload": workload.describe(), "predictions": rows}, indent=2) + "\n")
+        out = {"workload": workload.describe(), "predictions": rows, "correction": factor, "interval_from": trust}
+        sys.stdout.write(json.dumps(out, indent=2) + "\n")
         return 0
     print(f"workload: {workload.describe()}; SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms "
           f"for {args.attain:.0%} of requests")  # fmt: skip
@@ -720,10 +749,16 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     for r in rows:
         rng = f"  (range {r['low']:.2f}-{r['high']:.2f})" if len(models) > 1 else ""
         mark = "  <- best" if len(rows) > 1 and r is best else ""
+        iv = r["interval_80"]
+        ivs = f"  80% interval {iv[0]:.2f}-{iv[1]:.2f}" if iv else ""
         print(f"  max-num-seqs {r['max_num_seqs']:5d}  max-num-batched-tokens {r['max_num_batched_tokens']:6d}: "
-              f"{r['capacity']:8.2f} req/s{rng}{mark}")  # fmt: skip
+              f"{r['capacity']:8.2f} req/s{ivs}{rng}{mark}")  # fmt: skip
         if r["warning"]:
             print(f"    warning: {r['warning']}")
+    if factor != 1.0:
+        print(f"corrected by x{factor:.3f}, the twin's median error in {trust}")
+    spread = "; range = spread across calibrations" if len(models) > 1 else ""
+    print(f"interval from {trust}{spread}.")
     print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
     return 0
 
@@ -741,12 +776,22 @@ def _run_twin_report(args: argparse.Namespace) -> int:
         return 2
     models = [TwinModel.fit(c) for c in cals]
     spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    from kvscope.validation import interval
+
+    try:
+        points, factor, trust = _trust(args.validation)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: --validation: {exc}", file=sys.stderr)
+        return 2
 
     def say(msg: str) -> None:
         print(msg, file=sys.stderr, flush=True)
 
     if args.cmd == "report":
-        data = build_report(models, cals[0].model, spec, workload, args.slo_ttft, args.slo_tpot, args.attain, say)
+        data = build_report(
+            models, cals[0].model, spec, workload, args.slo_ttft, args.slo_tpot, args.attain, say,
+            points=points, correction=factor, trust=trust,
+        )  # fmt: skip
         Path(args.out).write_text(render_html(data), encoding="utf-8")
         if args.json:
             sys.stdout.write(json.dumps(data, indent=2) + "\n")
@@ -757,18 +802,22 @@ def _run_twin_report(args: argparse.Namespace) -> int:
 
     say(f"predicting capacity from {len(models)} calibration(s)")
     caps = predict_capacities(models, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain, **PREDICT_KW)
+    caps = [c * factor for c in caps]
     cap = statistics.median(caps)
     if cap <= 0:
         print("kvscope twin: no rate meets these SLOs on this server.", file=sys.stderr)
         return 1
     usable = cap * (1 - args.headroom)
     replicas = math.ceil(args.peak_rate / usable)
+    iv = interval(cap, points)
+    replicas_low = math.ceil(args.peak_rate / (iv[0] * (1 - args.headroom))) if iv else None
     gpus = replicas * args.gpus_per_replica
     tok_per_h = cap * args.output_len * 3600  # output tokens per replica-hour at capacity
     cost = args.gpu_hour_cost * args.gpus_per_replica / tok_per_h * 1e6 if args.gpu_hour_cost else None
     plan = {"workload": workload.describe(), "capacity_per_replica": cap, "range": [caps[0], caps[-1]],
             "usable_per_replica": usable, "peak_rate": args.peak_rate, "replicas": replicas, "gpus": gpus,
-            "cost_per_million_output_tokens": cost}  # fmt: skip
+            "cost_per_million_output_tokens": cost, "interval_80": list(iv) if iv else None,
+            "replicas_if_low": replicas_low, "correction": factor}  # fmt: skip
     if args.json:
         sys.stdout.write(json.dumps(plan, indent=2) + "\n")
         return 0
@@ -776,9 +825,117 @@ def _run_twin_report(args: argparse.Namespace) -> int:
     print(f"workload: {workload.describe()}; SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms")
     print(f"  one replica sustains {cap:.2f} req/s{rng}; with {args.headroom:.0%} headroom {usable:.2f}")
     print(f"  {args.peak_rate:g} req/s at peak needs {replicas} replica(s), {gpus} GPU(s)")
+    if iv and replicas_low and replicas_low > replicas:
+        print(f"  at the low end of the 80% interval ({iv[0]:.2f} req/s): {replicas_low} replica(s)")
     if cost is not None:
         print(f"  at capacity: {cost:.3f} per million output tokens ({args.gpu_hour_cost:g} per GPU-hour)")
     print("predicted by the twin (experimental); confirm one replica with `kvscope tune` before buying.")
+    return 0
+
+
+_VALIDATE_EPILOG = """steps:
+  kvscope validate plan CAL.json --scenarios s.jsonl --out plan.json   # predict now; commit or share plan.json
+  kvscope validate run plan.json http://localhost:8000 --out-dir runs   # measure each scenario (tune, 2 seeds)
+  kvscope validate score plan.json runs --out checks.json              # scorecard; checks.json feeds --validation
+
+A scenario is one JSON object per line: {"key": "A1", "input_len": 1024, "output_len": 256,
+"dist": "lognormal", "slo_ttft": 1, "slo_tpot": 0.04}; optional "burstiness", "target".
+All scenarios run against the one server you calibrated, with its flags unchanged. The plan
+carries a checksum of its predictions, so a plan edited after the fact is refused.
+"""
+
+
+def _run_validate_cmd(argv: Sequence[str]) -> int:
+    from kvscope import validation as V
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope validate",
+        description="Check the twin on your own server: predictions fixed before measuring, then scored.",
+        epilog=_VALIDATE_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan", help="Predict every scenario and write the plan.")
+    p.add_argument("calibration", nargs="+", help="Calibration file(s) of the server.")
+    p.add_argument("--scenarios", required=True, help="JSON lines (or a JSON list) of scenarios.")
+    p.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
+    p.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+    p.add_argument("--out", default="kvscope-plan.json", help="Plan file (default: kvscope-plan.json).")
+    r = sub.add_parser("run", help="Measure every scenario with `kvscope tune` (resumes where it stopped).")
+    r.add_argument("plan")
+    r.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
+    r.add_argument("--out-dir", default="kvscope-validate", help="Where tune reports go (kvscope-validate).")
+    r.add_argument("--seeds", default="1,2", help="Seeds per scenario (default: 1,2).")
+    r.add_argument("--max-duration", type=float, default=90.0, help="Longest window per rate in tune (90).")
+    r.add_argument("--client-procs", type=int, default=0, help="Load-generator processes (default: auto).")
+    s = sub.add_parser("score", help="Score the plan against the measurements.")
+    s.add_argument("plan")
+    s.add_argument("runs", help="The run directory.")
+    s.add_argument("--out", help="Write the scored checks here, for `twin ... --validation`.")
+    s.add_argument("--json", action="store_true", help="Print JSON.")
+    args = parser.parse_args(argv)
+
+    def say(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    try:
+        if args.cmd == "plan":
+            from kvscope.twin import Calibration, EngineSpec, TwinModel
+
+            cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+            scen = V.read_scenarios(args.scenarios)
+            spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, None)
+            say(f"predicting {len(scen)} scenario(s) from {len(cals)} calibration(s)")
+            plan = V.make_plan([TwinModel.fit(c) for c in cals], spec, scen, args.calibration, cals[0].model, say)
+            Path(args.out).write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+            print(
+                f"plan for {len(scen)} scenario(s) -> {args.out} (predictions sha256 {plan['predictions_sha256'][:12]})"
+            )
+            print("commit or share it before measuring, so the predictions provably came first.")
+            return 0
+        plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        V.check_plan(plan)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope validate: {exc}", file=sys.stderr)
+        return 2
+    if args.cmd == "run":
+        from kvscope.tune import TuneConfig, Workload, default_client_procs, run_tune
+
+        url = args.target or discover_server()
+        if url is None:
+            print("kvscope validate: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
+            return 1
+        out = Path(args.out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        for sc in plan["scenarios"]:
+            for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
+                f = out / f"{sc['key']}_s{seed}.json"
+                if f.exists():
+                    continue
+                w = Workload(sc["input_len"], sc["output_len"], sc["dist"], seed=seed, burstiness=sc["burstiness"])
+                cfg = TuneConfig(slo_ttft=sc["slo_ttft"], slo_tpot=sc["slo_tpot"], attainment_target=sc["target"],
+                                 max_duration=args.max_duration, seed=seed,
+                                 client_procs=args.client_procs or default_client_procs())  # fmt: skip
+                say(f"{sc['key']} seed {seed}: {w.describe()}")
+                try:
+                    rep_ = run_tune(url, w, cfg, progress=say)
+                except ConnectionError as exc:
+                    print(f"kvscope validate: {exc}", file=sys.stderr)
+                    return 1
+                f.write_text(json.dumps(rep_.to_dict(), indent=2) + "\n", encoding="utf-8")
+                say(f"  sustains {rep_.max_sustainable_rate or 0:.2f} req/s -> {f}")
+        print(f"measured -> {out}; now: kvscope validate score {args.plan} {out}")
+        return 0
+    points, rows = V.score_plan(plan, args.runs)
+    if args.out:
+        V.save(points, args.out)
+    if args.json:
+        sys.stdout.write(json.dumps({"rows": rows, "summary": V.summary(points)}, indent=2) + "\n")
+    else:
+        sys.stdout.write(f"kvscope validate · {plan.get('model')} · plan of {plan['created']}\n")
+        sys.stdout.write(V.format_scorecard(rows, points))
+        if args.out:
+            print(f"checks -> {args.out}; use: kvscope twin report CAL.json --validation {args.out}")
     return 0
 
 
@@ -789,6 +946,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_autotune_cmd(args_list[1:])
         if args_list[0] == "tune":
             return _run_tune_cmd(args_list[1:])
+        if args_list[0] == "validate":
+            return _run_validate_cmd(args_list[1:])
         if args_list[0] == "compare":
             return _run_compare_cmd(args_list[1:])
         if args_list[0] == "twin":

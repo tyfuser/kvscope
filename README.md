@@ -157,6 +157,23 @@ It is built to give numbers you can trust:
 The method is written up in [docs/tune-methodology.md](docs/tune-methodology.md). Every run can
 save a JSON report (`--out`) with all settings, percentiles and scheduler samples.
 
+## Check the twin on your server: `validate`
+
+Every twin number comes with an 80% interval. By default it is computed from 18 predictions
+we committed before measuring them on an A800 (split conformal: leave-one-out, 15 of 18 fall
+inside). On other hardware, check the twin yourself, the same way:
+
+```bash
+kvscope validate plan cal.json --scenarios scenarios.jsonl --out plan.json   # predictions, with a checksum
+kvscope validate run plan.json http://localhost:8000 --out-dir runs         # measures each scenario with tune
+kvscope validate score plan.json runs --out checks.json                     # scorecard
+kvscope twin report cal.json --validation checks.json ...                   # intervals from your checks
+```
+
+With five or more checks, `--validation` also corrects the twin by its median error on your
+server, so it learns from every scenario you measure. A plan edited after it was made is
+refused.
+
 ## Catch slowdowns in CI: `compare`
 
 Did the vLLM upgrade, the new image or the changed flag cost capacity? Save a `tune` report

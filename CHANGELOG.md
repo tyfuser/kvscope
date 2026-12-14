@@ -22,6 +22,13 @@ All notable changes to this project are documented here. The format follows
   measurement. With no calibration files, the baseline server is calibrated first. When the
   measured diagnosis has nothing left to try, the twin may propose a batch cap or token
   budget change it predicts at least +10% for, which is then measured.
+- **Prediction intervals**: `twin predict`, `report` and `plan` give an 80% interval (split
+  conformal over 18 pre-registered checks; leave-one-out coverage 15/18). `plan` also says
+  how many replicas the low end needs.
+- **`kvscope validate plan | run | score`**: pre-registered checks of the twin on your own
+  server. The plan carries a checksum of its predictions; `score` prints a scorecard and
+  writes checks that `twin ... --validation` uses for intervals and, from five checks on, to
+  correct the twin's bias on that server.
 - **`kvscope compare`** and **`tune --baseline`**: a performance regression gate for CI. Exit
   3 when max sustainable rate fell by more than `--tolerance` (10%), 2 when the two runs
   tested different workloads or SLOs.

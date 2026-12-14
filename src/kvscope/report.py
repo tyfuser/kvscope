@@ -24,21 +24,10 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from kvscope import __version__
 from kvscope.tune import Workload
 from kvscope.twin import EngineSpec, TwinModel, cpu_regime_warning, predict_many, simulate
+from kvscope.validation import BUILTIN, ValidationPoint, interval
 
 # Pre-registered held-out set 4 (docs/validation/holdout4-results.md): twin version 2adbe74,
 # whose predictions the current twin reproduces exactly. (key, model, scenario, predicted, measured)
-VALIDATION: List[Tuple[str, str, str, float, float]] = [
-    ("BK", "7B", "512/512 lognormal", 8.29, 8.16),
-    ("BL", "7B", "1024/128, 4096-token budget", 7.36, 7.81),
-    ("BM", "0.5B", "1024/256", 41.12, 54.51),
-    ("BN", "0.5B", "256/1024 lognormal", 20.04, 21.86),
-    ("BO", "0.5B", "512/128, batch cap 128", 82.17, 99.67),
-    ("BP", "0.5B", "2048/512, 16k-token KV", 4.41, 5.04),
-    ("BQ", "1.5B", "256/128 lognormal", 92.63, 90.36),
-    ("BR", "1.5B", "2048/256", 15.58, 16.65),
-    ("BS", "1.5B", "512/512 lognormal, batch cap 128", 23.43, 22.21),
-    ("BT", "1.5B", "1024/512, 2048-token budget", 18.48, 17.59),
-]
 
 # Gains below this are inside the twin's error (held-out mean 9%; knobs-results.md).
 MIN_CLEAR_GAIN = 0.10
@@ -69,8 +58,13 @@ def build_report(
     slo_tpot: float,
     target: float = 0.9,
     progress: Optional[Callable[[str], None]] = None,
+    points: Sequence[ValidationPoint] = BUILTIN,
+    correction: float = 1.0,
+    trust: str = "",
 ) -> Dict[str, object]:
-    """Every prediction the page shows, as plain data (also the --json output)."""
+    """Every prediction the page shows, as plain data (also the --json output). `points` are
+    scored checks of the twin (for the 80% interval and the trust panel); `correction`
+    multiplies every capacity (the twin's measured bias on this server, see validation.py)."""
     say = progress or (lambda _m: None)
     t0 = time.perf_counter()
     kw = dict(PREDICT_KW, target=target)
@@ -118,6 +112,12 @@ def build_report(
 
     burst = sorted([(workload.burstiness, cap)] + list(zip(cvs, c_res)))
     diag = diagnose(m, spec, workload, cap, slo_ttft, slo_tpot)
+    if correction != 1.0:
+        caps = [c * correction for c in caps]
+        cap *= correction
+        k_res = [c * correction for c in k_res]
+        g_res = [c * correction for c in g_res]
+        burst = [(cv, c * correction) for cv, c in burst]
     heat = [{"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": c} for (n, b), c in zip(grid, g_res)]
     top = max(h["capacity"] for h in heat)
     # Configs within 0.5% (the bisection's resolution) tie; prefer the one closest to yours.
@@ -148,9 +148,13 @@ def build_report(
         "heatmap": heat,
         "best_config": best,
         "burstiness": [{"cv": cv, "capacity": c} for cv, c in burst],
+        "interval_80": interval(cap, points),
+        "correction": correction,
+        "trust": trust or f"{len(points)} pre-registered checks",
         "validation": [
-            {"key": k, "model": mo, "scenario": sc, "predicted": p, "measured": t} for k, mo, sc, p, t in VALIDATION
-        ],  # fmt: skip
+            {"key": p.key, "model": p.model, "scenario": p.scenario, "predicted": p.predicted, "measured": p.measured}
+            for p in points
+        ],
         "seconds": time.perf_counter() - t0,
     }
 
@@ -522,6 +526,13 @@ def render_html(data: Dict[str, object]) -> str:
     within = sum(e <= 0.15 for e in errs)
     n_cal = int(cap["calibrations"])  # type: ignore[index]
     rng = f"{_f(cap['low']):.2f}–{_f(cap['high']):.2f} across {n_cal} calibrations" if n_cal > 1 else "1 calibration"  # type: ignore[index]
+    iv = data.get("interval_80")
+    if iv:
+        rng = f"80% interval {_f(iv[0]):.2f}–{_f(iv[1]):.2f}"  # type: ignore[index]
+    corr = _f(data.get("correction", 1.0))
+    corr_txt = (
+        f"; every number here is corrected by ×{corr:.3f}, the twin's median error on them" if corr != 1.0 else ""
+    )
     gain = _f(best["capacity"]) / med - 1 if med else 0.0  # type: ignore[index]
     is_cur = (
         best["max_num_seqs"] == spec["max_num_seqs"]
@@ -607,8 +618,9 @@ def render_html(data: Dict[str, object]) -> str:
         "other scenarios lost 0–2% where it predicted 9–29%).</p>"
         f"{_burst_chart(burst)}</div>",
         "</div>",
-        "<div class='card panel'><h2>How far to trust it</h2><p class='desc'>The latest pre-registered held-out test: "
-        "10 scenarios on one A800 (vLLM 0.32, Qwen2.5), predictions committed before anything was measured.</p>"
+        "<div class='card panel'><h2>How far to trust it</h2><p class='desc'>Predictions committed before measuring, "
+        f"then measured: {_e(str(data.get('trust', '')))}. They set the 80% interval above"
+        f"{_e(corr_txt)}.</p>"
         "<div class='valwrap'><div>"
         "<div class='legend'><span><i style='background:var(--s1)'></i>7B</span><span><i style='background:var(--s2)'></i>1.5B"
         "</span><span><i style='background:var(--s3)'></i>0.5B</span><span>shaded: within ±15%</span></div>"
