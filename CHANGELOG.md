@@ -22,6 +22,13 @@ All notable changes to this project are documented here. The format follows
   measurement. With no calibration files, the baseline server is calibrated first. When the
   measured diagnosis has nothing left to try, the twin may propose a batch cap or token
   budget change it predicts at least +10% for, which is then measured.
+- **`kvscope agent`**: a surge-recovery test with agent sessions (shared prefix, growing
+  context, think time). Steady load, a surge, steady load again: RECOVERED or TRAPPED (exit
+  4) by SLO attainment, prefix hit rate and TTFT, with a 10 s timeline in `--out`.
+- **Live trap detection**: the dashboard flags a prefix hit rate that fell below half its
+  recent level and stays there while the KV cache is full and requests wait.
+- The test fake engine has an optional LRU prefix cache; `docs/validation/trap_demo.py`
+  reproduces a trap without a GPU.
 - **Prediction intervals**: `twin predict`, `report` and `plan` give an 80% interval (split
   conformal over 18 pre-registered checks; leave-one-out coverage 15/18). `plan` also says
   how many replicas the low end needs.

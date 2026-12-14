@@ -157,6 +157,24 @@ It is built to give numbers you can trust:
 The method is written up in [docs/tune-methodology.md](docs/tune-methodology.md). Every run can
 save a JSON report (`--out`) with all settings, percentiles and scheduler samples.
 
+## Agents: does it recover after a burst? `agent`
+
+Agent traffic is sessions that resend their growing context every turn. Prefix caching makes
+that cheap until a burst evicts sessions; then every next turn recomputes its whole context,
+which keeps the cache full, and the server can stay degraded after load falls back. Recent
+papers call it a metastable trap. A Poisson load test never shows it; this does:
+
+```bash
+kvscope agent http://localhost:8000 --session-rate 0.5 --surge 3 --slo-ttft 2 --slo-tpot 0.05
+```
+
+It runs steady sessions, a surge, then the steady rate again, and answers RECOVERED (and
+when) or TRAPPED (exit code 4), with prefix hit rate, KV usage and queue before and after.
+The live dashboard flags the same signature as it happens. On a fake engine with a small
+prefix cache, 8 seconds of 3x sessions took SLO attainment from 100% to 1% for good, while
+the same run without the surge, or with 5x the cache, stayed healthy
+([details](docs/validation/agent-trap.md)).
+
 ## Check the twin on your server: `validate`
 
 Every twin number comes with an 80% interval. By default it is computed from 18 predictions

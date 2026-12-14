@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+import statistics
 import time
 import urllib.error
 import urllib.parse
@@ -464,7 +465,48 @@ def extract_kv_snapshot(
         kv_tiers=extract_kv_tiers(metrics, history[-1].raw_metrics if history else None),
     )
     snap.hints = diagnose(snap)
+    trap = detect_trap(snap, history or [])
+    if trap:
+        snap.hints = [trap] + snap.hints[:2]
     return snap
+
+
+def detect_trap(
+    snap: KVMetricsSnapshot,
+    history: Sequence[KVMetricsSnapshot],
+    lookback: float = 300.0,
+    hold: float = 30.0,
+) -> Optional[Dict[str, str]]:
+    """The signature of a prefix-cache trap (see kvscope.agent): the hit rate fell well below
+    its recent level and stayed there for `hold` seconds, while the KV cache is full and
+    requests queue. Thrashing sessions recompute their whole context, which keeps the cache
+    full, so it does not end by itself even when load falls back."""
+    pts = [h for h in history if snap.timestamp - h.timestamp <= lookback] + [snap]
+    hit = [(h.timestamp, h.prefix_cache_hit_rate) for h in pts if h.prefix_cache_hit_rate is not None]
+    if len(hit) < 10:
+        return None
+    # Peak of a 5-sample moving median, so one lucky scrape is not the reference.
+    med = [statistics.median(v for _t, v in hit[i : i + 5]) for i in range(len(hit) - 4)]
+    peak = max(med)
+    recent = [h for h in pts if snap.timestamp - h.timestamp <= hold]
+    if peak < 0.5 or len(recent) < 3 or snap.timestamp - pts[0].timestamp < hold * 2:
+        return None
+    r_hit = [h.prefix_cache_hit_rate for h in recent if h.prefix_cache_hit_rate is not None]
+    low = bool(r_hit) and max(r_hit) < 0.5 * peak
+    full = min(h.kv_cache_usage for h in recent) >= 0.9
+    queued = min(h.requests_waiting for h in recent) > 0
+    if not (low and full and queued):
+        return None
+    now = statistics.mean(r_hit)
+    return {
+        "level": "bad",
+        "text": (
+            f"Possible prefix-cache trap: hit rate fell from {peak * 100:.0f}% to {now * 100:.0f}% and stayed down "
+            f"for {hold:.0f}s while the KV cache is full and requests wait. Evicted sessions recompute their whole "
+            "context, which keeps the cache full, so this can outlast the load that caused it. Briefly admit fewer "
+            "new sessions, or add KV memory / CPU offload; reproduce it with `kvscope agent`."
+        ),
+    }
 
 
 _ALLOWED_SCHEMES = ("http", "https")

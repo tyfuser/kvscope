@@ -939,6 +939,69 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
+_AGENT_EPILOG = """Agent traffic is sessions: each turn resends the context so far plus a tool result, and
+prefix caching makes a turn cost only its new tokens while the session stays cached. A
+burst can evict enough sessions that every next turn recomputes its whole context, which
+keeps the cache full: the server stays degraded after the load falls back (a metastable
+trap; arXiv 2611.02543, 2611.13412). This test runs a steady session rate, a surge, and the
+steady rate again, and says whether the server came back.
+
+Pick --session-rate the server handles comfortably (the test says so if it does not).
+"""
+
+
+def _run_agent_cmd(argv: Sequence[str]) -> int:
+    from kvscope.agent import SessionSpec, format_surge, run_surge_test
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope agent",
+        description="Surge-recovery test with agent sessions: does the server recover after a burst?",
+        epilog=_AGENT_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
+    parser.add_argument("--model", help="Model name (default: first from /v1/models).")
+    parser.add_argument("--session-rate", type=float, required=True, help="New sessions per second, steady.")
+    parser.add_argument("--surge", type=float, default=3.0, help="Session rate multiplier during the surge (3).")
+    parser.add_argument("--before", type=float, default=120.0, help="Seconds of steady load first (120).")
+    parser.add_argument("--surge-duration", type=float, default=60.0, help="Seconds of surge (60).")
+    parser.add_argument("--after", type=float, default=180.0, help="Seconds of steady load after (180).")
+    parser.add_argument("--system-len", type=int, default=2000, help="Tokens shared by all sessions (2000).")
+    parser.add_argument("--turn-len", type=int, default=400, help="New tokens per turn (400).")
+    parser.add_argument("--output-len", type=int, default=200, help="Output tokens per turn (200).")
+    parser.add_argument("--turns", type=float, default=8.0, help="Mean turns per session (8).")
+    parser.add_argument("--think", type=float, default=2.0, help="Mean seconds between turns (2).")
+    parser.add_argument("--max-context", type=int, default=32000, help="Longest context per session (32000).")
+    parser.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+    parser.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+    parser.add_argument("--seed", type=int, default=0, help="Random seed (default: 0).")
+    parser.add_argument("--out", help="Also write the full JSON report (with a 10 s timeline) here.")
+    parser.add_argument("--json", action="store_true", help="Print JSON instead of the summary.")
+    args = parser.parse_args(argv)
+    url = args.target or discover_server()
+    if url is None:
+        print("kvscope agent: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
+        return 1
+    spec = SessionSpec(args.system_len, args.turn_len, args.output_len, args.turns, args.think, args.max_context)
+    try:
+        rep = run_surge_test(
+            url, spec, args.session_rate, args.surge, (args.before, args.surge_duration, args.after),
+            args.slo_ttft, args.slo_tpot, model=args.model, seed=args.seed,
+            progress=lambda m: print(m, file=sys.stderr, flush=True),
+        )  # fmt: skip
+    except ConnectionError as exc:
+        print(f"kvscope agent: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("kvscope agent: interrupted", file=sys.stderr)
+        return 130
+    data = rep.to_dict()
+    if args.out:
+        Path(args.out).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    sys.stdout.write(json.dumps(data, indent=2) + "\n" if args.json else "\n" + format_surge(rep))
+    return 4 if rep.verdict == "trapped" else 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if args_list:
@@ -948,6 +1011,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_tune_cmd(args_list[1:])
         if args_list[0] == "validate":
             return _run_validate_cmd(args_list[1:])
+        if args_list[0] == "agent":
+            return _run_agent_cmd(args_list[1:])
         if args_list[0] == "compare":
             return _run_compare_cmd(args_list[1:])
         if args_list[0] == "twin":
