@@ -14,6 +14,11 @@ that) or after `max_trials`.
 
 Only flags that trade nothing away are changed by default. Lossy changes (an fp8 KV cache)
 need an explicit opt-in.
+
+With a twin (`--twin`), each candidate is first simulated offline from a calibration of the
+baseline server. A change the twin predicts no gain for is skipped: no restart, no
+measurement. Only changes the twin models (vLLM's batch cap and per-step token budget) are
+ever skipped; everything else is measured as before.
 """
 
 from __future__ import annotations
@@ -313,6 +318,7 @@ class Trial:
     decision: str = ""
     settings: Dict[str, float] = field(default_factory=dict)  # resolved values from the server log
     repeats: List[float] = field(default_factory=list)  # max sustainable rate of each re-measurement
+    predicted: Optional[float] = None  # the twin's capacity for this configuration, if it models it
 
     @property
     def rates(self) -> List[float]:
@@ -347,6 +353,7 @@ class Trial:
             "max_sustainable_rate_runs": self.rates,
             "bottleneck": None if self.report is None else self.report.bottleneck,
             "decision": self.decision,
+            "twin_prediction": None if self.predicted is None else round(self.predicted, 4),
             "tune": None if self.report is None else self.report.to_dict(),
         }
 
@@ -358,6 +365,11 @@ class AutotuneResult:
     trials: List[Trial] = field(default_factory=list)
     best: Optional[Trial] = None
     stop_reason: str = ""
+
+    @property
+    def launched(self) -> List[Trial]:
+        """Trials that started a server (not the ones the twin skipped)."""
+        return [t for t in self.trials if t.status != "skipped"]
 
     @property
     def baseline(self) -> Optional[Trial]:
@@ -385,6 +397,68 @@ class AutotuneResult:
 
 Measure = Callable[[str], TuneReport]
 
+# What the twin can predict a change of (vLLM only), and vLLM's values when not set.
+TWIN_FLAGS = {"--max-num-seqs": 1024.0, "--max-num-batched-tokens": 8192.0}
+
+
+class TwinGuide:
+    """Predicts a vLLM configuration's capacity offline, from calibrations of the baseline server.
+
+    With no calibration files it calibrates the baseline server itself (about two minutes,
+    before that server is measured)."""
+
+    def __init__(self, workload: Workload, config: TuneConfig, calibrations: Sequence[object] = ()):
+        from kvscope.twin import TwinModel
+
+        self.workload = workload
+        self.config = config
+        self.models = [TwinModel.fit(c) for c in calibrations]  # type: ignore[arg-type]
+        self.calibrations = list(calibrations)
+        self._cache: Dict[Tuple[float, float], float] = {}
+
+    def ready(self) -> bool:
+        return bool(self.models)
+
+    def calibrate(self, url: str, say: Callable[[str], None]) -> None:
+        from kvscope.twin import TwinModel, calibrate
+
+        cal = calibrate(url, progress=lambda m: say("    " + m))
+        self.calibrations.append(cal)
+        self.models.append(TwinModel.fit(cal))
+
+    def predict(self, settings: Dict[str, float]) -> float:
+        from kvscope.twin import EngineSpec, predict_capacities
+
+        seqs = settings.get("--max-num-seqs", TWIN_FLAGS["--max-num-seqs"])
+        mbt = settings.get("--max-num-batched-tokens", TWIN_FLAGS["--max-num-batched-tokens"])
+        key = (seqs, mbt)
+        if key not in self._cache:
+            cfg = self.config
+            # the settings the held-out validations used (docs/validation)
+            caps = predict_capacities(self.models, EngineSpec(int(seqs), int(mbt)), self.workload, cfg.slo_ttft,
+                                      cfg.slo_tpot, target=cfg.attainment_target, seeds=(0, 1), n_requests=1500,
+                                      token_offset=31)  # fmt: skip
+            self._cache[key] = caps[len(caps) // 2]
+        return self._cache[key]
+
+
+def _settings(trial: Trial) -> Dict[str, float]:
+    """The trial's flag values: from its server log, then its overrides and command line."""
+    current = dict(trial.settings)
+    for flag, val in trial.overrides.items():
+        try:
+            current[flag] = float(val)
+        except ValueError:
+            pass
+    for flag in _LOG_KEYS:
+        cmd_val = get_flag(trial.command, flag)
+        if cmd_val is not None:
+            try:
+                current[flag] = float(cmd_val)
+            except ValueError:
+                pass
+    return current
+
 
 def autotune(
     base_cmd: Sequence[str],
@@ -399,6 +473,8 @@ def autotune(
     ready_timeout: float = 900.0,
     progress: Optional[Callable[[str], None]] = None,
     measure: Optional[Measure] = None,
+    twin: Optional[TwinGuide] = None,
+    twin_skip_below: float = 0.01,
 ) -> AutotuneResult:
     engine = engine or detect_engine(base_cmd)
     if engine not in TUNE_FLAGS:
@@ -406,6 +482,9 @@ def autotune(
     say = progress or (lambda _m: None)
     cmd0, port = prepare_command(base_cmd, engine)
     result = AutotuneResult(engine=engine, base_command=list(base_cmd))
+    if twin is not None and engine != "vllm":
+        say("the twin models vLLM only; measuring every change")
+        twin = None
 
     def default_measure(url: str) -> TuneReport:
         return run_tune(url, workload, config, progress=lambda m: say("    " + m))
@@ -429,6 +508,12 @@ def autotune(
         try:
             server.start()
             trial.startup_s = server.wait_ready()
+            if twin is not None and not twin.ready() and trial.index == 1:
+                say(f"  server ready in {trial.startup_s:.0f}s, calibrating the twin")
+                try:
+                    twin.calibrate(server.url, say)
+                except (ConnectionError, ValueError, ZeroDivisionError) as exc:
+                    say(f"  calibration failed ({exc}); measuring every change")
             say(f"  server ready in {trial.startup_s:.0f}s, measuring")
             trial.report = measure_fn(server.url)
             trial.status = "ok"
@@ -470,22 +555,18 @@ def autotune(
     best = base
     pending: List[Move] = []
 
-    while len(result.trials) < max_trials:
+    def twin_models(overrides: Overrides) -> bool:
+        return twin is not None and twin.ready() and set(overrides) <= set(TWIN_FLAGS)
+
+    if twin_models({}):
+        assert twin is not None
+        base.predicted = twin.predict(_settings(base))
+        say(f"  the twin predicted {base.predicted:.2f} req/s")
+
+    while len(result.launched) < max_trials:
         if not pending:
             assert best.report is not None
-            current = dict(best.settings)
-            for flag, val in best.overrides.items():
-                try:
-                    current[flag] = float(val)
-                except ValueError:
-                    pass
-            for flag in _LOG_KEYS:
-                cmd_val = get_flag(best.command, flag)
-                if cmd_val is not None:
-                    try:
-                        current[flag] = float(cmd_val)
-                    except ValueError:
-                        pass
+            current = _settings(best)
             proposed = propose_moves(engine, best.report, current, allow_lossy)
             pending = [m for m in proposed if {**best.overrides, **m.overrides} not in tried]
             if not pending:
@@ -501,7 +582,33 @@ def autotune(
         merged = {**best.overrides, **move.overrides}
         if merged in tried:
             continue
+        predicted = None
+        if twin_models(merged) and best.predicted:
+            # Only when the twin models the whole difference from the baseline: a kept change
+            # it does not model (e.g. more KV memory) would make both predictions wrong.
+            assert twin is not None
+            new_settings = _settings(best)
+            new_settings.update({k: float(v) for k, v in move.overrides.items()})
+            predicted = twin.predict(new_settings)
+            gain = predicted / best.predicted - 1
+            if gain < twin_skip_below:
+                skip = Trial(
+                    index=len(result.trials) + 1,
+                    overrides=dict(merged),
+                    change=dict(move.overrides),
+                    reason=move.reason,
+                    command=set_flags(cmd0, merged),
+                    status="skipped",
+                    decision=f"skipped (twin predicts {gain:+.0%})",
+                    predicted=predicted,
+                )
+                result.trials.append(skip)
+                tried.append(dict(merged))
+                label = " ".join(f"{k} {v}" for k, v in move.overrides.items())
+                say(f"trial {skip.index}: {label}: skipped, the twin predicts {predicted:.2f} req/s ({gain:+.0%})")
+                continue
         trial = run_trial(merged, move.overrides, move.reason)
+        trial.predicted = predicted
         if trial.status == "ok" and trial.score[0] > best.score[0] * (1 + min_gain):
             gain = trial.score[0] / best.score[0] - 1 if best.score[0] else float("inf")
             if math.isfinite(gain) and gain < confirm_below:
@@ -554,7 +661,12 @@ def format_result(result: AutotuneResult, config: TuneConfig, color: bool = True
         c(
             _DIM,
             f"SLO TTFT<={config.slo_ttft:g}s, TPOT<={config.slo_tpot * 1000:g}ms for "
-            f"{config.attainment_target:.0%} of requests · {len(result.trials)} trials",
+            f"{config.attainment_target:.0%} of requests · {len(result.launched)} trials"
+            + (
+                f", {len(result.trials) - len(result.launched)} skipped by the twin"
+                if result.launched != result.trials
+                else ""
+            ),
         ),
         "",
         c(_DIM, "  trial  change                                   sustainable   bottleneck              decision"),
@@ -565,6 +677,8 @@ def format_result(result: AutotuneResult, config: TuneConfig, color: bool = True
             rate = f"{t.rate:>7.2f} req/s"
         elif t.report is not None:
             rate = "    none     "
+        elif t.status == "skipped":
+            rate = c(_DIM, f"{t.predicted:>7.2f} pred.") if t.predicted else "             "
         else:
             rate = c(_RED, "   failed    ")
         bn = _BOTTLENECK_LABELS.get(t.report.bottleneck, t.report.bottleneck) if t.report else ""

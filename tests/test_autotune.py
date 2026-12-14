@@ -265,3 +265,77 @@ def test_batch_limit_below_configured_cap_raises_token_budget_instead():
     assert m.overrides == {"--max-num-batched-tokens": "2048"}
     (m,) = propose_moves("vllm", r, {"--max-num-seqs": 4})  # at the cap: the cap really is the limit
     assert m.overrides == {"--max-num-seqs": "8"}
+
+
+class _FakeTwin:
+    """Stands in for TwinGuide: predicts capacity from --max-num-batched-tokens alone."""
+
+    def __init__(self, by_mbt):
+        self.by_mbt = by_mbt
+        self.asked = []
+
+    def ready(self):
+        return True
+
+    def predict(self, settings):
+        self.asked.append(dict(settings))
+        return self.by_mbt[settings.get("--max-num-batched-tokens", 8192.0)]
+
+
+@pytest.mark.parametrize("predicted_gain,skipped", [(0.0, True), (0.10, False)], ids=["no-gain", "gain"])
+def test_autotune_skips_a_change_the_twin_predicts_no_gain_for(tmp_path, predicted_gain, skipped):
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--max-num-seqs", "4", "--port", str(port)]
+    measure = _measured({0: [10.0, 10.0], 1024: [12.0, 12.0]})
+    twin = _FakeTwin({2048.0: 10.0, 1024.0: 10.0 * (1 + predicted_gain)})
+    lines = []
+    result = autotune(
+        cmd, Workload(32, 8), _cfg(), engine="vllm", max_trials=2, log_dir=tmp_path,
+        ready_timeout=30, progress=lines.append, measure=measure, twin=twin,
+    )  # fmt: skip
+    base, cand = result.trials[:2]
+    assert base.predicted == 10.0
+    assert cand.change == {"--max-num-batched-tokens": "1024"}
+    assert cand.predicted == pytest.approx(10.0 * (1 + predicted_gain))
+    text = format_result(result, _cfg(), color=False)
+    if skipped:
+        assert cand.status == "skipped" and cand.report is None
+        assert cand.decision == "skipped (twin predicts +0%)"
+        assert result.launched == [base] and result.best is base
+        assert "1 trials, 1 skipped by the twin" in text
+        assert not (tmp_path / "trial2.log").exists()  # no server was started for it
+    else:
+        assert cand.status == "ok" and cand.decision.startswith("kept")
+        assert len(result.launched) == 2
+    assert result.to_dict()["trials"][1]["twin_prediction"] == pytest.approx(10.0 * (1 + predicted_gain))
+
+
+def test_autotune_measures_changes_the_twin_does_not_model(tmp_path):
+    """Only batch cap and token budget are predicted; a KV-memory change is always measured."""
+    from kvscope.autotune import TWIN_FLAGS
+
+    assert set(TWIN_FLAGS) == {"--max-num-seqs", "--max-num-batched-tokens"}
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--max-num-seqs", "4", "--port", str(port)]
+
+    def measure(url):
+        r = _report("kv_memory", cap=4, running=4.0)
+        r.max_sustainable_rate = 10.0
+        return r
+
+    twin = _FakeTwin({2048.0: 10.0})
+    result = autotune(
+        cmd, Workload(32, 8), _cfg(), engine="vllm", max_trials=2, log_dir=tmp_path,
+        ready_timeout=30, measure=measure, twin=twin,
+    )  # fmt: skip
+    assert result.trials[1].change == {"--gpu-memory-utilization": "0.95"}
+    # the fake engine does not take this flag, so it fails to start: launched, not skipped
+    assert result.trials[1].status != "skipped" and result.trials[1].predicted is None
+
+
+def test_cli_autotune_twin_needs_vllm_and_readable_files(tmp_path):
+    err = io.StringIO()
+    with redirect_stderr(err):
+        assert main(["autotune", "--twin", "--", "python", "-m", "sglang.launch_server", "--model-path", "m"]) == 2
+        assert main(["autotune", "--twin", str(tmp_path / "missing.json"), "--", "vllm", "serve", "m"]) == 2
+    assert "vLLM only" in err.getvalue() and "--twin" in err.getvalue()

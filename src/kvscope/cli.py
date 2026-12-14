@@ -415,7 +415,7 @@ port to itself and the GPUs your command uses; run it where you would run the se
 
 
 def _run_autotune_cmd(argv: Sequence[str]) -> int:
-    from kvscope.autotune import autotune, format_command, format_result, prepare_command
+    from kvscope.autotune import TwinGuide, autotune, format_command, format_result, prepare_command
     from kvscope.tune import TuneConfig, Workload, default_client_procs
 
     argv = list(argv)
@@ -455,6 +455,13 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--max-trials", type=int, default=6, help="Server launches, baseline included (6).")
     parser.add_argument("--min-gain", type=float, default=0.03, help="Keep a change only above this gain (0.03).")
     parser.add_argument("--allow-fp8-kv", action="store_true", help="Allow an fp8 KV cache (slightly lossy).")
+    parser.add_argument(
+        "--twin",
+        nargs="*",
+        metavar="CAL",
+        help="vLLM: predict each change with the twin first and skip the ones it predicts no gain for. "
+        "Give calibration files of this server, or none to calibrate your command's server (~2 min).",
+    )
     parser.add_argument("--ready-timeout", type=float, default=900.0, help="Seconds to wait for startup (900).")
     parser.add_argument("--log-dir", default="kvscope-autotune", help="Server logs per trial (./kvscope-autotune).")
     parser.add_argument("--seed", type=int, default=0, help="Random seed (default: 0).")
@@ -495,6 +502,20 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     def progress(msg: str) -> None:
         print(msg, file=sys.stderr, flush=True)
 
+    twin = None
+    if args.twin is not None:
+        from kvscope.twin import Calibration
+
+        if engine != "vllm":
+            print("kvscope autotune: --twin models vLLM only.", file=sys.stderr)
+            return 2
+        try:
+            cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.twin]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"kvscope autotune: error: --twin: {exc}", file=sys.stderr)
+            return 2
+        twin = TwinGuide(workload, cfg, cals)
+
     try:
         result = autotune(
             server_cmd,
@@ -507,6 +528,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
             log_dir=Path(args.log_dir),
             ready_timeout=args.ready_timeout,
             progress=progress,
+            twin=twin,
         )
     except KeyboardInterrupt:
         print("kvscope autotune: interrupted (server stopped)", file=sys.stderr)
