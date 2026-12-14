@@ -14,7 +14,9 @@ All notable changes to this project are documented here. The format follows
 - **`kvscope twin plan`**: replicas, GPUs and cost per million output tokens for a peak rate.
 - **`--burstiness CV`** for `tune`, `autotune`, `twin predict/report/plan`: Gamma arrivals with
   that inter-arrival CV at the same mean rate (1 = Poisson, unchanged). The effect of CV 2 and 3
-  is pre-registered in `docs/validation/burst-prereg.md`, before measurement.
+  was pre-registered before measurement. Measured, bursts cost less than the twin predicts
+  (two of three bars failed, `docs/validation/burst-results.md`), so the report shows its
+  burst loss as an upper bound.
 - **`autotune --twin`**: a candidate change the twin models (vLLM `--max-num-seqs`,
   `--max-num-batched-tokens`) and predicts no gain for is skipped, with no restart and no
   measurement. With no calibration files, the baseline server is calibrated first.

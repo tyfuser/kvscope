@@ -5,7 +5,7 @@ From calibrations of one server (no load beyond the 2-minute calibration) it ans
 - what each knob is worth: more or less KV memory, batch cap, token budget, looser SLOs,
   shorter requests, each as a predicted change in capacity;
 - the batch cap x token budget grid, so the best config is visible at a glance;
-- how much capacity bursty traffic costs (Poisson load tests do not show it);
+- how much capacity bursty traffic may cost (an upper bound: see burst-results.md);
 - how far to trust the numbers: the latest pre-registered held-out test, predicted vs measured.
 
 Every number is a prediction except the validation points. The page says so.
@@ -583,7 +583,7 @@ def render_html(data: Dict[str, object]) -> str:
         f"{best_value}</div><div class='foot'>{best_foot}</div></div>",
         f"<div class='card kpi'><div class='label'>Bursty traffic (CV {_f(worst['cv']):g})</div>"
         f"<div class='value'><span class='{'neg' if loss < -0.005 else ''}'>{_pct(loss)}</span></div>"
-        f"<div class='foot'>{_f(worst['capacity']):.2f} req/s, vs a Poisson load test</div></div>",
+        f"<div class='foot'>at most; {_f(worst['capacity']):.2f} req/s vs Poisson</div></div>",
         "</div>",
         "<div class='card panel'><h2>What limits it</h2><p class='desc'>Simulated at the predicted capacity and 15% above it.</p>"
         f"<div class='diag'>{diag_rows}</div></div>",
@@ -595,7 +595,9 @@ def render_html(data: Dict[str, object]) -> str:
         f"<p class='desc'>Predicted req/s for {len(SEQS_GRID) * len(MBT_GRID)} configs, none of them started. {best_txt}</p>"
         f"{_heatmap(data['heatmap'], spec, best)}</div>",  # type: ignore[arg-type]
         "<div class='card panel'><h2>Bursty traffic</h2><p class='desc'>Same mean rate, burstier arrivals. Production LLM "
-        "traffic has inter-arrival CV of 2–4; Poisson load tests (CV 1) never show this loss.</p>"
+        "traffic has inter-arrival CV of 2–4. Read this as an upper bound: measured on A800s, bursts "
+        "cost less than the twin predicts (7B 1024/256 at CV 3: −54% predicted, −37% measured; three "
+        "other scenarios lost 0–2% where it predicted 9–29%).</p>"
         f"{_burst_chart(burst)}</div>",
         "</div>",
         "<div class='card panel'><h2>How far to trust it</h2><p class='desc'>The latest pre-registered held-out test: "

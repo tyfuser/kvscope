@@ -1,0 +1,33 @@
+# `autotune --twin`: does skipping by prediction save time? (2026-12-14)
+
+Plain `autotune` and `autotune --twin` (no calibration files: the baseline server is calibrated
+first), side by side on separate A800s, vLLM v0.32.0, same workload (lognormal, SLO as shown).
+Not pre-registered: a first look, three cases.
+
+| case | run | wall time | trials run | skipped | best found |
+|---|---|---|---|---|---|
+| A: 7B defaults, 1024/256, TPOT 40 ms | plain | 1238 s | 2 | 0 | baseline 7.95 (mbt 4096: 7.29, rejected) |
+| | --twin | **845 s (-32%)** | 1 | 1 (mbt 4096, +0%) | baseline 7.16 |
+| B: 7B `--max-num-seqs 16` | plain | 2418 s | 4 | 0 | **seqs 64: 7.93 (1.9x)** |
+| | --twin | 2798 s (+16%) | 2 | 2 (mbt 16384, 32768, +0%) | seqs 32: 5.19 (1.5x) |
+| C: 0.5B defaults, TPOT 20 ms | plain | 585 s | 2 | 0 | baseline 55.78 (mbt 4096: 54.25, rejected) |
+| | --twin | 558 s (-5%) | 1 | 1 (mbt 4096, +0%) | baseline 55.41 |
+
+**Every skip that can be checked was right.** In A and C the plain run measured the change the
+twin skipped, and it lost 8% and 3%. In B the skipped changes (a larger token budget) target a
+bottleneck the twin says is not binding; plain never measured them.
+
+**The twin's one prediction that ran was close.** In B it predicted `--max-num-seqs 32` at
++50% over the baseline; measured +46%.
+
+**B found a worse config, and it was not the skipping.** After `--max-num-seqs 32`, the twin
+run's two measurements (4.81, 5.58 req/s) were diagnosed as prefill-bound, so autotune only
+proposed token-budget changes, the twin skipped them, and the search stopped. The plain run
+measured 6.13 at the same setting, diagnosed the batch cap, and went on to 64. The
+diagnosis is from measurement, the same code in both runs; run-to-run noise on 7B sent them
+down different paths. A fix belongs in autotune, not the twin: when the twin predicts a gain
+for the next batch-cap step, try it even if the measured bottleneck moved.
+
+**Time.** Saving one 7B trial saved a third (A). For 0.5B the two-minute calibration costs
+about what the skipped trial would have (C). B took longer because of repeated
+measurements, not the twin.

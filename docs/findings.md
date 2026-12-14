@@ -42,13 +42,17 @@ to report with a long window before reporting it. The twin reproduces the effect
 same simulated rate settles or congests depending on the random seed (44 req/s: 100% vs 45%
 attainment on two seeds).
 
-## 4. Bursty arrivals: a prediction, not yet a measurement
+## 4. Bursty traffic cost less than we (and the twin) expected
 
-Production traffic is burstier than the Poisson arrivals load tests use. Before measuring,
-the twin predicts what inter-arrival CV 3 costs at the same mean rate: 7B 1024/256 loses 54%,
-7B 512/512 9%, 1.5B 256/128 12%, 1.5B 2048/256 29%. These are committed in
-[burst-prereg](validation/burst-prereg.md) with three bars. The measurement is queued and
-will be reported whatever it shows.
+Production traffic is burstier than the Poisson arrivals load tests use, so we expected a
+Poisson load test to overstate capacity. We pre-registered that at inter-arrival CV 3 at
+least 3 of 4 scenarios would lose 5% or more, and committed the twin's predictions
+([burst-prereg](validation/burst-prereg.md)). Measured on A800s
+([burst-results](validation/burst-results.md)): only one lost capacity, 7B with long
+lognormal prompts, -37% at CV 3 (twin: -54%). The other three changed by -2% to +4%. The
+twin predicted losses of 9-29% for them: it is too pessimistic about bursts, most of all for
+long fixed prompts. Two of three bars failed. Lesson: for these servers and SLOs, Poisson
+load tests were not the weak point, and the twin's burst numbers are an upper bound.
 
 ## 5. The twin passed one held-out set after failing three
 

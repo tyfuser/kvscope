@@ -65,8 +65,10 @@ kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal 
   requests, each as a predicted change in capacity. Here: KV memory buys nothing, and halving
   prompts buys 71%.
 - **24 configs you never started**, with the best one marked.
-- **What bursty traffic costs**. Load tests use Poisson arrivals; production traffic is
-  burstier (inter-arrival CV 2-4). At CV 3, this server is predicted to lose 54%.
+- **What bursty traffic may cost**. Load tests use Poisson arrivals; production traffic is
+  burstier (inter-arrival CV 2-4). The twin says up to 54% here at CV 3; measured, it was 37%,
+  and in three other scenarios bursts cost almost nothing, so read it as an upper bound
+  ([results](docs/validation/burst-results.md)).
 - **How far to trust it**: the pre-registered held-out test, predicted against measured
   (9% mean error, 8/10 within 15%).
 
