@@ -108,11 +108,13 @@ replica), predicts what that traffic sustains under the SLOs.
 [alert rules](docs/grafana/kvscope-alerts.yml), you get "headroom below 20%" alerts before
 the peak instead of SLO pages during it.
 
-Checked on live vLLM ([results](docs/validation/headroom-results.md)): the verdict was right in
-5 of 5 pre-registered runs, from 3 req/s to overload, Poisson or bursty. Readings are within
-6% on rate and close on burstiness: CV 1.93 for 2, 2.57 for 3. The first version misread the
-TPOT share when the SLO sat inside one of vLLM's coarse histogram buckets. It now fits a
-shape inside the bucket; a second pre-registered round checks the fix.
+Checked on live vLLM in two pre-registered rounds ([results](docs/validation/headroom-results.md)).
+- The verdict (OK / TIGHT / OVER) was right in 10 of 10 runs, from 3 req/s to overload,
+  Poisson or bursty.
+- The rate read was within 7% every time.
+- Burstiness read 2.5-2.6 for a true CV of 3.
+- Round 1 failed: it misread the TPOT share when the SLO sat inside one of vLLM's coarse
+  histogram buckets. kvscope now fits a shape inside the bucket, and round 2 passed (4/5).
 
 ## Is B really better? `ab`
 

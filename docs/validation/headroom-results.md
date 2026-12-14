@@ -49,3 +49,35 @@ window"; the script was fixed to use that level, and the table above is from the
 fitted to the bucket counts and to the mean (from `_sum`/`_count`), instead of a straight
 line. On a simulated 28 ms TPOT spread it gets within 3 points, where the line is more than
 20 points off (tests/test_headroom.py). Round 2 below tests it on fresh runs.
+
+## Round 2 ([prereg 2](headroom-prereg2.md)): the fitted in-bucket shape
+
+| key | offered | read rate | in (tune / read) | out (tune / read) | CV read | TTFT met (tune / read) | TPOT met (tune / read) | tune: met both | capacity | verdict | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H6 | 5 @ CV 1, TPOT 40 ms | 4.83 | 1036 / 1019 | 254 / 260 | 1.07 | 100% / 100% | 100% / 100% | 100% | 7.35 | OK | yes |
+| H7 | 7 @ CV 1, TPOT 40 ms | 6.45 | 1063 / 1032 | 252 / 257 | 1.00 | 100% / 100% | 96% / 99% | 96% | 7.42 | TIGHT | yes |
+| H8 | 3 @ CV 3, TPOT 40 ms | 2.97 | 1068 / 1091 | 260 / 248 | 2.50 | 92% / 100% | 99% / 100% | 91% | 5.42 | OK | yes |
+| H9 | 6 @ CV 1.5, TPOT 30 ms | 6.28 | 1021 / 1010 | 252 / 259 | 1.20 | 100% / 100% | 90% / 79% | 90% | 6.75 | TIGHT | no: 4 |
+| H10 | 8 @ CV 1, TPOT 30 ms | 7.62 | 1069 / 1052 | 260 / 264 | 1.00 | 100% / 100% | 9% / 2% | 9% | 6.39 | OVER | yes |
+
+4/5 rows pass
+
+The pass column numbers the pre-registered checks:
+1. rate;
+2. lengths, when the rate fits;
+3. arrival CV;
+4. SLO shares;
+5. verdict.
+
+**4 of 5 rows pass, which meets the pre-registered bar of 4: PASS.**
+- The verdict is right in all 5 rows, including H10: 8 req/s with a 30 ms TPOT SLO that
+  only 9% of requests met.
+- H9's SLO sits inside the 25-50 ms bucket. TPOT met reads 79% against 90%, 11 points off
+  where 10 were allowed; with a straight line it would read about 20%.
+- H9 also shows the burstiness estimate's weak end: CV 1.5 reads as 1.2.
+
+Over both rounds:
+- the verdict was right in 10 of 10 runs;
+- the rate read was within 7% every time;
+- the capacity the twin gave for the live traffic (6.4-7.4 req/s at CV 1) sits below the
+  measured knee (7.6-7.8 req/s at 40 ms), so the advice errs on the safe side.
