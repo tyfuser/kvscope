@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Head-to-head with Vidur** (pre-registered, Llama-3-8B, 8 scenarios): twin MAE 10.0% vs
+  13.0%, closer in 6/8, about 60x faster per prediction (docs/validation/vidur-results.md).
+- `docs/validation/twin_bench.py`: scores the twin, or a variant, on all 38 measured
+  scenarios.
+- KEDA ScaledObject example that scales on `kvscope_headroom`.
 - **`kvscope twin report`**: one self-contained HTML page from calibrations of a server. It
   shows predicted capacity and what limits it, what each knob is worth, a batch cap x token
   budget grid with the best config, the capacity lost to bursty traffic, and the

@@ -230,6 +230,27 @@ prefix cache, 8 seconds of 3x sessions took SLO attainment from 100% to 1% for g
 the same run without the surge, or with 5x the cache, stayed healthy
 ([details](docs/validation/agent-trap.md)).
 
+## How good is the twin? Against Vidur, pre-registered
+
+Both simulators' predictions were committed before measuring. The setup:
+- Llama-3-8B on vLLM 0.32, A800;
+- eight scenarios (prompt-heavy, decode-heavy, bursty, tight SLOs);
+- truth from two `tune` runs each.
+
+| | kvscope twin | [Vidur](https://github.com/microsoft/vidur) |
+|---|---|---|
+| mean absolute error | **10.0%** | 13.0% |
+| closer to the measurement | **6 / 8** | 2 / 8 |
+| within 15% | 6 / 8 | **7 / 8** |
+| setup | 8 GPU-minutes of calibration | none (shipped A100 profiles) |
+| time per prediction | **~5 s** | ~5 min |
+
+Vidur wins the two decode-heavy scenarios, and kvscope wins the prompt-heavy ones, where
+Vidur misses by up to 37%. Details and caveats:
+[docs/validation/vidur-results.md](docs/validation/vidur-results.md). Every twin change is
+scored on all 38 measured scenarios with
+[twin_bench.py](docs/validation/twin_bench.py) before it lands.
+
 ## Check the twin on your server: `validate`
 
 Every twin number comes with an 80% interval. By default it is computed from 18 predictions
