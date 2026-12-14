@@ -64,3 +64,7 @@ passing and the lowest failing rate, as in every earlier validation.
 kvscope setup: 3 calibrations of 164-165 s each on the A800. Vidur setup: no GPU time;
 about 7 min of CPU once to train its runtime predictor, then about 4.5 min of CPU per
 scenario on a laptop (8 cores), vs a few seconds per scenario for kvscope.
+
+Timed on the same laptop after committing (a cost, not a prediction): kvscope predicted all 8
+scenarios in 38 s (about 5 s each) and reproduced the committed numbers exactly. Vidur took
+257-328 s per scenario.
