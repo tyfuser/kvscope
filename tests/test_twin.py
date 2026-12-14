@@ -1,6 +1,8 @@
 import dataclasses
 import math
 
+import pytest
+
 from kvscope.tune import Workload
 from kvscope.twin import (
     ArrivalSample,
@@ -196,3 +198,25 @@ def test_report_page_and_plan(tmp_path, capsys):
     plan = json.loads(capsys.readouterr().out)
     assert plan["replicas"] == 3  # 2.5x one replica's capacity, 10% headroom
     assert plan["cost_per_million_output_tokens"] > 0
+
+
+def test_mixed_penalty_follows_context_per_sequence():
+    import dataclasses as dc
+
+    from kvscope.twin import MixedPoint, TwinModel
+
+    cal = _cal()
+    lo = [m for m in cal.mixed if m.bg_prompt <= 256 and abs(m.prefill_tokens - 1050) < 60 and m.batch == 16]
+    assert lo, "the fixture needs a short-context 1k-prefill point"
+    m0 = lo[0]
+    y0 = m0.step - m0.base
+    # +4 ms per 64 sequences at ~600 tokens (62.5 us each), +8 ms per 32 at ~2100 (250 us each)
+    mid = MixedPoint(64, m0.prefill_tokens, m0.base + y0 + 0.004, m0.base, 600.0, 512)
+    long = MixedPoint(32, m0.prefill_tokens, m0.base + y0 + 0.008, m0.base, 2100.0, 2048)
+    m = TwinModel.fit(dc.replace(cal, mixed=[*cal.mixed, mid, long]))
+    assert m.ctx_mixed == 0.0 and len(m.mixed_ctx_table) == 3
+    assert m.mixed_extra(600) == pytest.approx(0.004 / 64, rel=0.01)
+    assert m.mixed_extra(2100) == pytest.approx(0.008 / 32, rel=0.01)
+    assert m.mixed_extra(100) == 0.0
+    # with one long point only, the old single coefficient stays
+    assert TwinModel.fit(dc.replace(cal, mixed=[*cal.mixed, long])).mixed_ctx_table == []

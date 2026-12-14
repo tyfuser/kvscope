@@ -106,7 +106,9 @@ replica), predicts what that traffic sustains under the SLOs.
 `kvscope exporter --twin cal.json` serves the same numbers to Prometheus. With the
 [Grafana dashboard](docs/grafana/kvscope-dashboard.json) and the
 [alert rules](docs/grafana/kvscope-alerts.yml), you get "headroom below 20%" alerts before
-the peak instead of SLO pages during it.
+the peak instead of SLO pages during it. To autoscale on it, see the
+[KEDA example](docs/grafana/keda-scaledobject.yaml), which keeps the fleet at 80% of its SLO
+capacity.
 
 Checked on live vLLM in two pre-registered rounds ([results](docs/validation/headroom-results.md)).
 - The verdict (OK / TIGHT / OVER) was right in 10 of 10 runs, from 3 req/s to overload,

@@ -47,6 +47,10 @@ VARIANTS = {
     # no extra decode-attention cost in mixed steps; arrival cost refitted to absorb what it held
     "no_ctx_mixed": lambda m, cal: _refit_arrival(dataclasses.replace(m, ctx_mixed=0.0), cal),
     "half_ctx_mixed": lambda m, cal: _refit_arrival(dataclasses.replace(m, ctx_mixed=m.ctx_mixed / 2), cal),
+    # the model before mixed_ctx_table: refit without the medium-context mixed point
+    "legacy_mixed": lambda m, cal: TwinModel.fit(
+        dataclasses.replace(cal, mixed=[x for x in cal.mixed if not 256 < x.bg_prompt < 1024])
+    ),
 }
 
 
@@ -90,10 +94,12 @@ def main() -> int:
     ap.add_argument("--variant", default="base", choices=sorted(VARIANTS))
     ap.add_argument("--sets", default="h2,h3,h4,llama")
     ap.add_argument("--json", help="Write per-scenario results here.")
+    ap.add_argument("--cals", help="Directory of other calibrations of the same servers (default: TWIN_DATA's).")
     a = ap.parse_args()
     data = os.environ.get("TWIN_DATA", "")
-    cal_files = {k: sorted(glob.glob(f"{data}/v2cal[0-9]_{k}.json")) for k in ("7b", "05b", "15b")}
-    cal_files["l3"] = sorted(glob.glob(str(HERE / "vidur" / "l3cal[0-9].json")))
+    cal_dir = a.cals or data  # calibrations: v2cal{1,2,3}_{7b,05b,15b}.json, l3cal{1,2,3}.json
+    cal_files = {k: sorted(glob.glob(f"{cal_dir}/v2cal[0-9]_{k}.json")) for k in ("7b", "05b", "15b")}
+    cal_files["l3"] = sorted(glob.glob(f"{a.cals}/l3cal[0-9].json" if a.cals else str(HERE / "vidur" / "l3cal[0-9].json")))
     models = {}
     for k, fs in cal_files.items():
         cals = [Calibration.from_dict(json.load(open(f))) for f in fs]

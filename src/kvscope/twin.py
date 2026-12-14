@@ -561,6 +561,13 @@ def calibrate(
         mark()
         for p in pts:
             say(f"  batch   32 x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: {p.step * 1000:7.2f} ms")
+    if max_batch >= 64 and max_prompt >= 1024:  # and with medium contexts at a larger batch
+        step = min(cal.decode, key=lambda p: abs(p.batch - 64)).tpot if cal.decode else 0.01
+        pts = _mixed_points(base, model, 64, [1024], rng, int(min(20000, max(200, 6.0 / max(step, 1e-4)))), 512)
+        cal.mixed += pts
+        mark()
+        for p in pts:
+            say(f"  batch   64 x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: {p.step * 1000:7.2f} ms")
 
     say("4/4 prefill time vs prompt length")
     n = 128
@@ -654,6 +661,11 @@ class TwinModel:
     # prefill_cost / prefill_fixed, and attn_cost covers only attention to earlier chunks.
     prefill_table: List[Tuple[float, float]] = field(default_factory=list)
     ctx_mixed: float = 0.0  # s per decode context token, extra, in a step that also prefills
+    # When calibrated at more than one long context: the extra per decoding sequence in a step
+    # that also prefills, vs that sequence's context, (context, s); replaces ctx_mixed. The
+    # extra is not linear in batch x context: on Llama-3-8B a 2048-token context costs far more
+    # per token than a 500-token one (docs/validation/twin-bench.md).
+    mixed_ctx_table: List[Tuple[float, float]] = field(default_factory=list)
     fe_req: float = 0.0
     fe_tok: float = 0.0
     fe_step: float = 0.0
@@ -688,6 +700,17 @@ class TwinModel:
                 (x0, y0), (x1, y1) = t[-2], t[-1]
                 base = y1 + max((y1 - y0) / (x1 - x0), self.prefill_cost) * (tokens - x1)
         return base + self.attn_cost * attn_all  # the table holds the part linear in tokens
+
+    def mixed_extra(self, ctx: float) -> float:
+        """Extra seconds one decoding sequence of this context adds to a step that also prefills."""
+        t = self.mixed_ctx_table
+        if ctx <= t[0][0]:
+            return t[0][1]
+        for (x0, y0), (x1, y1) in zip(t, t[1:]):
+            if ctx <= x1:
+                return y0 + (y1 - y0) * (ctx - x0) / (x1 - x0)
+        (x0, y0), (x1, y1) = t[-2], t[-1]
+        return y1 + max(0.0, (y1 - y0) / (x1 - x0)) * (ctx - x1)
 
     def decode(self, b: int) -> float:
         t = self.decode_table
@@ -779,9 +802,24 @@ class TwinModel:
                 # Small models' steps are noisy: cap at a few times the plain decode cost per
                 # context token.
                 ctx_mixed = min(max(0.0, (y1 - y0) / (x1 - x0)), 4 * ctx_cost)
-        clean = [
-            dataclasses.replace(m, step=m.step - ctx_mixed * m.batch * m.context) if ctx_mixed else m for m in clean
-        ]
+        mixed_table: List[Tuple[float, float]] = []
+        long_ref = [m for m in clean if m.context > 0 and abs(m.prefill_tokens - 1050) < 60 and m.bg_prompt > 256]
+        if lo and len({m.bg_prompt for m in long_ref}) >= 2:
+            l0, y0 = statistics.mean(m.context for m in lo), min(m.step - m.base for m in lo)
+            pts = sorted((m.context, max(0.0, (m.step - m.base - y0) / m.batch)) for m in long_ref if m.context > l0)
+            if len(pts) >= 2:
+                mixed_table = [(l0, 0.0)]
+                for x, y in pts:  # the extra does not fall as the context grows
+                    mixed_table.append((x, max(y, mixed_table[-1][1])))
+                ctx_mixed = 0.0
+        tmp_mix = dataclasses.replace(tmp, mixed_ctx_table=mixed_table)
+
+        def mix(m) -> float:
+            if mixed_table:
+                return m.batch * tmp_mix.mixed_extra(m.context)
+            return ctx_mixed * m.batch * m.context
+
+        clean = [dataclasses.replace(m, step=m.step - mix(m)) if (ctx_mixed or mixed_table) else m for m in clean]
         groups: List[List[MixedPoint]] = []
         short_bg = [m for m in clean if m.bg_prompt <= 256]  # long-context points are for ctx_mixed only
         for m in sorted(short_bg, key=lambda m: m.prefill_tokens):  # same length within 3%
@@ -820,6 +858,7 @@ class TwinModel:
             prefill_fixed=max(0.0, h),
             prefill_table=ptable,
             ctx_mixed=ctx_mixed,
+            mixed_ctx_table=mixed_table,
             decode_tail=decode_tail,
             cpu_paced_batch=paced_batch,
             cpu_step_per_seq=statistics.median(cpu_per_seq) if cpu_per_seq else 0.0,
@@ -834,7 +873,9 @@ class TwinModel:
                 continue
             x = a.arrivals / a.steps
             share = (1 - math.exp(-x)) / x
-            gpu = m.prefill(a.prompt_tokens, 1, 0.0, a.prompt_tokens**2 / 2) + ctx_mixed * a.batch * a.context
+            gpu = m.prefill(a.prompt_tokens, 1, 0.0, a.prompt_tokens**2 / 2) + (
+                a.batch * m.mixed_extra(a.context) if mixed_table else ctx_mixed * a.batch * a.context
+            )
             extra.append((a.cost - gpu) / share)
         m.arrival_cost = max(0.0, statistics.median(extra)) if extra else 0.0
         return m
@@ -924,6 +965,7 @@ def simulate(
     horizon = t
     kv_blocks = int((spec.kv_tokens or model.kv_tokens) // model.block_size)
     bs = model.block_size
+    mixed_tab = bool(model.mixed_ctx_table)
     free = kv_blocks
     waiting: Deque[_Req] = deque()
     running: List[_Req] = []
@@ -1005,6 +1047,7 @@ def simulate(
         preempted_now = False
         dec_n = 0
         dec_ctx = 0
+        dec_mix = 0.0
         pre_tok = 0
         n_chunks = 0
         attn = 0.0
@@ -1042,6 +1085,8 @@ def simulate(
             if n == 1 and r.done >= r.pre:
                 dec_n += 1
                 dec_ctx += r.done + r.gen - r.kept
+                if mixed_tab:
+                    dec_mix += model.mixed_extra(r.done + r.gen - r.kept)
             else:
                 pre_tok += n
                 n_chunks += 1
@@ -1074,7 +1119,8 @@ def simulate(
             continue
         dt = model.decode_scale * (model.decode(max(1, dec_n)) + model.ctx_cost * dec_ctx)
         if pre_tok:
-            dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx)
+            mixed = dec_mix if mixed_tab else model.ctx_mixed * dec_ctx
+            dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + mixed)
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.
         dt = max(dt, model.cpu_step_per_seq * len(running))
