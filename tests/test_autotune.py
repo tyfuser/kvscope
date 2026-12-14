@@ -279,7 +279,7 @@ class _FakeTwin:
 
     def predict(self, settings):
         self.asked.append(dict(settings))
-        return self.by_mbt[settings.get("--max-num-batched-tokens", 8192.0)]
+        return self.by_mbt.get(settings.get("--max-num-batched-tokens", 8192.0), 0.0)
 
 
 @pytest.mark.parametrize("predicted_gain,skipped", [(0.0, True), (0.10, False)], ids=["no-gain", "gain"])
@@ -308,6 +308,43 @@ def test_autotune_skips_a_change_the_twin_predicts_no_gain_for(tmp_path, predict
         assert cand.status == "ok" and cand.decision.startswith("kept")
         assert len(result.launched) == 2
     assert result.to_dict()["trials"][1]["twin_prediction"] == pytest.approx(10.0 * (1 + predicted_gain))
+
+
+@pytest.mark.parametrize("seqs8_rate,launched", [(15.0, True), (10.5, False)], ids=["big-gain", "small-gain"])
+def test_twin_proposes_a_change_when_the_diagnosis_has_none_left(tmp_path, seqs8_rate, launched):
+    """Diagnosis says decode compute; its one move (smaller token budget) is skipped by the twin.
+    The twin then proposes a bigger batch cap, but only when it predicts at least +10%."""
+    import urllib.request
+
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--max-num-seqs", "4", "--port", str(port)]
+    measured = {4: 10.0, 8: 15.0}
+
+    def measure(url):
+        flags = json.load(urllib.request.urlopen(url + "/kvscope-fake/flags", timeout=5))
+        r = _report("decode_compute", cap=flags["max_num_seqs"])
+        r.max_sustainable_rate = measured[flags["max_num_seqs"]]
+        return r
+
+    class Twin(_FakeTwin):
+        def predict(self, settings):
+            self.asked.append(dict(settings))
+            return seqs8_rate if settings.get("--max-num-seqs") == 8 else 10.0
+
+    lines = []
+    result = autotune(
+        cmd, Workload(32, 8), _cfg(), engine="vllm", max_trials=2, log_dir=tmp_path,
+        ready_timeout=30, progress=lines.append, measure=measure, twin=Twin({}),
+    )  # fmt: skip
+    assert result.trials[1].status == "skipped"  # the diagnosis' own move: --max-num-batched-tokens 1024
+    if launched:
+        prop = result.trials[2]
+        assert prop.change == {"--max-num-seqs": "8"} and prop.reason == "the twin predicts +50%"
+        assert prop.status == "ok" and prop.decision.startswith("kept") and result.best is prop
+        assert any("the twin suggests" in m for m in lines)
+    else:
+        assert result.launched == [result.trials[0]]
+        assert "tried without gain" in result.stop_reason
 
 
 def test_autotune_measures_changes_the_twin_does_not_model(tmp_path):

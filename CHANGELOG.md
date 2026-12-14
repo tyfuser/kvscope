@@ -19,7 +19,9 @@ All notable changes to this project are documented here. The format follows
   burst loss as an upper bound.
 - **`autotune --twin`**: a candidate change the twin models (vLLM `--max-num-seqs`,
   `--max-num-batched-tokens`) and predicts no gain for is skipped, with no restart and no
-  measurement. With no calibration files, the baseline server is calibrated first.
+  measurement. With no calibration files, the baseline server is calibrated first. When the
+  measured diagnosis has nothing left to try, the twin may propose a batch cap or token
+  budget change it predicts at least +10% for, which is then measured.
 - `docs/findings.md` (what measuring vLLM taught us) and `docs/related-work.md`.
 
 ### Changed

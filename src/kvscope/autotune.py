@@ -475,6 +475,7 @@ def autotune(
     measure: Optional[Measure] = None,
     twin: Optional[TwinGuide] = None,
     twin_skip_below: float = 0.01,
+    twin_propose_above: float = 0.10,
 ) -> AutotuneResult:
     engine = engine or detect_engine(base_cmd)
     if engine not in TUNE_FLAGS:
@@ -563,12 +564,35 @@ def autotune(
         base.predicted = twin.predict(_settings(base))
         say(f"  the twin predicted {base.predicted:.2f} req/s")
 
+    def twin_proposals(current: Dict[str, float]) -> List[Move]:
+        # The measured diagnosis is one noisy run: when it has nothing left to try, ask the
+        # twin about the flags it models. Only a large predicted gain is worth a restart (a
+        # predicted +5% measured -3% on 7B, docs/validation/knobs-results.md).
+        if not twin_models({}) or not best.predicted:
+            return []
+        assert twin is not None
+        out = []
+        for flag in TWIN_FLAGS:
+            now = current.get(flag, TWIN_FLAGS[flag])
+            for new in (now * 2, now / 2):
+                if new < 8 or {**best.overrides, flag: str(int(new))} in tried:
+                    continue
+                pred = twin.predict({**current, flag: new})
+                gain = pred / best.predicted - 1
+                if gain >= twin_propose_above:
+                    out.append((gain, Move({flag: str(int(new))}, f"the twin predicts {gain:+.0%}")))
+        return [m for _, m in sorted(out, key=lambda x: -x[0])]
+
     while len(result.launched) < max_trials:
         if not pending:
             assert best.report is not None
             current = _settings(best)
             proposed = propose_moves(engine, best.report, current, allow_lossy)
             pending = [m for m in proposed if {**best.overrides, **m.overrides} not in tried]
+            if not pending:
+                pending = twin_proposals(current)
+                if pending:
+                    say(f"  measured diagnosis has nothing left; the twin suggests {len(pending)} change(s)")
             if not pending:
                 bn = best.report.bottleneck
                 if proposed:

@@ -25,8 +25,14 @@ run's two measurements (4.81, 5.58 req/s) were diagnosed as prefill-bound, so au
 proposed token-budget changes, the twin skipped them, and the search stopped. The plain run
 measured 6.13 at the same setting, diagnosed the batch cap, and went on to 64. The
 diagnosis is from measurement, the same code in both runs; run-to-run noise on 7B sent them
-down different paths. A fix belongs in autotune, not the twin: when the twin predicts a gain
-for the next batch-cap step, try it even if the measured bottleneck moved.
+down different paths.
+
+**Fixed after this run:** when the measured diagnosis has nothing left to try, autotune now
+asks the twin about doubling or halving the batch cap and token budget, and measures a change
+it predicts at least +10% for (`twin_propose_above`; smaller predicted gains were noise in
+knobs-results.md). Replayed offline with the same calibrations, case B at `--max-num-seqs 32`
+gets "the twin predicts +27%" for 64, which plain autotune measured at 7.93 req/s, the best
+found; 128 is predicted +6% and is not tried (measured: no gain). Not yet re-run on GPUs.
 
 **Time.** Saving one 7B trial saved a third (A). For 0.5B the two-minute calibration costs
 about what the skipped trial would have (C). B took longer because of repeated
