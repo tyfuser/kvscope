@@ -1179,10 +1179,16 @@ def predict_capacity(
     def ok(rate: float) -> bool:
         # about 90 s of traffic, the length of a long tune window
         n = int(min(12000, max(n_requests, rate * 90))) if window else n_requests
-        res = [
-            simulate(model, spec, workload, rate, slo_ttft, slo_tpot, n, s, token_ratio, token_offset) for s in seeds
-        ]
-        return sum(r.attainment for r in res) / len(res) >= target and all(r.stable for r in res)
+        # Stop at the first seed that settles the answer: an unstable run fails the rate, and
+        # so does attainment too low for the mean to reach the target. Same answer, but an
+        # overloaded rate (the slowest to simulate) costs one run, not one per seed.
+        total = 0.0
+        for k, s in enumerate(seeds):
+            r = simulate(model, spec, workload, rate, slo_ttft, slo_tpot, n, s, token_ratio, token_offset)
+            total += r.attainment
+            if not r.stable or total + (len(seeds) - k - 1) < target * len(seeds):
+                return False
+        return total / len(seeds) >= target
 
     # upper bound: decode throughput at the batch cap
     if hi <= 0:
@@ -1200,6 +1206,29 @@ def predict_capacity(
         if hi - lo < 0.005 * hi:
             break
     return lo
+
+
+def _predict_job(job) -> float:
+    model, spec, workload, slo_ttft, slo_tpot, kw = job
+    return predict_capacity(model, spec, workload, slo_ttft, slo_tpot, **kw)
+
+
+def predict_capacities(
+    models: Sequence[TwinModel], spec: EngineSpec, workload: Workload, slo_ttft: float, slo_tpot: float, **kw
+) -> List[float]:
+    """predict_capacity for each model, in parallel processes (each takes tens of seconds), sorted."""
+    jobs = [(m, spec, workload, slo_ttft, slo_tpot, kw) for m in models]
+    if len(jobs) == 1:
+        return [_predict_job(jobs[0])]
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+
+    try:
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=len(jobs), mp_context=ctx) as ex:
+            return sorted(ex.map(_predict_job, jobs))
+    except (OSError, RuntimeError):  # no processes available here: do it in this one
+        return sorted(_predict_job(j) for j in jobs)
 
 
 def predict_capacity_range(

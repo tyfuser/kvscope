@@ -535,7 +535,7 @@ config with `kvscope tune`.
 
 def _run_twin_cmd(argv: Sequence[str]) -> int:
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, cpu_regime_warning, predict_capacity
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, cpu_regime_warning, predict_capacities
 
     parser = argparse.ArgumentParser(
         prog="kvscope twin",
@@ -600,9 +600,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     for n in seqs:
         for b in mbts:
             spec = EngineSpec(n, b, args.kv_tokens)
-            caps = sorted(
-                predict_capacity(m, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain) for m in models
-            )
+            caps = predict_capacities(models, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain)
             med = caps[len(caps) // 2]
             warn = cpu_regime_warning(models[0], spec, workload, med, args.slo_ttft, args.slo_tpot)
             rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med,
