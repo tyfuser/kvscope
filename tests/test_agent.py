@@ -113,3 +113,21 @@ def test_exporter_serves_derived_metrics():
         srv.shutdown()
     assert "kvscope_up 1" in body and "kvscope_trap 0" in body
     assert 'kvscope_status{status="IDLE"} 1' in body and "kvscope_kv_cache_usage" in body
+
+
+def test_control_run_separates_a_trap_from_an_overload():
+    from kvscope.agent import judge_with_control
+
+    def rep(verdict):
+        r = SurgeReport("u", "m", {}, [], 2.0, 0.1, verdict=verdict, reasons=["x", "y"])
+        return r
+
+    r = rep("trapped")
+    judge_with_control(r, rep("recovered"))
+    assert r.verdict == "trapped" and r.control is not None
+    r = rep("trapped")
+    judge_with_control(r, rep("trapped"))
+    assert r.verdict == "overloaded" and "lower --session-rate" in r.reasons[-1]
+    r = rep("recovered")
+    judge_with_control(r, rep("inconclusive"))
+    assert r.verdict == "inconclusive"

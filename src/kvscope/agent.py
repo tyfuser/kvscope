@@ -111,10 +111,32 @@ class SurgeReport:
     verdict: str = ""  # recovered | trapped | inconclusive
     recovered_after: Optional[float] = None  # seconds after the surge ended
     reasons: List[str] = field(default_factory=list)
+    control: Optional["SurgeReport"] = None  # the same schedule without the surge
 
     def to_dict(self) -> Dict[str, object]:
         d = asdict(self)
         return d
+
+
+def judge_with_control(report: SurgeReport, control: SurgeReport) -> None:
+    """A trap is a degradation the surge caused: the control, same schedule without the surge, must hold up.
+
+    Without a control a slow overload looks like a trap: sessions pile up in the cache for
+    minutes before the steady rate's real cost shows, so a rate that passes the first two
+    minutes can fail later whether or not a surge came (seen on vLLM; agent-trap-results.md).
+    """
+    report.control = control
+    if control.verdict == "inconclusive" or report.verdict == "inconclusive":
+        if report.verdict != "inconclusive":
+            report.verdict = "inconclusive"
+            report.reasons = ["control run: " + "; ".join(control.reasons)]
+        return
+    if control.verdict == "trapped":
+        report.verdict = "overloaded"
+        report.reasons = [
+            "the control run without a surge degraded too: " + "; ".join(control.reasons[:-1]),
+            "this session rate is more than the server sustains once sessions build up; lower --session-rate",
+        ]
 
 
 def _ctr(metrics: Dict[str, float], *names: str) -> Optional[float]:
@@ -326,6 +348,10 @@ def format_surge(rep: SurgeReport) -> str:
         row("surge", rep.surge),
         row("after (last half)", rep.after),
     ]
+    if rep.control is not None:
+        lines.insert(-3, row("control: before", rep.control.before))
+        lines.append(row("control: after", rep.control.after))
+        lines.append("  (control: the same schedule without the surge)")
     if rep.verdict == "trapped":
         lines.append("TRAPPED: the server did not recover after the surge.")
         lines += [f"  - {r}" for r in rep.reasons]
@@ -333,6 +359,9 @@ def format_surge(rep: SurgeReport) -> str:
             "  More KV memory, CPU KV offload, or admitting fewer sessions at once raise the load it recovers from;"
         )
         lines.append("  a cap on resident sessions (admission control) prevents the trap.")
+    elif rep.verdict == "overloaded":
+        lines.append("OVERLOADED, not trapped: the steady rate alone degrades the server.")
+        lines += [f"  - {r}" for r in rep.reasons]
     elif rep.verdict == "recovered":
         when = "" if rep.recovered_after is None else f" within {rep.recovered_after:.0f}s of the surge's end"
         lines.append(f"RECOVERED{when}: the surge did not outlast itself at this load.")

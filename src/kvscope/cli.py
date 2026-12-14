@@ -973,7 +973,7 @@ Pick --session-rate the server handles comfortably (the test says so if it does 
 
 
 def _run_agent_cmd(argv: Sequence[str]) -> int:
-    from kvscope.agent import SessionSpec, format_surge, run_surge_test
+    from kvscope.agent import SessionSpec, format_surge, judge_with_control, run_surge_test
 
     parser = argparse.ArgumentParser(
         prog="kvscope agent",
@@ -997,6 +997,11 @@ def _run_agent_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
     parser.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
     parser.add_argument("--seed", type=int, default=0, help="Random seed (default: 0).")
+    parser.add_argument(
+        "--no-control",
+        action="store_true",
+        help="Skip the control run (same schedule, no surge). Without it a slow overload can look like a trap.",
+    )
     parser.add_argument("--out", help="Also write the full JSON report (with a 10 s timeline) here.")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of the summary.")
     args = parser.parse_args(argv)
@@ -1005,12 +1010,24 @@ def _run_agent_cmd(argv: Sequence[str]) -> int:
         print("kvscope agent: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
     spec = SessionSpec(args.system_len, args.turn_len, args.output_len, args.turns, args.think, args.max_context)
-    try:
-        rep = run_surge_test(
-            url, spec, args.session_rate, args.surge, (args.before, args.surge_duration, args.after),
+
+    def run(surge: float):
+        return run_surge_test(
+            url, spec, args.session_rate, surge, (args.before, args.surge_duration, args.after),
             args.slo_ttft, args.slo_tpot, model=args.model, seed=args.seed,
             progress=lambda m: print(m, file=sys.stderr, flush=True),
         )  # fmt: skip
+
+    try:
+        control = None
+        if not args.no_control:
+            print("control run: the same schedule without the surge", file=sys.stderr, flush=True)
+            control = run(1.0)
+            time.sleep(min(60.0, args.after / 3))  # let the last sessions finish
+            print("surge run", file=sys.stderr, flush=True)
+        rep = run(args.surge)
+        if control is not None:
+            judge_with_control(rep, control)
     except ConnectionError as exc:
         print(f"kvscope agent: {exc}", file=sys.stderr)
         return 1
@@ -1021,7 +1038,7 @@ def _run_agent_cmd(argv: Sequence[str]) -> int:
     if args.out:
         Path(args.out).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     sys.stdout.write(json.dumps(data, indent=2) + "\n" if args.json else "\n" + format_surge(rep))
-    return 4 if rep.verdict == "trapped" else 0
+    return {"trapped": 4, "overloaded": 5}.get(rep.verdict, 0)
 
 
 def _run_exporter_cmd(argv: Sequence[str]) -> int:
