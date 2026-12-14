@@ -90,3 +90,46 @@ def test_assess_verdicts_and_text():
     w.ttft_ok = 0.7
     assert "only 70%" in format_headroom(assess(w, 8.0, None, 1.0, 0.05))
     assert bucket_cv([(100.0, 10.0), (math.inf, 10.0)], 50.0) == pytest.approx(0.0)
+
+
+def test_exporter_renders_headroom_gauges():
+    from kvscope.exporter import render
+    from kvscope.headroom import LiveWorkload
+
+    w = LiveWorkload(60, 4.0, 240, 1000, 200, 0.6, 0.6, 1.2, 0.97, 0.99)
+    body = render(None, True)
+    assert "kvscope_headroom" not in body
+    h = assess(w, 8.0, (7.0, 9.0), 1.0, 0.05)
+    from kvscope.exporter import Exporter
+
+    ex = Exporter("http://127.0.0.1:1")
+    ex.snap, ex.up, ex.headroom = None, True, h
+    body = ex.text()
+    assert "kvscope_up 1" in body and "kvscope_headroom 0.5" in body and "kvscope_live_arrival_cv 1.2" in body
+    assert "kvscope_capacity_low_req_per_s 7" in body
+
+
+def test_capacity_model_caches_by_rounded_workload():
+    from test_twin import _cal
+
+    from kvscope.headroom import CapacityModel, LiveWorkload
+    from kvscope.twin import EngineSpec, TwinModel
+
+    cm = CapacityModel([TwinModel.fit(_cal())], EngineSpec(), 2.0, 0.1)
+    w = LiveWorkload(60, 1.0, 60, 512, 128, 0.1, 0.1, 1.0, 1.0, 1.0)
+    c1 = cm(w)
+    w.input_len = 514
+    assert cm(w) == c1 and len(cm._cache) == 1 and c1 > 0
+    assert cm.assess(w).verdict in ("ok", "tight", "over")
+
+
+def test_fitted_shape_inside_a_coarse_bucket():
+    # 1000 requests with TPOT around 28 ms (lognormal, sigma 0.1), vLLM's buckets 25 / 50 / 75 ms
+    rng = random.Random(3)
+    xs = [rng.lognormvariate(math.log(0.028), 0.1) for _ in range(1000)]
+    les = [0.01, 0.025, 0.05, 0.075, math.inf]
+    b = [(le, float(sum(x <= le for x in xs))) for le in les]
+    truth = sum(x <= 0.04 for x in xs) / 1000
+    linear = fraction_below(b, 0.04)
+    fitted = fraction_below(b, 0.04, mean=sum(xs) / len(xs))
+    assert abs(fitted - truth) < 0.03 and abs(linear - truth) > 0.2

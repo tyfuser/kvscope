@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import List, Optional, Sequence
 
 from kvscope import __version__
 from kvscope.live import run_live
@@ -1112,10 +1112,8 @@ def _run_ab_cmd(argv: Sequence[str]) -> int:
 
 
 def _run_headroom_cmd(argv: Sequence[str]) -> int:
-    from kvscope.headroom import assess, format_headroom, infer_workload, watch
-    from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities
-    from kvscope.validation import interval
+    from kvscope.headroom import CapacityModel, format_headroom, infer_workload, watch
+    from kvscope.twin import Calibration, EngineSpec, TwinModel
 
     parser = argparse.ArgumentParser(
         prog="kvscope headroom",
@@ -1151,18 +1149,7 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
         print(f"kvscope headroom: error: {exc}", file=sys.stderr)
         return 2
     spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
-    cache: Dict[tuple, float] = {}
-
-    def capacity(w):
-        if not models or w.rate < 0.05:
-            return None
-        b = round(w.burstiness or 1.0, 1)
-        key = (round(w.input_len, -1), round(w.output_len, -1), w.dist, b)
-        if key not in cache:
-            wl = Workload(max(8, int(w.input_len)), max(2, int(w.output_len)), w.dist, burstiness=b)
-            caps = predict_capacities(models, spec, wl, args.slo_ttft, args.slo_tpot, target=args.attain)
-            cache[key] = caps[len(caps) // 2] * factor
-        return cache[key]
+    capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot, args.attain, factor, points)
 
     if not args.json:
         print(f"kvscope headroom: reading {args.window:.0f}s of traffic from {url}", file=sys.stderr, flush=True)
@@ -1176,8 +1163,7 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
                       file=sys.stderr)  # fmt: skip
                 code = 1
             else:
-                cap = capacity(w)
-                h = assess(w, cap, interval(cap, points) if cap else None, args.slo_ttft, args.slo_tpot)
+                h = capacity.assess(w)
                 sys.stdout.write(json.dumps(h.to_dict()) + "\n" if args.json else "\n" + format_headroom(h))
                 sys.stdout.flush()
                 code = {"tight": 6, "over": 7}.get(h.verdict, 0)
@@ -1202,12 +1188,34 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--port", type=int, default=9400, help="Port to serve on (default: 9400).")
     parser.add_argument("--host", default="0.0.0.0", help="Address to bind (default: 0.0.0.0).")  # nosec B104
     parser.add_argument("--interval", type=float, default=5.0, help="Seconds between engine scrapes (5).")
+    parser.add_argument(
+        "--twin", nargs="+", metavar="CAL", help="Twin calibration(s): also export capacity and headroom."
+    )
+    parser.add_argument("--slo-ttft", type=float, default=1.0, help="With --twin: TTFT SLO in seconds (1).")
+    parser.add_argument("--slo-tpot", type=float, default=0.05, help="With --twin: TPOT SLO in seconds (0.05).")
+    parser.add_argument("--window", type=float, default=60.0, help="With --twin: seconds of traffic per estimate.")
+    parser.add_argument("--max-num-seqs", type=int, default=1024, help="With --twin: the server's batch cap.")
+    parser.add_argument("--max-num-batched-tokens", type=int, default=8192, help="With --twin: its token budget.")
     args = parser.parse_args(argv)
     url = args.target or discover_server()
     if url is None:
         print("kvscope exporter: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
-    srv = serve(Exporter(url, args.interval), args.host, args.port)
+    capacity = None
+    if args.twin:
+        from kvscope.headroom import CapacityModel
+        from kvscope.twin import Calibration, EngineSpec, TwinModel
+
+        try:
+            models = [
+                TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8")))) for f in args.twin
+            ]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"kvscope exporter: --twin: {exc}", file=sys.stderr)
+            return 2
+        spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens)
+        capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot)
+    srv = serve(Exporter(url, args.interval, capacity, args.window), args.host, args.port)
     print(f"kvscope exporter: {url} -> http://{args.host}:{args.port}/metrics", file=sys.stderr)
     try:
         threading.Event().wait()

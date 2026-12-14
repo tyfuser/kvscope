@@ -55,16 +55,46 @@ def delta_buckets(a: Buckets, b: Buckets) -> Buckets:
     return [(le, max(0.0, c - prev.get(le, 0.0))) for le, c in b]
 
 
-def fraction_below(b: Buckets, x: float) -> Optional[float]:
-    """Share of observations <= x, interpolating linearly inside the bucket that holds x."""
+def _lognorm_cdf(x: float, mu: float, sigma: float) -> float:
+    return 0.0 if x <= 0 else 0.5 * (1 + math.erf((math.log(x) - mu) / (sigma * math.sqrt(2))))
+
+
+def fit_lognormal(b: Buckets, mean: float) -> Optional[Tuple[float, float]]:
+    """(mu, sigma) of a lognormal with this mean whose CDF best matches the bucket counts."""
+    if not b or b[-1][1] <= 0 or mean <= 0:
+        return None
+    total = b[-1][1]
+    edges = [(le, c / total) for le, c in b if not math.isinf(le)]
+    best = None
+    for i in range(1, 300):
+        sigma = i / 100
+        mu = math.log(mean) - sigma * sigma / 2
+        err = sum((_lognorm_cdf(le, mu, sigma) - f) ** 2 for le, f in edges)
+        if best is None or err < best[0]:
+            best = (err, mu, sigma)
+    return None if best is None else (best[1], best[2])
+
+
+def fraction_below(b: Buckets, x: float, mean: Optional[float] = None) -> Optional[float]:
+    """Share of observations <= x. Exact at bucket edges; inside the bucket that holds x, it
+    follows a lognormal fitted to the buckets and the mean (from _sum/_count), else a straight line.
+
+    Latency buckets are coarse (vLLM's TPOT buckets jump from 25 to 50 ms): with most requests
+    at 27-32 ms a straight line puts 60% of them under 40 ms, the fitted shape nearly all.
+    """
     if not b or b[-1][1] <= 0:
         return None
     total, lo_le, lo_c = b[-1][1], 0.0, 0.0
+    fit = fit_lognormal(b, mean) if mean else None
     for le, c in b:
         if x <= le:
             if math.isinf(le):
                 return lo_c / total
             w = (x - lo_le) / (le - lo_le) if le > lo_le else 1.0
+            if fit is not None:
+                f_lo, f_hi = _lognorm_cdf(lo_le, *fit), _lognorm_cdf(le, *fit)
+                if f_hi - f_lo > 1e-9:
+                    w = (_lognorm_cdf(x, *fit) - f_lo) / (f_hi - f_lo)
             return (lo_c + w * (c - lo_c)) / total
         lo_le, lo_c = le, c
     return 1.0
@@ -134,7 +164,13 @@ def infer_workload(samples: Sequence[Sample], slo_ttft: float, slo_tpot: float) 
         return None
     mi, mo = d(_PROMPT + "_sum") / n_in, d(_GEN + "_sum") / n_out
     hb = {k: delta_buckets(a.hist.get(k, []), b.hist.get(k, [])) for k in b.hist}
-    tpot = next((hb[k] for k in _TPOT if k in hb), [])
+    tpot_name = next((k for k in _TPOT if k in hb), "")
+    tpot = hb.get(tpot_name, [])
+
+    def mean_of(name: str) -> Optional[float]:
+        n = d(name + "_count")
+        return d(name + "_sum") / n if n > 0 else None
+
     arrivals = b.in_system - a.in_system + d("vllm:request_success_total")
     return LiveWorkload(
         window_s=dt,
@@ -145,8 +181,8 @@ def infer_workload(samples: Sequence[Sample], slo_ttft: float, slo_tpot: float) 
         input_cv=bucket_cv(hb.get(_PROMPT, []), mi),
         output_cv=bucket_cv(hb.get(_GEN, []), mo),
         burstiness=arrival_burstiness(samples),
-        ttft_ok=fraction_below(hb.get(_TTFT, []), slo_ttft),
-        tpot_ok=fraction_below(tpot, slo_tpot),
+        ttft_ok=fraction_below(hb.get(_TTFT, []), slo_ttft, mean_of(_TTFT)),
+        tpot_ok=fraction_below(tpot, slo_tpot, mean_of(tpot_name) if tpot_name else None),
     )
 
 
@@ -188,6 +224,39 @@ def assess(w: LiveWorkload, capacity: Optional[float], iv: Optional[Tuple[float,
     if w.input_len > 0 and w.burstiness is None:
         h.notes.append("too few intervals to estimate burstiness; assumed Poisson")
     return h
+
+
+class CapacityModel:
+    """The twin's capacity for a live workload, cached by rounded workload (a prediction takes seconds)."""
+
+    def __init__(self, models, spec, slo_ttft: float, slo_tpot: float, target: float = 0.9, factor: float = 1.0,
+                 points=None):  # fmt: skip
+        from kvscope.validation import BUILTIN
+
+        self.models, self.spec, self.factor = list(models), spec, factor
+        self.slo_ttft, self.slo_tpot, self.target = slo_ttft, slo_tpot, target
+        self.points = BUILTIN if points is None else points
+        self._cache: Dict[tuple, float] = {}
+
+    def __call__(self, w: LiveWorkload) -> Optional[float]:
+        from kvscope.tune import Workload
+        from kvscope.twin import predict_capacities
+
+        if not self.models or w.rate < 0.05:
+            return None
+        b = round(w.burstiness or 1.0, 1)
+        key = (round(w.input_len, -1), round(w.output_len, -1), w.dist, b)
+        if key not in self._cache:
+            wl = Workload(max(8, int(w.input_len)), max(2, int(w.output_len)), w.dist, burstiness=b)
+            caps = predict_capacities(self.models, self.spec, wl, self.slo_ttft, self.slo_tpot, target=self.target)
+            self._cache[key] = caps[len(caps) // 2] * self.factor
+        return self._cache[key]
+
+    def assess(self, w: LiveWorkload) -> Headroom:
+        from kvscope.validation import interval
+
+        cap = self(w)
+        return assess(w, cap, interval(cap, self.points) if cap else None, self.slo_ttft, self.slo_tpot)
 
 
 def watch(url: str, window_s: float, every: float = 1.0, now: Callable[[], float] = time.time,
