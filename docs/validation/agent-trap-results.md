@@ -40,3 +40,26 @@ schedule without the surge) and calls a run TRAPPED only when the control holds 
 control degrades too, the verdict is OVERLOADED (exit 5), with advice to lower the rate.
 `--no-control` skips the control run. Under this rule, T1/T2 would read OVERLOADED and T7/T8
 TRAPPED. That is a reading after the fact; the confirmation run below tests it fresh.
+
+## Confirmation ([prereg 2](agent-trap-prereg2.md))
+
+| key | KV blocks | sessions/s | seed | expected | verdict | control after | surge run after |
+|---|---|---|---|---|---|---|---|
+| C1 | 16000 | 0.8 | 1 | TRAPPED | OVERLOADED | 14% SLO met, 9 waiting | 0% SLO met, 78 waiting |
+| C2 | 16000 | 0.8 | 2 | TRAPPED | OVERLOADED | degraded | 0% SLO met |
+| C3 | 4000 | 0.5 | 1 | OVERLOADED | OVERLOADED | degraded | 0% SLO met |
+
+**1 of 3 as expected: the pre-registration fails.** T7's trap did not replicate. At 0.8
+sessions/s with 16000 blocks, the no-surge control degraded on seeds 1 and 2, though it held
+on seed 0 (T8). That rate sits on an edge: random arrival bunching alone tips the server
+some of the time. A surge makes the tipping certain and deeper (0% vs 14% of SLOs met after
+it in C1), but we have no setting yet where the surge alone decides the outcome. We do not
+claim that the paper's trap was reproduced on vLLM.
+
+What holds up:
+- the built-in control did its job: without it, all three runs would have been reported as
+  surge traps;
+- the fake-engine trap (agent-trap.md) is still a reproduction of the mechanism, not of vLLM.
+
+Next: a rate sweep with several seeds per rate, to find the band where the control always
+holds and see whether a surge tips it there.
