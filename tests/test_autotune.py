@@ -347,6 +347,40 @@ def test_twin_proposes_a_change_when_the_diagnosis_has_none_left(tmp_path, seqs8
         assert "tried without gain" in result.stop_reason
 
 
+def test_runs_that_disagree_on_the_bottleneck_get_moves_for_each(tmp_path):
+    """A kept config whose two runs blame prefill and the batch cap gets both kinds of move."""
+    import urllib.request
+
+    port = _free_port()
+    cmd = [sys.executable, FAKE, "--max-num-seqs", "4", "--port", str(port)]
+    script = {  # (max-num-seqs, max-num-batched-tokens) -> [(rate, bottleneck), ...] per run
+        (4, 0): [(10.0, "batch_limit"), (10.0, "batch_limit")],
+        (8, 0): [(11.0, "prefill_compute"), (11.2, "batch_limit")],
+    }
+
+    def measure(url):
+        f = json.load(urllib.request.urlopen(url + "/kvscope-fake/flags", timeout=5))
+        runs = script.get((f["max_num_seqs"], f["max_num_batched_tokens"]))
+        rate, bn = runs.pop(0) if runs else (9.0, "decode_compute")
+        r = _report(bn, cap=f["max_num_seqs"])
+        r.max_sustainable_rate = rate
+        return r
+
+    lines = []
+    result = autotune(
+        cmd, Workload(32, 8), _cfg(), engine="vllm", max_trials=5, log_dir=tmp_path,
+        ready_timeout=30, progress=lines.append, measure=measure,
+    )  # fmt: skip
+    kept = result.trials[1]
+    assert kept.change == {"--max-num-seqs": "8"} and kept.decision.startswith("kept")
+    assert kept.bottlenecks == ["prefill_compute", "batch_limit"]
+    later = [t.change for t in result.trials[2:]]
+    assert {"--max-num-seqs": "16"} in later  # from the batch-cap diagnosis of run 2
+    assert any("--max-num-batched-tokens" in c for c in later)  # from the prefill diagnosis
+    assert any("runs disagree on the bottleneck" in m for m in lines)
+    assert result.to_dict()["trials"][1]["bottleneck_runs"] == ["prefill_compute", "batch_limit"]
+
+
 def test_autotune_measures_changes_the_twin_does_not_model(tmp_path):
     """Only batch cap and token budget are predicted; a KV-memory change is always measured."""
     from kvscope.autotune import TWIN_FLAGS

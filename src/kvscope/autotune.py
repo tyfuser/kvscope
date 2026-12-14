@@ -258,7 +258,10 @@ def propose_moves(
     moves: List[Move] = []
 
     configured_cap = current.get(batch_flag)
-    if report.bottleneck == "batch_limit" and cap and configured_cap and cap < 0.9 * configured_cap:
+    # Running is sampled, so at a small cap one fewer than the cap can be read: a plateau must
+    # be at least two sequences below it.
+    plateau = bool(cap and configured_cap and cap < 0.9 * configured_cap and configured_cap - cap >= 2)
+    if report.bottleneck == "batch_limit" and plateau:
         # Running plateaued well below the configured cap: the per-step token budget is what
         # admits requests, so a bigger cap would change nothing.
         chunk = current.get(chunk_flag, _DEFAULTS[engine][chunk_flag])
@@ -319,6 +322,12 @@ class Trial:
     settings: Dict[str, float] = field(default_factory=dict)  # resolved values from the server log
     repeats: List[float] = field(default_factory=list)  # max sustainable rate of each re-measurement
     predicted: Optional[float] = None  # the twin's capacity for this configuration, if it models it
+    repeat_reports: List[TuneReport] = field(default_factory=list)
+
+    @property
+    def bottlenecks(self) -> List[str]:
+        """Diagnosis of every measurement, first run first."""
+        return [r.bottleneck for r in ([self.report] if self.report else []) + self.repeat_reports]
 
     @property
     def rates(self) -> List[float]:
@@ -352,6 +361,7 @@ class Trial:
             "max_sustainable_rate": None if self.report is None else self.report.max_sustainable_rate,
             "max_sustainable_rate_runs": self.rates,
             "bottleneck": None if self.report is None else self.report.bottleneck,
+            "bottleneck_runs": self.bottlenecks,
             "decision": self.decision,
             "twin_prediction": None if self.predicted is None else round(self.predicted, 4),
             "tune": None if self.report is None else self.report.to_dict(),
@@ -542,6 +552,7 @@ def autotune(
             server.wait_ready()
             r = measure_fn(server.url)
             trial.repeats.append(r.max_sustainable_rate or 0.0)
+            trial.repeat_reports.append(r)
             say(f"  trial {trial.index} run {k}: {trial.repeats[-1]:.2f} req/s")
         except (LaunchError, ConnectionError) as exc:
             say(f"  trial {trial.index} run {k} failed: {str(exc).splitlines()[0]}")
@@ -587,7 +598,17 @@ def autotune(
         if not pending:
             assert best.report is not None
             current = _settings(best)
-            proposed = propose_moves(engine, best.report, current, allow_lossy)
+            # Runs of one config can disagree on the bottleneck (7B at --max-num-seqs 32: batch
+            # cap in one run, prefill in another); try the moves for each diagnosis.
+            proposed = []
+            for rep_ in [best.report, *best.repeat_reports]:
+                for m in propose_moves(engine, rep_, current, allow_lossy):
+                    if all(m.overrides != p.overrides for p in proposed):
+                        proposed.append(m)
+            if len(set(best.bottlenecks)) > 1:
+                say(
+                    f"  runs disagree on the bottleneck ({', '.join(dict.fromkeys(best.bottlenecks))}); trying moves for each"
+                )
             pending = [m for m in proposed if {**best.overrides, **m.overrides} not in tried]
             if not pending:
                 pending = twin_proposals(current)
