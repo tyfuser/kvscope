@@ -150,3 +150,11 @@ def test_cpu_work_per_sequence_bounds_the_step_instead_of_adding_to_it():
     assert abs(tiny.steps_per_s - base.steps_per_s) < 0.02 * base.steps_per_s  # below the GPU time: no effect
     big = simulate(dataclasses.replace(m, cpu_step_per_seq=1e-3), spec, wl, 8.0, 2.0, 0.1, 600, 0)
     assert big.steps_per_s < 0.8 * base.steps_per_s  # above it: the CPU sets the pace
+
+
+def test_bursts_cost_capacity_at_the_same_mean_rate():
+    m = TwinModel.fit(_cal())
+    spec = EngineSpec(64, 8192, None)
+    smooth = simulate(m, spec, Workload(256, 32), 40.0, 0.3, 0.05, 3000, 0)
+    bursty = simulate(m, spec, Workload(256, 32, burstiness=3.0), 40.0, 0.3, 0.05, 3000, 0)
+    assert bursty.ttft_p90 > smooth.ttft_p90

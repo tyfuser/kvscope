@@ -70,6 +70,10 @@ class Workload:
     the given mean (sigma 0.6, clipped to [1/4, 4] x mean), which is closer to chat traffic.
     A dataset is a JSONL file with {"prompt": ..., "max_tokens": ...} or ShareGPT-style
     {"conversations": [{"value": ...}, {"value": ...}]} rows.
+
+    Arrivals are Poisson by default (burstiness 1). Production LLM traffic is burstier: its
+    inter-arrival times have a coefficient of variation above 1 (BurstGPT, ServeGen). With
+    burstiness = CV > 1 they are Gamma-distributed with that CV and the same mean rate.
     """
 
     def __init__(
@@ -79,9 +83,13 @@ class Workload:
         dist: str = "fixed",
         dataset: Optional[str] = None,
         seed: int = 0,
+        burstiness: float = 1.0,
     ):
         if dist not in ("fixed", "lognormal"):
             raise ValueError(f"unknown length distribution: {dist}")
+        if not burstiness > 0:
+            raise ValueError("burstiness (the CV of inter-arrival times) must be positive")
+        self.burstiness = burstiness
         self.input_len = input_len
         self.output_len = output_len
         self.dist = dist
@@ -93,9 +101,17 @@ class Workload:
                 raise ValueError(f"no usable rows in {dataset}")
 
     def describe(self) -> str:
+        bursty = f", bursty arrivals (CV {self.burstiness:g})" if self.burstiness != 1.0 else ""
         if self.rows:
-            return f"dataset ({len(self.rows)} rows)"
-        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist})"
+            return f"dataset ({len(self.rows)} rows){bursty}"
+        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist}){bursty}"
+
+    def gap(self, rng: random.Random, rate: float) -> float:
+        """Time to the next arrival: exponential (Poisson), or Gamma with CV = burstiness."""
+        if self.burstiness == 1.0:
+            return rng.expovariate(rate)
+        k = 1.0 / (self.burstiness * self.burstiness)
+        return rng.gammavariate(k, 1.0 / (k * rate))
 
     def _length(self, mean: int, rng: random.Random) -> int:
         if self.dist == "fixed":
@@ -748,7 +764,7 @@ def open_loop_level(
     block = 0.0
     decided = "fixed" if adaptive is None else "limit"
     last_check = 0.0
-    next_at = rng.expovariate(rate)
+    next_at = workload.gap(rng, rate)
     # Incremental state for check(): it runs every second, so it must not rescan the level.
     # Outcomes in the settled prefix are final (a request past its bound can no longer meet
     # both SLOs), so the prefix only grows.
@@ -833,7 +849,7 @@ def open_loop_level(
         if time.perf_counter() - start > stop_at + max(10.0, 0.25 * stop_at):
             break
         at = next_at
-        next_at += rng.expovariate(rate)
+        next_at += workload.gap(rng, rate)
         arrivals.append(at)
         jobs.append(workload.sample(rng))
         results.append(None)

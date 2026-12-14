@@ -333,6 +333,12 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
     parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+    parser.add_argument(
+        "--burstiness",
+        type=float,
+        default=1.0,
+        help="CV of inter-arrival times: 1 is Poisson (default); production traffic is often 2-4.",
+    )
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
         "--duration",
@@ -362,7 +368,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         return 1
     try:
         rates = [float(x) for x in args.rates.split(",") if x.strip()] if args.rates else None
-        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed)
+        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness)
     except (ValueError, OSError) as exc:
         print(f"kvscope tune: error: {exc}", file=sys.stderr)
         return 2
@@ -438,6 +444,12 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
     parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+    parser.add_argument(
+        "--burstiness",
+        type=float,
+        default=1.0,
+        help="CV of inter-arrival times: 1 is Poisson (default); production traffic is often 2-4.",
+    )
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
         "--duration",
@@ -483,7 +495,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         print(f"engine: {engine}\nport:   {port}\nbase:   {format_command(cmd)}")
         return 0
     try:
-        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed)
+        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness)
     except (ValueError, OSError) as exc:
         print(f"kvscope autotune: error: {exc}", file=sys.stderr)
         return 2
@@ -576,6 +588,9 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     pr.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
     pr.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     pr.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+    pr.add_argument(
+        "--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson, the default)."
+    )
     pr.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
     pr.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
     pr.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
@@ -617,7 +632,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
-    workload = Workload(args.input_len, args.output_len, args.dist)
+    workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
     rows = []
     for n in seqs:
         for b in mbts:

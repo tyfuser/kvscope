@@ -530,3 +530,17 @@ def test_a_verdict_ends_the_level_even_when_the_client_is_behind_schedule():
     )
     assert lv.decided == "fail"
     assert time.perf_counter() - t < 15.0
+
+
+def test_bursty_arrivals_keep_the_rate_and_raise_the_cv():
+    rng = random.Random(3)
+    for cv in (1.0, 3.0):
+        w = Workload(32, 8, burstiness=cv)
+        gaps = [w.gap(rng, 10.0) for _ in range(40000)]
+        mean = sum(gaps) / len(gaps)
+        sd = math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps))
+        assert mean == pytest.approx(0.1, rel=0.05)
+        assert sd / mean == pytest.approx(cv, rel=0.08)
+    assert "bursty arrivals (CV 3)" in Workload(32, 8, burstiness=3).describe()
+    with pytest.raises(ValueError):
+        Workload(32, 8, burstiness=0)

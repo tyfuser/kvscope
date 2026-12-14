@@ -913,12 +913,12 @@ def simulate(
     token_ratio: float = 1.0,
     token_offset: int = 0,
 ) -> SimResult:
-    """Discrete-event simulation of a vLLM-style scheduler under Poisson arrivals."""
+    """Discrete-event simulation of a vLLM-style scheduler (Poisson or bursty arrivals, see Workload)."""
     rng = random.Random(seed * 7919 + int(rate * 1000))
     arrivals: List[_Req] = []
     t = 0.0
     for _ in range(n_requests):
-        t += rng.expovariate(rate)
+        t += workload.gap(rng, rate)
         n_in, n_out = _lengths(workload, rng)
         arrivals.append(_Req(t, max(1, int(n_in * token_ratio) + token_offset), n_out))
     horizon = t
