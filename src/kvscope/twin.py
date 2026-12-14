@@ -1217,22 +1217,31 @@ def _predict_job(job) -> float:
     return predict_capacity(model, spec, workload, slo_ttft, slo_tpot, **kw)
 
 
+def predict_many(
+    jobs: Sequence[Tuple[TwinModel, EngineSpec, Workload, float, float, Dict[str, object]]],
+) -> List[float]:
+    """predict_capacity for each (model, spec, workload, slo_ttft, slo_tpot, kwargs) job, in
+    parallel processes (each takes seconds to tens of seconds), in the order given."""
+    if len(jobs) <= 1:
+        return [_predict_job(j) for j in jobs]
+    import multiprocessing
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    workers = max(1, min(len(jobs), os.cpu_count() or 1))
+    try:
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as ex:
+            return list(ex.map(_predict_job, jobs))
+    except (OSError, RuntimeError):  # no processes available here: do it in this one
+        return [_predict_job(j) for j in jobs]
+
+
 def predict_capacities(
     models: Sequence[TwinModel], spec: EngineSpec, workload: Workload, slo_ttft: float, slo_tpot: float, **kw
 ) -> List[float]:
-    """predict_capacity for each model, in parallel processes (each takes tens of seconds), sorted."""
-    jobs = [(m, spec, workload, slo_ttft, slo_tpot, kw) for m in models]
-    if len(jobs) == 1:
-        return [_predict_job(jobs[0])]
-    import multiprocessing
-    from concurrent.futures import ProcessPoolExecutor
-
-    try:
-        ctx = multiprocessing.get_context("spawn")
-        with ProcessPoolExecutor(max_workers=len(jobs), mp_context=ctx) as ex:
-            return sorted(ex.map(_predict_job, jobs))
-    except (OSError, RuntimeError):  # no processes available here: do it in this one
-        return sorted(_predict_job(j) for j in jobs)
+    """predict_capacity for each model (several calibrations of one server), sorted."""
+    return sorted(predict_many([(m, spec, workload, slo_ttft, slo_tpot, kw) for m in models]))
 
 
 def predict_capacity_range(

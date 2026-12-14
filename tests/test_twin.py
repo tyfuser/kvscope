@@ -158,3 +158,41 @@ def test_bursts_cost_capacity_at_the_same_mean_rate():
     smooth = simulate(m, spec, Workload(256, 32), 40.0, 0.3, 0.05, 3000, 0)
     bursty = simulate(m, spec, Workload(256, 32, burstiness=3.0), 40.0, 0.3, 0.05, 3000, 0)
     assert bursty.ttft_p90 > smooth.ttft_p90
+
+
+def test_report_page_and_plan(tmp_path, capsys):
+    import json
+
+    from kvscope.cli import main
+    from kvscope.report import build_report, render_html
+
+    m = TwinModel.fit(_cal())
+    data = build_report([m], "m", EngineSpec(64, 8192, None), Workload(256, 32), 0.5, 0.05)
+    cap = data["capacity"]["median"]
+    assert cap > 0 and data["bottleneck"] in (
+        "kv_memory",
+        "batch_limit",
+        "decode_compute",
+        "prefill_compute",
+        "unknown",
+    )
+    assert (
+        len(data["heatmap"]) == 24
+        and data["best_config"]["capacity"] >= max(h["capacity"] for h in data["heatmap"]) * 0.995
+    )
+    assert [b["cv"] for b in data["burstiness"]] == [1.0, 1.5, 2.0, 3.0]
+    assert any("KV cache x2" in k["label"] for k in data["knobs"])
+    page = render_html(data)
+    assert page.startswith("<!DOCTYPE html>") and "</html>" in page
+    assert json.loads(page.split("id='kvscope-data'>")[1].split("</script>")[0].replace("<\\/", "</")) == json.loads(
+        json.dumps(data)
+    )
+    f = tmp_path / "cal.json"
+    f.write_text(json.dumps(_cal().to_dict()))
+    rc = main(["twin", "plan", str(f), "--input-len", "256", "--output-len", "32", "--slo-ttft", "0.5",
+               "--slo-tpot", "0.05", "--max-num-seqs", "64", "--peak-rate", str(round(cap * 2.5, 2)),
+               "--gpu-hour-cost", "2", "--json"])  # fmt: skip
+    assert rc == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["replicas"] == 3  # 2.5x one replica's capacity, 10% headroom
+    assert plan["cost_per_million_output_tokens"] > 0

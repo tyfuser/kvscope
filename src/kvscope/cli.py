@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
+import statistics
 import sys
 import time
 from pathlib import Path
@@ -600,6 +602,30 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     )
     pr.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
     pr.add_argument("--json", action="store_true", help="Print JSON.")
+    rp = sub.add_parser(
+        "report",
+        help="One HTML page: capacity and its limit, what each knob is worth, the best config, bursty traffic.",
+    )
+    rp.add_argument("calibration", nargs="+", help="Calibration file(s) of one server.")
+    pl = sub.add_parser("plan", help="How many replicas a peak rate needs, and what a million tokens costs.")
+    pl.add_argument("calibration", nargs="+", help="Calibration file(s) of one server.")
+    pl.add_argument("--peak-rate", type=float, required=True, help="Peak request rate to serve, req/s.")
+    pl.add_argument("--gpus-per-replica", type=int, default=1, help="GPUs one server uses (default: 1).")
+    pl.add_argument("--gpu-hour-cost", type=float, default=0.0, help="Price of one GPU-hour, for the cost line.")
+    pl.add_argument("--headroom", type=float, default=0.1, help="Spare capacity to keep (default: 0.1 = 10%%).")
+    for q in (rp, pl):
+        q.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
+        q.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
+        q.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
+        q.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+        q.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+        q.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+        q.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
+        q.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
+        q.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+        q.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
+        q.add_argument("--json", action="store_true", help="Print JSON.")
+    rp.add_argument("--out", default="kvscope-report.html", help="Where to write the page (kvscope-report.html).")
     args = parser.parse_args(argv)
 
     if args.cmd == "calibrate":
@@ -621,6 +647,9 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         Path(out).write_text(json.dumps(cal.to_dict(), indent=1) + "\n", encoding="utf-8")
         print(f"calibrated {cal.model} in {cal.seconds:.0f}s -> {out}")
         return 0
+
+    if args.cmd in ("report", "plan"):
+        return _run_twin_report(args)
 
     try:
         models = [
@@ -656,6 +685,60 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         if r["warning"]:
             print(f"    warning: {r['warning']}")
     print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
+    return 0
+
+
+def _run_twin_report(args: argparse.Namespace) -> int:
+    from kvscope.report import PREDICT_KW, build_report, render_html
+    from kvscope.tune import Workload
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities
+
+    try:
+        cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: error: {exc}", file=sys.stderr)
+        return 2
+    models = [TwinModel.fit(c) for c in cals]
+    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+
+    def say(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    if args.cmd == "report":
+        data = build_report(models, cals[0].model, spec, workload, args.slo_ttft, args.slo_tpot, args.attain, say)
+        Path(args.out).write_text(render_html(data), encoding="utf-8")
+        if args.json:
+            sys.stdout.write(json.dumps(data, indent=2) + "\n")
+        else:
+            c = data["capacity"]
+            print(f"{c['median']:.2f} req/s predicted ({data['workload']}) -> {args.out}")  # type: ignore[index]
+        return 0
+
+    say(f"predicting capacity from {len(models)} calibration(s)")
+    caps = predict_capacities(models, spec, workload, args.slo_ttft, args.slo_tpot, target=args.attain, **PREDICT_KW)
+    cap = statistics.median(caps)
+    if cap <= 0:
+        print("kvscope twin: no rate meets these SLOs on this server.", file=sys.stderr)
+        return 1
+    usable = cap * (1 - args.headroom)
+    replicas = math.ceil(args.peak_rate / usable)
+    gpus = replicas * args.gpus_per_replica
+    tok_per_h = cap * args.output_len * 3600  # output tokens per replica-hour at capacity
+    cost = args.gpu_hour_cost * args.gpus_per_replica / tok_per_h * 1e6 if args.gpu_hour_cost else None
+    plan = {"workload": workload.describe(), "capacity_per_replica": cap, "range": [caps[0], caps[-1]],
+            "usable_per_replica": usable, "peak_rate": args.peak_rate, "replicas": replicas, "gpus": gpus,
+            "cost_per_million_output_tokens": cost}  # fmt: skip
+    if args.json:
+        sys.stdout.write(json.dumps(plan, indent=2) + "\n")
+        return 0
+    rng = f" (range {caps[0]:.2f}-{caps[-1]:.2f})" if len(caps) > 1 else ""
+    print(f"workload: {workload.describe()}; SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms")
+    print(f"  one replica sustains {cap:.2f} req/s{rng}; with {args.headroom:.0%} headroom {usable:.2f}")
+    print(f"  {args.peak_rate:g} req/s at peak needs {replicas} replica(s), {gpus} GPU(s)")
+    if cost is not None:
+        print(f"  at capacity: {cost:.3f} per million output tokens ({args.gpu_hour_cost:g} per GPU-hour)")
+    print("predicted by the twin (experimental); confirm one replica with `kvscope tune` before buying.")
     return 0
 
 
