@@ -192,6 +192,21 @@ With five or more checks, `--validation` also corrects the twin by its median er
 server, so it learns from every scenario you measure. A plan edited after it was made is
 refused.
 
+## More from `tune`, and kvscope in Grafana
+
+- **Real traces**: `kvscope tune --trace mooncake.jsonl` replays a trace's lengths and burst
+  pattern, scaled to each tested rate. Mooncake traces carry prefix block hashes; kvscope
+  gives equal hashes equal text, so the trace's prefix sharing reaches the cache. BurstGPT CSV
+  and plain `time,input_len,output_len` files work too.
+- **Energy**: `kvscope tune --gpu-power` (on the GPU host) samples nvidia-smi and reports
+  watts, output tokens per joule and joules per SLO-meeting request at each rate.
+- **Speculative decoding**: the dashboard shows draft acceptance and tokens per verify step,
+  and warns when acceptance is low at a large batch, where speculation can cost more than it
+  saves.
+- **Prometheus**: `kvscope exporter http://localhost:8000 --port 9400` serves what kvscope
+  derives (prefix hit rate per interval, status, preemptions/s, the trap flag) for Grafana
+  and alerts, e.g. `kvscope_trap == 1`.
+
 ## Catch slowdowns in CI: `compare`
 
 Did the vLLM upgrade, the new image or the changed flag cost capacity? Save a `tune` report

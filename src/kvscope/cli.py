@@ -9,6 +9,7 @@ import os
 import shutil
 import statistics
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import List, Optional, Sequence
@@ -343,6 +344,11 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     )
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
+        "--trace",
+        help="Replay a request trace (Mooncake JSONL with prefix hashes, BurstGPT CSV, or time/input_len/"
+        "output_len): its lengths and burst pattern, scaled to each tested rate.",
+    )
+    parser.add_argument(
         "--duration",
         type=float,
         help="Fixed measured seconds per rate. Default: adaptive, each rate runs until its result is clear.",
@@ -365,6 +371,12 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument(
         "--baseline", help="An earlier `--out` report: exit 3 if capacity fell more than --tolerance (for CI)."
     )
+    parser.add_argument(
+        "--gpu-power",
+        nargs="?",
+        const="",
+        help="Sample GPU power with nvidia-smi (on the GPU host) for tokens per joule; optional GPU ids, e.g. 0,1.",
+    )
     parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop vs --baseline (0.10).")
     args = parser.parse_args(argv)
     baseline = None
@@ -383,7 +395,9 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         return 1
     try:
         rates = [float(x) for x in args.rates.split(",") if x.strip()] if args.rates else None
-        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness)
+        workload = Workload(
+            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+        )
     except (ValueError, OSError) as exc:
         print(f"kvscope tune: error: {exc}", file=sys.stderr)
         return 2
@@ -399,6 +413,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         max_concurrency=max(1, args.max_concurrency),
         seed=args.seed,
         client_procs=args.client_procs or default_client_procs(),
+        power_gpus=None if args.gpu_power is None else [int(x) for x in args.gpu_power.split(",") if x.strip()],
     )
 
     def progress(msg: str) -> None:
@@ -494,6 +509,11 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
     )
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
+        "--trace",
+        help="Replay a request trace (Mooncake JSONL with prefix hashes, BurstGPT CSV, or time/input_len/"
+        "output_len): its lengths and burst pattern, scaled to each tested rate.",
+    )
+    parser.add_argument(
         "--duration",
         type=float,
         help="Fixed measured seconds per rate. Default: adaptive, each rate runs until its result is clear.",
@@ -537,7 +557,9 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         print(f"engine: {engine}\nport:   {port}\nbase:   {format_command(cmd)}")
         return 0
     try:
-        workload = Workload(args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness)
+        workload = Workload(
+            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+        )
     except (ValueError, OSError) as exc:
         print(f"kvscope autotune: error: {exc}", file=sys.stderr)
         return 2
@@ -1002,6 +1024,34 @@ def _run_agent_cmd(argv: Sequence[str]) -> int:
     return 4 if rep.verdict == "trapped" else 0
 
 
+def _run_exporter_cmd(argv: Sequence[str]) -> int:
+    from kvscope.exporter import Exporter, serve
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope exporter",
+        description="Serve kvscope's diagnosis (windowed prefix hit rate, status, prefix-cache trap flag, "
+        "spec-decode acceptance) as Prometheus metrics on /metrics.",
+    )
+    parser.add_argument("target", nargs="?", help="Engine base URL (default: auto-detect).")
+    parser.add_argument("--port", type=int, default=9400, help="Port to serve on (default: 9400).")
+    parser.add_argument("--host", default="0.0.0.0", help="Address to bind (default: 0.0.0.0).")  # nosec B104
+    parser.add_argument("--interval", type=float, default=5.0, help="Seconds between engine scrapes (5).")
+    args = parser.parse_args(argv)
+    url = args.target or discover_server()
+    if url is None:
+        print("kvscope exporter: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
+        return 1
+    srv = serve(Exporter(url, args.interval), args.host, args.port)
+    print(f"kvscope exporter: {url} -> http://{args.host}:{args.port}/metrics", file=sys.stderr)
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.shutdown()
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if args_list:
@@ -1013,6 +1063,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_validate_cmd(args_list[1:])
         if args_list[0] == "agent":
             return _run_agent_cmd(args_list[1:])
+        if args_list[0] == "exporter":
+            return _run_exporter_cmd(args_list[1:])
         if args_list[0] == "compare":
             return _run_compare_cmd(args_list[1:])
         if args_list[0] == "twin":

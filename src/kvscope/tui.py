@@ -39,6 +39,8 @@ _TIER_ROWS = (
     ("block_lifetime_s", "Avg block lifetime", _fmt_seconds),
     ("block_idle_before_evict_s", "Avg idle before eviction", _fmt_seconds),
     ("block_reuse_gap_s", "Avg block reuse gap", _fmt_seconds),
+    ("spec_acceptance", "Spec decode acceptance", lambda v: f"{v * 100.0:.1f}%"),
+    ("spec_tokens_per_step", "Spec decode tokens/step", lambda v: f"{v:.2f}"),
 )
 
 STATUS_TEXT = {

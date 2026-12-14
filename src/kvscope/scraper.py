@@ -212,6 +212,16 @@ def extract_kv_tiers(
         _windowed_ratio(metrics, prev, "vllm:kv_block_reuse_gap_seconds_sum", "vllm:kv_block_reuse_gap_seconds_count"),
     )
 
+    # Speculative decoding (vLLM v1): share of draft tokens accepted, and tokens per verify step.
+    acc = _windowed_ratio(
+        metrics, prev, "vllm:spec_decode_num_accepted_tokens_total", "vllm:spec_decode_num_draft_tokens_total"
+    )
+    put("spec_acceptance", None if acc is None else max(0.0, min(1.0, acc)))
+    per = _windowed_ratio(
+        metrics, prev, "vllm:spec_decode_num_accepted_tokens_total", "vllm:spec_decode_num_drafts_total"
+    )
+    put("spec_tokens_per_step", None if per is None else 1.0 + per)
+
     used, total = metrics.get("sglang:hicache_host_used_tokens"), metrics.get("sglang:hicache_host_total_tokens")
     if used is not None and total:
         put("host_tier_usage", max(0.0, min(1.0, used / total)))
@@ -329,6 +339,19 @@ def diagnose(snap: "KVMetricsSnapshot") -> List[Dict[str, str]]:
                     ),
                 }
             )
+
+    acc = snap.kv_tiers.get("spec_acceptance")
+    if acc is not None and acc < 0.5 and snap.requests_running >= 32:
+        hints.append(
+            {
+                "level": "warn",
+                "text": (
+                    f"Speculative decoding accepts only {acc * 100:.0f}% of draft tokens with {snap.requests_running} "
+                    "running. At large batches decode is compute-bound, so rejected drafts cost real time and "
+                    "speculation can be slower than none. Measure with it off: `kvscope tune --baseline` on both."
+                ),
+            }
+        )
 
     hit = snap.prefix_cache_hit_rate
     if hit is not None and hit < 0.3 and snap.requests_running > 0:

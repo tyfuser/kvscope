@@ -29,6 +29,14 @@ All notable changes to this project are documented here. The format follows
   recent level and stays there while the KV cache is full and requests wait.
 - The test fake engine has an optional LRU prefix cache; `docs/validation/trap_demo.py`
   reproduces a trap without a GPU.
+- **`tune --trace`**: replay a request trace (Mooncake JSONL with prefix hashes, BurstGPT
+  CSV, or time/input_len/output_len), scaled to each tested rate.
+- **`tune --gpu-power`**: GPU power per rate via nvidia-smi; tokens per joule and joules per
+  SLO-meeting request.
+- **Speculative decoding** in the dashboard: draft acceptance and tokens per step, with a
+  warning when acceptance is low at large batches.
+- **`kvscope exporter`**: kvscope's diagnosis as Prometheus metrics (`kvscope_trap`,
+  `kvscope_status`, windowed prefix hit rate, ...).
 - **Prediction intervals**: `twin predict`, `report` and `plan` give an 80% interval (split
   conformal over 18 pre-registered checks; leave-one-out coverage 15/18). `plan` also says
   how many replicas the low end needs.

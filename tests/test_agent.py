@@ -70,3 +70,46 @@ def test_live_detector_flags_a_trap_and_not_a_brief_dip():
     assert detect_trap(dip[-1], dip[:-1]) is None  # recovered
     cold = healthy + [_snap(t, 0.15, 0.5, 0) for t in range(60, 120)]
     assert detect_trap(cold[-1], cold[:-1]) is None  # hit rate fell but the cache is not full: new traffic
+
+
+def test_speculative_decoding_acceptance_and_its_warning():
+    from kvscope.scraper import MetricsScraper
+
+    def text(acc, draft, drafts, running):
+        return (
+            f"vllm:num_requests_running {running}\nvllm:num_requests_waiting 0\nvllm:kv_cache_usage_perc 0.5\n"
+            f"vllm:spec_decode_num_accepted_tokens_total {acc}\nvllm:spec_decode_num_draft_tokens_total {draft}\n"
+            f"vllm:spec_decode_num_drafts_total {drafts}\n"
+        )
+
+    s = MetricsScraper()
+    s.parse_snapshot(text(0, 0, 0, 64), timestamp=0)
+    snap = s.parse_snapshot(text(300, 1000, 250, 64), timestamp=1)
+    assert snap.kv_tiers["spec_acceptance"] == pytest.approx(0.3)
+    assert snap.kv_tiers["spec_tokens_per_step"] == pytest.approx(2.2)
+    assert any("Speculative decoding accepts only 30%" in h["text"] for h in snap.hints)
+    small = MetricsScraper()
+    small.parse_snapshot(text(0, 0, 0, 4), timestamp=0)
+    assert not any("Speculative" in h["text"] for h in small.parse_snapshot(text(300, 1000, 250, 4), 1).hints)
+
+
+def test_exporter_serves_derived_metrics():
+    import urllib.request
+
+    from kvscope.exporter import Exporter, serve
+
+    eng = FakeEngine(cap=4)
+    srv, url = start_fake(eng)
+    ex = Exporter(url, interval=0.05)
+    out = serve(ex, "127.0.0.1", 0)
+    try:
+        import time
+
+        time.sleep(0.3)
+        body = urllib.request.urlopen(f"http://127.0.0.1:{out.server_address[1]}/metrics", timeout=5).read().decode()
+    finally:
+        ex.stop.set()
+        out.shutdown()
+        srv.shutdown()
+    assert "kvscope_up 1" in body and "kvscope_trap 0" in body
+    assert 'kvscope_status{status="IDLE"} 1' in body and "kvscope_kv_cache_usage" in body
