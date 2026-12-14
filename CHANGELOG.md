@@ -37,6 +37,9 @@ All notable changes to this project are documented here. The format follows
   warning when acceptance is low at large batches.
 - **`kvscope exporter`**: kvscope's diagnosis as Prometheus metrics (`kvscope_trap`,
   `kvscope_status`, windowed prefix hit rate, ...).
+- **Interactive report**: a "Try it" panel with SLO sliders (15 simulated SLO points) and a
+  planner (peak load, headroom, GPU price -> replicas, the interval's worst case, cost per
+  million output tokens), all in the page.
 - **Prediction intervals**: `twin predict`, `report` and `plan` give an 80% interval (split
   conformal over 18 pre-registered checks; leave-one-out coverage 15/18). `plan` also says
   how many replicas the low end needs.

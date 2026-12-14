@@ -32,6 +32,8 @@ from kvscope.validation import BUILTIN, ValidationPoint, interval
 # Gains below this are inside the twin's error (held-out mean 9%; knobs-results.md).
 MIN_CLEAR_GAIN = 0.10
 SEQS_GRID = (32, 64, 128, 256, 512, 1024)
+TTFT_MULT = (0.5, 1.0, 2.0)  # the interactive SLO panel: multiples of the SLOs asked for
+TPOT_MULT = (0.5, 0.75, 1.0, 1.5, 2.0)
 MBT_GRID = (2048, 4096, 8192, 16384)
 CV_GRID = (1.0, 1.5, 2.0, 3.0)
 # the settings the held-out validations used
@@ -106,9 +108,13 @@ def build_report(
     jobs += [(m, dataclasses.replace(spec, max_num_seqs=n, max_batched_tokens=b), workload, slo_ttft, slo_tpot, kw)
              for n, b in grid]  # fmt: skip
     jobs += [(m, spec, _wl(workload, burstiness=cv), slo_ttft, slo_tpot, kw) for cv in cvs]
+    slo_pts = [(a * slo_ttft, b * slo_tpot) for a in TTFT_MULT for b in TPOT_MULT]
+    jobs += [(m, spec, workload, t, p, kw) for t, p in slo_pts]
     say(f"simulating {len(jobs)} what-ifs")
     res = predict_many(jobs)
-    k_res, g_res, c_res = res[: len(knobs)], res[len(knobs) : len(knobs) + len(grid)], res[len(knobs) + len(grid) :]
+    n_k, n_g = len(knobs), len(grid)
+    k_res, g_res = res[:n_k], res[n_k : n_k + n_g]
+    c_res, s_res = res[n_k + n_g : n_k + n_g + len(cvs)], res[n_k + n_g + len(cvs) :]
 
     burst = sorted([(workload.burstiness, cap)] + list(zip(cvs, c_res)))
     diag = diagnose(m, spec, workload, cap, slo_ttft, slo_tpot)
@@ -118,6 +124,7 @@ def build_report(
         k_res = [c * correction for c in k_res]
         g_res = [c * correction for c in g_res]
         burst = [(cv, c * correction) for cv, c in burst]
+        s_res = [c * correction for c in s_res]
     heat = [{"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": c} for (n, b), c in zip(grid, g_res)]
     top = max(h["capacity"] for h in heat)
     # Configs within 0.5% (the bisection's resolution) tie; prefer the one closest to yours.
@@ -148,6 +155,12 @@ def build_report(
         "heatmap": heat,
         "best_config": best,
         "burstiness": [{"cv": cv, "capacity": c} for cv, c in burst],
+        "slo_grid": {
+            "ttft_s": [a * slo_ttft for a in TTFT_MULT],
+            "tpot_s": [b * slo_tpot for b in TPOT_MULT],
+            "capacity": [s_res[i * len(TPOT_MULT) : (i + 1) * len(TPOT_MULT)] for i in range(len(TTFT_MULT))],
+        },
+        "output_len": workload.output_len,
         "interval_80": interval(cap, points),
         "correction": correction,
         "trust": trust or f"{len(points)} pre-registered checks",
@@ -242,6 +255,14 @@ border-radius:7px;padding:3px 9px;font-size:12.5px}
 .neg{color:var(--loss)}.pos{color:var(--gain)}
 .grid2{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-top:12px}
 .panel{padding:18px 20px 16px;margin-top:12px}
+.try{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.ctl{display:grid;grid-template-columns:110px 1fr 74px;align-items:center;gap:10px;margin:8px 0;font-size:12.5px;color:var(--text-secondary)}
+.ctl output,.ctl b{color:var(--text-primary);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl input[type=number]{width:70px;padding:3px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface-2);color:var(--text-primary)}
+.big{font-size:30px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big small{font-size:13px;color:var(--text-secondary);font-weight:500;margin-left:4px}
+.sub{font-size:12.5px;color:var(--text-secondary);margin-top:2px}
 .grid2 .panel{margin-top:0}
 .panel h2{font-size:14.5px;font-weight:600;margin:0;letter-spacing:-.005em}
 .panel .desc{font-size:12.5px;color:var(--text-secondary);margin:3px 0 14px}
@@ -275,10 +296,26 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surf
 border-radius:8px;font-size:12px;line-height:1.45;opacity:0;transition:opacity .1s;max-width:300px;z-index:9;
 box-shadow:0 4px 16px rgba(0,0,0,.18)}
 #tip b{font-weight:600}
-@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.valwrap{grid-template-columns:1fr}}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.valwrap,.try{grid-template-columns:1fr}}
 """
 
 _JS = """
+const D=JSON.parse(document.getElementById('kvscope-data').textContent);
+const $=id=>document.getElementById(id);
+function fmt(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
+function slo(){const g=D.slo_grid;if(!g||!$('s-ttft'))return;const i=+$('s-ttft').value,j=+$('s-tpot').value;
+ const c=g.capacity[i][j],base=D.capacity.median;$('s-ttft-v').textContent=fmt(g.ttft_s[i],2).replace(/\\.?0+$/,'')+' s';
+ $('s-tpot-v').textContent=fmt(g.tpot_s[j]*1000,0)+' ms';$('s-cap').textContent=fmt(c,2);
+ const ch=base?c/base-1:0;$('s-ch').textContent=(ch>=0?'+':'−')+fmt(Math.abs(ch)*100,0)+'% vs your SLOs';
+ $('s-ch').className=ch>0.005?'pos':ch<-0.005?'neg':'';}
+function plan(){if(!$('p-peak'))return;const cap=D.capacity.median,iv=D.interval_80,peak=+$('p-peak').value,
+ h=+$('p-head').value/100,cost=+$('p-cost').value;$('p-peak-v').textContent=fmt(peak,0)+' req/s';
+ $('p-head-v').textContent=fmt(h*100,0)+'%';const r=cap>0?Math.ceil(peak/(cap*(1-h))):0;
+ const rl=iv?Math.ceil(peak/(iv[0]*(1-h))):r;$('p-rep').textContent=r;
+ $('p-low').textContent=rl>r?'up to '+rl+' if capacity is at the low end of its 80% interval':'covers the 80% interval too';
+ const tok=cap*D.output_len*3600;$('p-usd').textContent=cost>0&&tok>0?'$'+fmt(cost/tok*1e6,3):'—';}
+['s-ttft','s-tpot'].forEach(id=>$(id)&&$(id).addEventListener('input',slo));
+['p-peak','p-head','p-cost'].forEach(id=>$(id)&&$(id).addEventListener('input',plan));slo();plan();
 const tip=document.getElementById('tip');
 document.querySelectorAll('[data-tip]').forEach(el=>{
  el.addEventListener('mousemove',e=>{const [h,...r]=el.dataset.tip.split('|');
@@ -311,6 +348,33 @@ def _f(x: object) -> float:
 def _pct(x: float) -> str:
     s = f"{x:+.0%}"
     return s.replace("-", "−")
+
+
+def _try_panel(data: Dict[str, object], med: float) -> str:
+    g = data.get("slo_grid")
+    if not g:
+        return ""
+    i0, j0 = TTFT_MULT.index(1.0), TPOT_MULT.index(1.0)
+    peak = max(1, round(med * 10))
+    return (
+        "<div class='card panel'><h2>Try it</h2><p class='desc'>Other SLOs (each point simulated), and what a peak "
+        "load needs. Everything updates as you drag.</p><div class='try'><div>"
+        f"<div class='ctl'><span>TTFT SLO</span><input id='s-ttft' type='range' min='0' max='{len(TTFT_MULT) - 1}' "
+        f"step='1' value='{i0}' aria-label='TTFT SLO'><output id='s-ttft-v'></output></div>"
+        f"<div class='ctl'><span>TPOT SLO</span><input id='s-tpot' type='range' min='0' max='{len(TPOT_MULT) - 1}' "
+        f"step='1' value='{j0}' aria-label='TPOT SLO'><output id='s-tpot-v'></output></div>"
+        "<div class='big'><span id='s-cap'></span><small>req/s sustainable</small></div>"
+        "<div class='sub'><span id='s-ch'></span></div></div><div>"
+        f"<div class='ctl'><span>Peak load</span><input id='p-peak' type='range' min='1' max='{max(10, peak * 5)}' "
+        f"step='1' value='{peak}' aria-label='Peak request rate'><output id='p-peak-v'></output></div>"
+        "<div class='ctl'><span>Headroom</span><input id='p-head' type='range' min='0' max='50' step='5' value='10' "
+        "aria-label='Headroom percent'><output id='p-head-v'></output></div>"
+        "<div class='ctl'><span>GPU $/hour</span><span></span><input id='p-cost' type='number' min='0' step='0.1' "
+        "value='2' aria-label='Price of one GPU-hour'></div>"
+        "<div class='big'><span id='p-rep'></span><small>replicas</small> "
+        "<span id='p-usd' style='margin-left:18px'></span><small>per 1M output tokens</small></div>"
+        "<div class='sub' id='p-low'></div></div></div></div>"
+    )
 
 
 def _knob_chart(knobs: List[Dict[str, object]], cap: float) -> str:
@@ -608,6 +672,7 @@ def render_html(data: Dict[str, object]) -> str:
         "<div class='card panel'><h2>What each knob is worth</h2>"
         f"<p class='desc'>Predicted change in sustainable rate, one change at a time, from {med:.2f} req/s.</p>"
         f"{_knob_chart(knobs, med)}</div>",
+        _try_panel(data, med),
         "<div class='grid2'>",
         "<div class='card panel'><h2>Batch cap × token budget</h2>"
         f"<p class='desc'>Predicted req/s for {len(SEQS_GRID) * len(MBT_GRID)} configs, none of them started. {best_txt}</p>"
