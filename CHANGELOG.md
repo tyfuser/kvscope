@@ -23,8 +23,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- `twin predict` says what limits capacity (KV memory, batch cap, decode speed, prefill
-  queueing), why, and what to run next; `--json` has `limited_by` and `why`.
+- `twin predict` says what limits capacity (KV memory, batch cap, saturated throughput,
+  decode speed, prefill queueing), why, and what to run next; `--json` has `limited_by` and
+  `why`. A new "throughput" diagnosis: when 15% more traffic makes the running batch more
+  than double, looser SLOs buy little (the demo: TPOT SLO 100 -> 500 ms, +3%), so the advice
+  is more throughput, not a looser SLO.
+- `twin calibrate` waits up to 30 s for other traffic to drain and refuses a busy server
+  (`--force` to override): their load would be counted as the server's own. When done it
+  prints the next commands and suggests three calibrations.
+- Checked end to end on A800 with Qwen2.5-0.5B: a busy server is refused after 30 s; with a
+  dead proxy in HTTP_PROXY, calibration still completes.
 - Errors that say what to do: a missing or wrong calibration file (a tune report, a plan) and
   an unreachable server (refused, timed out, not resolving, 404, auth, cut by a VPN).
 - `twin advise` and `--tp` use the TP link measured on A800 by default instead of

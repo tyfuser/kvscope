@@ -179,7 +179,7 @@ def diagnose(
     m: TwinModel, spec: EngineSpec, workload: Workload, cap: float, slo_ttft: float, slo_tpot: float
 ) -> Tuple[str, List[str]]:
     """(bottleneck, sentences): what limits capacity, from simulations at and just past it.
-    bottleneck is kv_memory, batch_limit, decode_compute, prefill_compute or unknown."""
+    bottleneck is kv_memory, batch_limit, throughput, decode_compute, prefill_compute or unknown."""
     if cap <= 0:
         return "unknown", [
             "No rate meets these SLOs; even an idle server misses them. Loosen the SLOs or shorten requests."
@@ -200,6 +200,12 @@ def diagnose(
         out.append(f"The batch cap ({spec.max_num_seqs}) is full: requests queue for a slot. "
                    "A higher --max-num-seqs buys capacity if KV memory allows.")  # fmt: skip
         key = "batch_limit"
+    elif over.mean_running > 2 * at.mean_running or not over.stable:
+        out.append(f"15% more traffic and the running batch grows "
+                   f"from ~{at.mean_running:.0f} to ~{over.mean_running:.0f}: the server is at its maximum token "
+                   "throughput and extra requests pile up. Looser SLOs buy little here; more throughput does: "
+                   "fp8, a faster GPU, a smaller model or another replica (`kvscope twin advise` ranks them).")  # fmt: skip
+        key = "throughput"
     elif tpot_miss and not ttft_miss:
         out.append(f"Just above it decode steps get too slow with ~{over.mean_running:.0f} running "
                    f"(p90 TPOT {over.tpot_p90 * 1000:.0f}ms > {slo_tpot * 1000:g}ms): decode compute is the "
@@ -450,6 +456,7 @@ document.querySelectorAll('[data-tip]').forEach(el=>{
 _BOTTLENECK = {
     "kv_memory": ("KV memory", "the cache runs out just above it"),
     "batch_limit": ("Batch cap", "requests queue for a slot"),
+    "throughput": ("Throughput", "saturated; more traffic piles up"),
     "decode_compute": ("Decode compute", "steps too slow past capacity"),
     "prefill_compute": ("Prefill compute", "first tokens come too late"),
     "unknown": ("Unclear", "see the diagnosis"),

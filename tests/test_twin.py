@@ -198,6 +198,7 @@ def test_report_page_and_plan(tmp_path, capsys):
     assert cap > 0 and data["bottleneck"] in (
         "kv_memory",
         "batch_limit",
+        "throughput",
         "decode_compute",
         "prefill_compute",
         "unknown",
@@ -347,3 +348,19 @@ def test_predict_names_the_limit(capsys):
     assert main(["twin", "predict", "--demo", "--input-len", "512", "--output-len", "64"]) == 0
     out = capsys.readouterr().out
     assert "limited by:" in out and "next:" in out
+
+
+def test_calibrate_waits_for_an_idle_server_and_refuses_a_busy_one(monkeypatch):
+    import pytest
+
+    from kvscope import twin
+
+    monkeypatch.setattr(twin.time, "sleep", lambda s: None)
+    seq = iter([3, 2, 0])
+    monkeypatch.setattr(twin, "_running_now", lambda base: next(seq))
+    twin.wait_idle("http://x", wait=60)  # drains: returns
+    monkeypatch.setattr(twin, "_running_now", lambda base: 5)
+    with pytest.raises(twin.ServerBusy, match="5 request"):
+        twin.wait_idle("http://x", wait=0.0)
+    monkeypatch.setattr(twin, "_running_now", lambda base: None)  # no gauge: taken as idle
+    twin.wait_idle("http://x", wait=0.0)

@@ -709,7 +709,15 @@ def _demo_calibrations() -> List[str]:
 
 def _run_twin_cmd(argv: Sequence[str]) -> int:
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, cpu_regime_warning, predict_capacities
+    from kvscope.twin import (
+        Calibration,
+        EngineSpec,
+        ServerBusy,
+        TwinModel,
+        calibrate,
+        cpu_regime_warning,
+        predict_capacities,
+    )
 
     parser = argparse.ArgumentParser(
         prog="kvscope twin",
@@ -723,6 +731,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     c.add_argument("--model", help="Model name (default: first from /v1/models).")
     c.add_argument("--out", help="Where to write the calibration (default: twin-<model>.json).")
     c.add_argument("--max-prompt", type=int, default=16384, help="Longest prompt to measure (default: 16384).")
+    c.add_argument("--force", action="store_true", help="Calibrate even if other requests are running.")
     pr = sub.add_parser("predict", help="Predict the highest request rate that meets the SLOs.")
     pr.add_argument("calibration", nargs="*", help="Calibration file(s); several give a range.")
     pr.add_argument("--demo", action="store_true", help=_DEMO_HELP)
@@ -834,9 +843,13 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             return 1
         try:
             cal = calibrate(
-                url, model=args.model, max_prompt=args.max_prompt, progress=lambda m: print(m, file=sys.stderr)
+                url,
+                model=args.model,
+                max_prompt=args.max_prompt,
+                progress=lambda m: print(m, file=sys.stderr),
+                require_idle=not args.force,
             )
-        except ConnectionError as exc:
+        except (ConnectionError, ServerBusy) as exc:
             print(f"kvscope twin: {exc}", file=sys.stderr)
             return 1
         except KeyboardInterrupt:
@@ -845,6 +858,11 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         out = args.out or f"twin-{cal.model.replace('/', '_')}.json"
         Path(out).write_text(json.dumps(cal.to_dict(), indent=1) + "\n", encoding="utf-8")
         print(f"calibrated {cal.model} in {cal.seconds:.0f}s -> {out}")
+        print("next:")
+        print(f"  kvscope twin predict {out} --input-len N --output-len M --slo-ttft S --slo-tpot S")
+        print(f"  kvscope twin report {out} --input-len N --output-len M --out report.html")
+        print("  calibrating twice more and passing all three files gives a range and a steadier median"
+              " (one calibration varies by about 2%)")  # fmt: skip
         return 0
 
     if args.cmd in ("report", "plan"):
@@ -926,6 +944,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
 _LIMIT_NAMES = {
     "kv_memory": "KV cache memory",
     "batch_limit": "the batch cap (--max-num-seqs)",
+    "throughput": "total token throughput (the server is saturated)",
     "decode_compute": "decode speed (TPOT SLO)",
     "prefill_compute": "prefill queueing (TTFT SLO)",
 }

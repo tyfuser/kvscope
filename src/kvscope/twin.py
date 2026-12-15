@@ -497,6 +497,30 @@ def _arrival_sample(
         stop.set()
 
 
+class ServerBusy(RuntimeError):
+    """The server is serving other traffic; a calibration taken now would be wrong."""
+
+
+def wait_idle(base: str, wait: float = 30.0, say: Callable[[str], None] = lambda _m: None) -> None:
+    """Return once /metrics shows no running request; raise ServerBusy after `wait` seconds.
+    A server without the gauge (or without /metrics) is taken as idle."""
+    t_end = time.monotonic() + wait
+    n = _running_now(base)
+    if not n:
+        return
+    say(f"the server is running {n} request(s); waiting up to {wait:.0f}s for it to go idle")
+    while time.monotonic() < t_end:
+        time.sleep(2.0)
+        n = _running_now(base)
+        if not n:
+            return
+    raise ServerBusy(
+        f"the server is still running {n} request(s) from other clients. Calibration measures step times "
+        "and would count their load as the server's own. Calibrate a replica with no traffic "
+        "(or pass --force if that load is yours and will stop)"
+    )
+
+
 def calibrate(
     url: str,
     model: Optional[str] = None,
@@ -505,10 +529,13 @@ def calibrate(
     progress: Optional[Callable[[str], None]] = None,
     send=stream_completion,
     seed: int = 0,
+    require_idle: bool = False,
 ) -> Calibration:
     say = progress or (lambda _m: None)
     base = _base_url(url)
     model = model or fetch_model(base)
+    if require_idle:
+        wait_idle(base, say=say)
     limits = read_server_limits(base)
     from kvscope.scraper import MetricsScraper
 
