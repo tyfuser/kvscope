@@ -3,6 +3,7 @@
 # every 5 s, each loaded at its own rate by `vllm bench serve` (R8's workload: 768 in / 96 out,
 # open loop, Poisson, 400 s). At 330 s into the load, kvscope reads the fleet from Prometheus
 # (240 s window) and, at the same moment, each replica's own /metrics (60 s window).
+# A fleet exporter runs beside it from the start of the load; its /metrics is saved at ~330 s.
 # Afterwards `kvscope twin check` scores the twin on the three bench runs.
 cd ~/kvscope-tune; export PYTHONPATH=srcfleet
 L=Meta-Llama-3-8B-Instruct; D=fleet; mkdir -p $D/bench
@@ -36,7 +37,11 @@ for g in 0 1 2; do
     --random-range-ratio 0 --ignore-eos --request-rate $r --num-prompts $n --seed $((g+1)) --num-warmups 0 \
     --save-result --save-detailed --result-dir /out --result-filename r$g-$r.json >/dev/null
 done
-echo "load start $(date +%T)"; sleep 330
+echo "load start $(date +%T)"
+python3 -m kvscope exporter --prometheus http://localhost:9391 --selector 'job="vllm"' --by pod --window 240 \
+  --twin $CALS $SLO --port 9411 > $D/exporter.log 2>&1 &
+EXP=$!
+sleep 330
 python3 -m kvscope headroom --prometheus http://localhost:9391 --selector 'job="vllm"' --by pod --window 240 \
   --step 5 --twin $CALS $SLO --json > $D/fleet.json 2> $D/fleet.err &
 for g in 0 1 2; do
@@ -45,6 +50,7 @@ done
 wait
 python3 -m kvscope headroom --prometheus http://localhost:9391 --selector 'job="vllm"' --by pod --window 240 \
   --step 5 --twin $CALS $SLO > $D/fleet.txt 2>&1
+curl -s localhost:9411/metrics > $D/exporter_metrics.txt; kill $EXP
 for g in 0 1 2; do docker wait kvs-ld$g >/dev/null; docker logs kvs-ld$g > $D/bench/load$g.log 2>&1; done
 echo "load end $(date +%T)"
 python3 -m kvscope twin check rematch/l3cal1.json $D/bench/r*.json $SLO > $D/check.txt 2>&1

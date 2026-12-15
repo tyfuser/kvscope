@@ -15,6 +15,8 @@ recorded query_range answers. This runs it end to end once, before it ships in 0
 
   Both use the rematch calibrations (`../rematch/l3cal1-3.json`), with SLO TTFT ≤ 0.4 s and
   TPOT ≤ 30 ms.
+- `kvscope exporter --prometheus` runs beside them from the start of the load, and its
+  /metrics is saved at the same moment (F6, added before the run).
 - Afterwards, `kvscope twin check` scores the twin on the three `vllm bench serve` result files.
 
 **What the twin says beforehand.** These calibrations give 8.87 req/s per replica for this
@@ -33,9 +35,10 @@ workload, with an 80% interval of 7.61–10.35. So the expected output is:
 | F3 | Each replica's capacity in fleet mode is within 10% of what plain `headroom` computes from that replica's own /metrics. |
 | F4 | Verdicts as listed above, with 2 replicas needed and the uneven-load note naming vllm-r1. |
 | F5 | `twin check` runs on the real files, and its measured SLO attainment matches the bench's own goodput-style count, recomputed by hand from the same file. |
+| F6 | `kvscope exporter --prometheus`, running beside the fleet from the start of the load, serves `kvscope_up 1` and the same replicas-needed and per-replica verdict inputs as the fleet run (headroom within 0.05 of it). |
 
 F1-F3 test the plumbing: reading counters through Prometheus instead of directly. F4 tests the
-fleet logic. F5 tests the `vllm bench serve` parser on real output. None of the five tests
+fleet logic. F6 tests the exporter. F5 tests the `vllm bench serve` parser on real output. None of the five tests
 the twin's accuracy; that has its own rounds.
 
 ## Result
