@@ -193,6 +193,8 @@ Other ways to use it:
 - `twin predict cal.json --max-num-seqs 32,1024` compares configs from the command line.
 - `twin plan cal.json --peak-rate 120 --gpu-hour-cost 2` turns a peak rate into replicas,
   GPUs and a cost per million output tokens.
+- `--trace` replays a recorded trace (Mooncake JSONL, BurstGPT CSV) instead of synthetic
+  lengths and Poisson arrivals. This is new and not yet checked against a measurement.
 - With several calibration files, you get a range instead of a single number.
 
 Every number is a prediction with an 80% interval. Confirm the config you pick with

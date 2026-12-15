@@ -157,6 +157,35 @@ def test_bursts_cost_capacity_at_the_same_mean_rate():
     assert bursty.ttft_p90 > smooth.ttft_p90
 
 
+def test_trace_replay_uses_the_traces_gaps_and_lengths(tmp_path, capsys):
+    import json
+
+    from kvscope.cli import main
+    from kvscope.twin import predict_capacity
+
+    def trace(name, times, n_in):
+        f = tmp_path / name
+        f.write_text("\n".join(json.dumps({"timestamp": int(1000 * t), "input_length": n, "output_length": 32})
+                               for t, n in zip(times, n_in)))  # fmt: skip
+        return Workload(trace=str(f)), f
+
+    m, spec = TwinModel.fit(_cal()), EngineSpec(64, 8192, None)
+    even, _ = trace("even.jsonl", [i * 0.1 for i in range(400)], [256] * 400)
+    bursts, _ = trace("bursts.jsonl", [(i // 100) * 10.0 for i in range(400)], [256] * 400)  # 100 at once
+    longer, f = trace("long.jsonl", [i * 0.1 for i in range(400)], [2048] * 400)
+    cap = {k: predict_capacity(m, spec, w, 0.3, 0.05, seeds=(0,), n_requests=800)
+           for k, w in (("even", even), ("bursts", bursts), ("long", longer))}  # fmt: skip
+    assert cap["bursts"] < 0.8 * cap["even"]  # same mean rate, burstier arrivals
+    assert cap["long"] < 0.8 * cap["even"]  # the trace's own prompt lengths are used
+    assert simulate(m, spec, even, 5.0, 0.3, 0.05, 300, 0).ttft_p90 > 0
+
+    c = tmp_path / "cal.json"
+    c.write_text(json.dumps(_cal().to_dict()))
+    assert main(["twin", "predict", str(c), "--trace", str(f), "--json"]) == 0
+    assert "trace long.jsonl" in json.loads(capsys.readouterr().out)["workload"]
+    assert main(["twin", "predict", str(c), "--trace", str(tmp_path / "nope.jsonl")]) == 2
+
+
 def test_report_page_and_plan(tmp_path, capsys):
     import json
 

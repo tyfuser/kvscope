@@ -939,7 +939,17 @@ def simulate(
     rng = random.Random(seed * 7919 + int(rate * 1000))
     arrivals: List[_Req] = []
     t = 0.0
-    for _ in range(n_requests):
+    tr = workload.trace
+    if tr:
+        # Replay the trace from a random start: its own gaps, scaled to `rate`, and its own
+        # prompt and output lengths, request by request (bursts of long prompts stay bursts).
+        k, n = rng.randrange(len(tr)), len(tr)
+        scale = workload.trace_rate / rate
+        for j in range(n_requests):
+            a, b = tr[(k + j) % n], tr[(k + j + 1) % n]
+            t += (max(0.0, b.t - a.t) if (k + j + 1) % n else 1.0 / workload.trace_rate) * scale
+            arrivals.append(_Req(t, max(1, int(b.n_in * token_ratio) + token_offset), max(1, b.n_out)))
+    for _ in range(0 if tr else n_requests):
         t += workload.gap(rng, rate)
         n_in, n_out = _lengths(workload, rng)
         arrivals.append(_Req(t, max(1, int(n_in * token_ratio) + token_offset), n_out))

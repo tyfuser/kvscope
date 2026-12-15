@@ -701,6 +701,10 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     pr.add_argument(
         "--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson, the default)."
     )
+    pr.add_argument(
+        "--trace",
+        help="Replay a request trace (Mooncake JSONL, BurstGPT CSV): its bursts and lengths, at each rate tried.",
+    )
     pr.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
     pr.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
     pr.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
@@ -729,6 +733,10 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
         q.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
         q.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+        q.add_argument(
+            "--trace",
+            help="Replay a request trace (Mooncake JSONL, BurstGPT CSV): its bursts and lengths, at each rate tried.",
+        )
         q.add_argument("--validation", help=_VALIDATION_HELP)
         q.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
         q.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
@@ -776,10 +784,10 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         ]
         seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
         mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
+        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness, trace=args.trace)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
-    workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
     from kvscope.validation import interval
 
     try:
@@ -830,7 +838,7 @@ def _run_twin_report(args: argparse.Namespace) -> int:
 
     try:
         cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
-        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
+        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness, trace=args.trace)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2

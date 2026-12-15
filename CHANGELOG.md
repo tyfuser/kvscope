@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **`twin predict`, `report` and `plan` take `--trace`** (Mooncake JSONL, BurstGPT CSV), as
+  `tune` already did: the twin replays the trace's own arrival gaps, scaled to each rate it
+  tries, with each request's own prompt and output length. Not yet validated against a
+  measured trace replay.
 - **Live page at the exporter's `/`**: an Activity-style ring for the share of SLO capacity
   in use, widgets for the request rate, KV cache, running and waiting requests, prefix hits
   and SLOs met, each with ten minutes of history, and the findings in words. It works on
