@@ -261,8 +261,16 @@ Both simulators' predictions were committed before measuring. The setup:
 
 Vidur wins the two decode-heavy scenarios, and kvscope wins the prompt-heavy ones, where
 Vidur misses by up to 37%. Since then the twin dropped its per-arrival cost: a pre-registered confirmation took MAE
-from 12.6% to 6.9% on 8 new scenarios ([confirm](docs/validation/confirm)). Scored post hoc,
-it would have been at 7.3% on these eight. Details and caveats:
+from 12.6% to 6.9% on 8 new scenarios ([confirm](docs/validation/confirm)).
+
+**Rematch, kvscope 0.7.0, eight new scenarios, also pre-registered**
+([rematch](docs/validation/rematch/README.md)):
+- kvscope 10.3% vs Vidur 16.4% mean error; kvscope closer on 6 of 8.
+- kvscope's 80% intervals covered only 3 of 8.
+  - The calibration session behind them ran about 10% low on every scenario.
+  - Calibrations taken later the same day scored 4.5% on the same eight
+    ([ctxtable](docs/validation/ctxtable/README.md)).
+  - So the intervals do not yet account for session-to-session drift. Details and caveats:
 [docs/validation/vidur-results.md](docs/validation/vidur-results.md). Every twin change is
 scored on all 38 measured scenarios with
 [twin_bench.py](docs/validation/twin_bench.py) before it lands.

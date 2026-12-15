@@ -36,3 +36,39 @@ The two simulators disagree by more than 15% on 6 of the 8 scenarios.
   - which simulator is closer on each scenario;
   - the coverage of kvscope's 80% intervals: about 6 of 8 expected; fewer means the
     intervals are too narrow.
+
+## Result (scored 2026-12-15, [score.py](score.py))
+
+Measured 11:35-13:26 on GPUs 0-7, one scenario per GPU; [runs](runs).
+
+| key | measured | kvscope 0.7.0 | err | 80% interval | Vidur | err |
+|---|---|---|---|---|---|---|
+| R1 | 3.46 | 2.88 | −16.6% | [2.61-3.19] | 3.39 | −2.0% |
+| R2 | 4.49 | 3.84 | −14.5% | [3.47-4.24] | 2.97 | −33.9% |
+| R3 | 4.31 | 3.23 | −25.2% | [2.92-3.56] | 4.20 | −2.6% |
+| R4 | 10.27 | 10.45 | +1.7% | [9.46-11.54] ✓ | 11.19 | +9.0% |
+| R5 | 1.26 | 1.08 | −14.1% | [0.98-1.20] | 0.84 | −33.6% |
+| R6 | 5.25 | 4.74 | −9.8% | [4.29-5.23] | 6.10 | +16.2% |
+| R7 | 3.46 | 3.47 | +0.2% | [3.14-3.83] ✓ | 3.14 | −9.2% |
+| R8 | 8.63 | 8.58 | −0.5% | [7.77-9.48] ✓ | 6.50 | −24.7% |
+
+| | kvscope 0.7.0 | Vidur |
+|---|---|---|
+| mean absolute error (primary) | **10.3%** | 16.4% |
+| within 15% | **6/8** | 4/8 |
+| closer | **6/8** | 2/8 |
+| signed bias | −9.9% | −10.1% |
+
+**kvscope wins again**: 10.3% vs 16.4% mean error, closer on 6 of 8. Vidur again wins the two
+decode-heavy, long-output scenarios (R1, R3) and misses the prompt-heavy ones by about a third
+(R2, R5).
+
+**kvscope's 80% intervals failed**: they covered 3 of 8, where about 6 were expected. All
+five misses are under-predictions. The calibrations behind these predictions under-predicted
+every scenario but one, by 9.9% on average. Calibrations of the same server taken 12 hours
+later ([../ctxtable](../ctxtable/README.md)) predict these eight scenarios with a 5.6% mean
+error and no bias, using the same model code. So most of the miss is a shift that a whole
+calibration session shares. The intervals are built from per-scenario errors of past checks
+and do not include it.
+That is the next thing to fix: calibrating at separate times and widening the interval by the
+spread between sessions.

@@ -48,9 +48,11 @@ def _p(key, src, model, sc, pred, meas) -> ValidationPoint:
 
 H4, BU, KN = "holdout-4 (2026-12-11)", "burst-prereg CV 1 (2026-12-14)", "knobs-prereg (2026-12-14)"
 CF = "arrival-cost confirmation (2026-12-15)"
+RM = "Vidur rematch (2026-12-15)"
 # Every check of the twin as it now is, predicted before measuring: the confirmation of the
 # last model change (no arrival cost), and the earlier 7B checks, whose calibrations fitted
-# an arrival cost of about 0, so that change leaves their predictions as they were.
+# an arrival cost of about 0, so that change leaves their predictions as they were; and the
+# Vidur rematch, whose calibrations predate the per-batch context cost and so are scored as is.
 BUILTIN: Tuple[ValidationPoint, ...] = (
     _p("BK", H4, "7B", "512/512 lognormal", 8.29, 8.16),
     _p("BL", H4, "7B", "1024/128, 4096-token budget", 7.36, 7.81),
@@ -68,6 +70,14 @@ BUILTIN: Tuple[ValidationPoint, ...] = (
     _p("C6", CF, "0.5B", "128/512 lognormal", 46.44, 49.14),
     _p("C7", CF, "0.5B", "512/64, TTFT 0.3 s", 156.82, 153.75),
     _p("C8", CF, "0.5B", "1024/256 lognormal", 46.44, 51.10),
+    _p("R1", RM, "Llama-3-8B", "512/1024 lognormal, TTFT 1 s, TPOT 40 ms", 2.88, 3.46),
+    _p("R2", RM, "Llama-3-8B", "2048/128, TTFT 2 s, TPOT 50 ms", 3.84, 4.49),
+    _p("R3", RM, "Llama-3-8B", "1024/512 lognormal, burst CV 2, TTFT 1.5 s, TPOT 50 ms", 3.23, 4.31),
+    _p("R4", RM, "Llama-3-8B", "384/192 lognormal, TTFT 0.5 s, TPOT 25 ms", 10.45, 10.27),
+    _p("R5", RM, "Llama-3-8B", "6144/256, TTFT 4 s, TPOT 60 ms", 1.08, 1.26),
+    _p("R6", RM, "Llama-3-8B", "256/768 lognormal, TTFT 1 s, TPOT 35 ms", 4.74, 5.25),
+    _p("R7", RM, "Llama-3-8B", "1536/384 lognormal, TTFT 2 s, TPOT 45 ms", 3.47, 3.46),
+    _p("R8", RM, "Llama-3-8B", "768/96, TTFT 0.4 s, TPOT 30 ms", 8.58, 8.63),
 )
 
 

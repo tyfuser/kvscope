@@ -58,6 +58,33 @@ These calibrations predict higher than the 0.7.0 ones on every scenario, by up t
 with or without the table. That gap is between calibration sessions, not between the two
 variants, and the result will say which session was closer.
 
-## Result
+## Result (scored 2026-12-15): adopted
 
-Not yet scored.
+Truth from the rematch runs ([../rematch/runs](../rematch/runs)).
+
+| key | measured | table | flat |
+|---|---|---|---|
+| R1 | 3.46 | −1.0% | −3.8% |
+| R2 | 4.49 | −12.0% | −8.4% |
+| R3 | 4.31 | −2.4% | −1.3% |
+| R4 | 10.27 | +4.3% | +8.3% |
+| R5 | 1.26 | −13.1% | −9.0% |
+| R6 | 5.25 | +2.1% | +2.1% |
+| R7 | 3.46 | +0.5% | +8.0% |
+| R8 | 8.63 | +0.8% | +4.1% |
+
+| | table | flat | 0.7.0 (00:03 calibrations) | Vidur |
+|---|---|---|---|---|
+| mean absolute error | **4.5%** | 5.6% | 10.3% | 16.4% |
+| signed bias | −2.6% | 0.0% | −9.9% | −10.1% |
+| within 15% | 8/8 | 8/8 | 6/8 | 4/8 |
+
+- **Decision:** the table's mean error is lower (4.5% vs 5.6%), so it is adopted.
+  - It is right where it was meant to help: the decode-heavy scenarios with large batches
+    (R4 +8.3% → +4.3%, R7 +8.0% → +0.5%).
+  - It costs a few points on the two prompt-heavy ones (R2, R5), where batches are small and
+    the interpolation lowers capacity a little.
+- **The larger effect is the calibration session.**
+  - The same model code with the 00:03 calibrations scores 10.3%; with these 12:37 ones it
+    scores 5.6%. Only the calibrations changed.
+  - A whole session can sit about 10% off. See the rematch result.

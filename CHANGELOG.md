@@ -17,6 +17,15 @@ All notable changes to this project are documented here. The format follows
 - **"Did you mean"** for a mistyped command, instead of treating it as a server address.
 
 ### Changed
+- **Context cost per batch size**:
+  - `twin calibrate` measures decode context cost at batches 8, 32 and 128, and the twin
+    interpolates between them; old calibrations keep the single cost.
+  - Pre-registered on the eight rematch scenarios: 4.5% mean error vs 5.6% without it
+    (docs/validation/ctxtable).
+- **Built-in checks: 24, the Vidur rematch added.**
+  - The rematch's eight points include a calibration session that ran about 10% low, so the
+    default 80% interval widens, from about ±10% to about ±16%.
+  - The 0.7.0 intervals covered 3 of these 8.
 - **`kvscope --help` lists every command**, grouped by job; six were missing.
 - **`twin report` redesigned**:
   - iOS-style grouped lists and segmented controls for the SLO choices;
