@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
 ### Changed
 - **Twin: no arrival cost.** The twin no longer charges each arriving request a stall
   beyond its measured prefill. This lowers the error on all 38 measured scenarios
@@ -261,7 +263,8 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/tyfuser/kvscope/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/tyfuser/kvscope/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/tyfuser/kvscope/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tyfuser/kvscope/compare/v0.4.0...v0.5.0

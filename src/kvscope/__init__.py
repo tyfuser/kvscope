@@ -1,3 +1,3 @@
 """kvscope — nvtop for vLLM, SGLang & paged-infer KV-cache observability and prefix-xray."""
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
