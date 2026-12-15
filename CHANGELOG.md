@@ -15,6 +15,23 @@ All notable changes to this project are documented here. The format follows
   **4.2% / +0.1%**, pre-registered with new calibrations (docs/validation/profile).
 
 ### Added
+- **Prefix caching in the twin.** Prompts that share leading text hit vLLM's prefix cache.
+  The twin skips their prefill and shares their KV blocks by reference; unreferenced entries
+  stay cached in the free pool and are evicted least recently used first, as in vLLM v1.
+  Sharing comes from Mooncake traces' `hash_ids`, or from the new `--prefix-len N
+  --prefix-groups K` (every prompt starts with one of K fixed texts of N tokens). The load
+  side (`tune`, `ab`, `validate run`) sends such prompts too. Workloads without shared
+  prefixes predict exactly as before. A real-GPU check is pre-registered
+  (docs/validation/prefix).
+- **Tensor parallelism**: `twin predict/report/plan/advise --tp N` carries a TP=1 calibration
+  to TP=N. Weights, compute and KV heads are split per GPU (KV heads are replicated when
+  N > KV heads), and a link cost is added per step: tau + 2 x layers x (alpha + tokens x
+  hidden x 2 B x 2(N-1)/N / bus bandwidth). `twin link TP1.json TPN.json --config
+  config.json --tp N [--profile prof.json]` fits tau, alpha and the bus bandwidth from two
+  calibrations of one model on your cluster. A server already running with TP can simply be
+  calibrated as it is.
+- **`twin advise`** ranks what each optimisation is worth for your workload and SLO, per
+  GPU: fp8 weights, fp8 KV cache, both, TP2 instead of two replicas, another GPU type.
 - **`kvscope profile`**: where a decode step's time goes at several batch sizes, from vLLM's
   own torch profiler (`/start_profile`, `/stop_profile`). It splits GPU time into GEMM,
   attention, communication, sampling and other, and reports GPU idle time inside the step

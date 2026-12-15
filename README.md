@@ -117,6 +117,7 @@ uvx kvscope --demo                 # the live dashboard, on a scripted workload
 | How many replicas does the fleet need right now? (Kubernetes) | `kvscope headroom --prometheus`, `kvscope exporter --prometheus` |
 | Find better flags for me | `kvscope autotune -- <your serve command>` |
 | Where does a step's time go: weights, KV cache or CPU? | `kvscope profile` |
+| fp8, TP or a new GPU: which is worth it? | `kvscope twin advise` |
 | Is config B really better than A, or is it noise? | `kvscope ab` |
 | Did this upgrade cost capacity? (CI) | `kvscope tune --baseline`, `kvscope compare` |
 | Why is prefix caching not hitting? | `kvscope prefix-xray`, `kvscope proxy` |
@@ -250,6 +251,33 @@ Checked on live vLLM in two pre-registered rounds
   7% every time.
 - Round 1 failed: it misread the TPOT share when the SLO fell inside one of vLLM's coarse
   histogram buckets. That was fixed, and round 2 passed.
+
+**Shared prefixes.** With `--prefix-len N --prefix-groups K`, every prompt starts with
+one of K fixed texts of N tokens, like a system prompt. Mooncake traces carry their own prefix
+hashes. The twin models vLLM's prefix cache: hits skip prefill and share KV, and unused
+entries are evicted least recently used first. A 1536-token shared prefix on 2048-token
+prompts roughly doubles Llama-3-8B's predicted capacity. This is pre-registered, not yet
+measured.
+
+**Tensor parallelism.** `--tp 2 --from-config config.json` predicts the same model at TP=2
+from a TP=1 calibration. It splits the weights, compute and KV heads, and adds the
+all-reduce cost. `kvscope twin link` fits that cost from one model calibrated at TP=1 and
+TP=2 on your cluster. A TP server can also be calibrated directly.
+
+**What is worth doing?** `kvscope twin advise` ranks the levers for your workload and SLO,
+per GPU: fp8 weights, fp8 KV cache, TP2 vs two replicas, another GPU.
+
+```
+kvscope twin advise · Meta-Llama-3-8B-Instruct on A800 · 1024 in / 256 out tokens (fixed)
+  now                                            6.08 req/s   (gains are per GPU)
+  move to H100                                  14.49 req/s  +138%
+  fp8 weights + fp8 KV cache                     8.49 req/s   +40%
+  fp8 KV cache (--kv-cache-dtype fp8)            7.31 req/s   +20%
+  fp8 weights (--quantization fp8)               7.15 req/s   +18%
+  TP2 instead of 2 replicas                     11.47 req/s    -6%
+```
+
+These are roofline estimates, not yet checked against measured gains.
 
 **Calibration drift.** With `--online` (and `--watch`), `headroom` keeps correcting the
 twin from live traffic. Each window it compares the live mean TPOT with what the twin
