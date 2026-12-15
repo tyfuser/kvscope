@@ -633,6 +633,7 @@ examples:
   kvscope twin predict cal.json --input-len 2000 --output-len 300 --slo-ttft 1 --slo-tpot 0.05
   kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
   kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
+  kvscope twin report --demo --input-len 1024 --output-len 256      # try it without a GPU
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
 simulates continuous batching to predict SLO capacity for workloads and configs you have
@@ -645,7 +646,7 @@ Confirm a chosen config with `kvscope tune`.
 
 _VALIDATION_HELP = (
     "Scored checks of the twin on this server, from `kvscope validate score`: its intervals, and with "
-    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5, A800)."
+    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5 and Llama-3, A800)."
 )
 
 
@@ -654,9 +655,18 @@ def _trust(path: Optional[str]):
     from kvscope.validation import BUILTIN, correction, load
 
     if not path:
-        return BUILTIN, 1.0, f"{len(BUILTIN)} pre-registered checks on an A800 (Qwen2.5, vLLM 0.32)"
+        return BUILTIN, 1.0, f"{len(BUILTIN)} pre-registered checks on an A800 (Qwen2.5 and Llama-3, vLLM 0.32)"
     pts = load(path)
     return pts, correction(pts), f"{len(pts)} checks on this server ({path})"
+
+
+_DEMO_HELP = "Use calibrations bundled with kvscope (Qwen2.5-7B, one A800) instead of your own: no GPU needed."
+
+
+def _demo_calibrations() -> List[str]:
+    from importlib.resources import files
+
+    return [str(files("kvscope") / "data" / f"demo-a800-qwen2.5-7b-{k}.json") for k in (1, 2, 3)]
 
 
 def _run_twin_cmd(argv: Sequence[str]) -> int:
@@ -676,7 +686,8 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     c.add_argument("--out", help="Where to write the calibration (default: twin-<model>.json).")
     c.add_argument("--max-prompt", type=int, default=16384, help="Longest prompt to measure (default: 16384).")
     pr = sub.add_parser("predict", help="Predict the highest request rate that meets the SLOs.")
-    pr.add_argument("calibration", nargs="+", help="Calibration file(s); several give a range.")
+    pr.add_argument("calibration", nargs="*", help="Calibration file(s); several give a range.")
+    pr.add_argument("--demo", action="store_true", help=_DEMO_HELP)
     pr.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
     pr.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     pr.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
@@ -697,9 +708,11 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         "report",
         help="One HTML page: capacity and its limit, what each knob is worth, the best config, bursty traffic.",
     )
-    rp.add_argument("calibration", nargs="+", help="Calibration file(s) of one server.")
+    rp.add_argument("calibration", nargs="*", help="Calibration file(s) of one server.")
+    rp.add_argument("--demo", action="store_true", help=_DEMO_HELP)
     pl = sub.add_parser("plan", help="How many replicas a peak rate needs, and what a million tokens costs.")
-    pl.add_argument("calibration", nargs="+", help="Calibration file(s) of one server.")
+    pl.add_argument("calibration", nargs="*", help="Calibration file(s) of one server.")
+    pl.add_argument("--demo", action="store_true", help=_DEMO_HELP)
     pl.add_argument("--peak-rate", type=float, required=True, help="Peak request rate to serve, req/s.")
     pl.add_argument("--gpus-per-replica", type=int, default=1, help="GPUs one server uses (default: 1).")
     pl.add_argument("--gpu-hour-cost", type=float, default=0.0, help="Price of one GPU-hour, for the cost line.")
@@ -719,6 +732,12 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--json", action="store_true", help="Print JSON.")
     rp.add_argument("--out", default="kvscope-report.html", help="Where to write the page (kvscope-report.html).")
     args = parser.parse_args(argv)
+    if args.cmd in ("predict", "report", "plan"):
+        if args.demo:
+            args.calibration = _demo_calibrations()
+            print("demo: three calibrations of Qwen2.5-7B-Instruct on one A800, vLLM 0.32", file=sys.stderr)
+        elif not args.calibration:
+            parser.error(f"{args.cmd}: give calibration file(s) from `kvscope twin calibrate`, or --demo")
 
     if args.cmd == "calibrate":
         url = args.target or discover_server()

@@ -12,7 +12,12 @@ All notable changes to this project are documented here. The format follows
   and SLOs met, each with ten minutes of history, and the findings in words. It works on
   phones and in dark mode. `/api/state` serves the same as JSON.
 
+- **`twin predict / report / plan --demo`**: three A800 calibrations of Qwen2.5-7B ship
+  with kvscope, so the twin can be tried without a GPU.
+- **"Did you mean"** for a mistyped command, instead of treating it as a server address.
+
 ### Changed
+- **`kvscope --help` lists every command**, grouped by job; six were missing.
 - **`twin report` redesigned**:
   - iOS-style grouped lists and segmented controls for the SLO choices;
   - a dark-mode heatmap ramp and a light/dark toggle;

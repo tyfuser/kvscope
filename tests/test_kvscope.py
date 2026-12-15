@@ -739,3 +739,15 @@ def test_a_mistyped_command_gets_a_suggestion_not_a_url_lookup(capsys):
         assert _did_you_mean(target) is None
     assert main(["exportr"]) == 2
     assert "kvscope exporter" in capsys.readouterr().err
+
+
+def test_demo_calibrations_ship_and_predict(capsys):
+    from kvscope.cli import _demo_calibrations, main
+
+    files = _demo_calibrations()
+    assert len(files) == 3 and all(Path(f).is_file() for f in files)
+    assert main(["twin", "predict", "--demo", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)["predictions"]
+    assert rows and rows[0]["capacity"] > 0
+    with pytest.raises(SystemExit):
+        main(["twin", "predict"])

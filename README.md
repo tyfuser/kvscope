@@ -30,7 +30,7 @@ names the flag to change. **No dependencies, nothing to install on the server.**
 pipx install kvscope        # or: uv tool install kvscope   /   pip install kvscope
 ```
 
-Or try it without installing: `uvx kvscope --demo`. Python 3.9+, standard library only.
+Or try it without installing: `uvx kvscope --demo`, or `uvx kvscope twin report --demo` for the twin's page. Python 3.9+, standard library only.
 
 ## Quick start
 
@@ -56,6 +56,9 @@ ask the twin everything a week of load testing would answer, in about 30 seconds
 kvscope twin calibrate http://localhost:8000 --out cal.json
 kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal --slo-ttft 1 --slo-tpot 0.04
 ```
+
+No GPU at hand? `kvscope twin report --demo` (also `predict` and `plan`) uses three A800
+calibrations of Qwen2.5-7B that ship with kvscope.
 
 <p align="center">
   <a href="docs/examples/twin-report-7b.html"><img src="docs/img/twin-report.png" alt="kvscope twin report for Qwen2.5-7B on an A800" width="860"></a>

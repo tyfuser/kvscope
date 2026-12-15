@@ -57,7 +57,7 @@ version = {attr = "kvscope.__version__"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-kvscope = ["py.typed"]
+kvscope = ["py.typed", "data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
