@@ -20,6 +20,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import bisect
 import dataclasses
 import json
 import math
@@ -1031,20 +1032,38 @@ def simulate(
         attn = 0.0
         attn_prior = 0.0
         sched: List[Tuple[_Req, int]] = []
+        fin: List[_Req] = []
+        n_fast = 0
         # running requests first (decode, or continue a chunked prefill), in admission order
         k = 0
-        while k < len(running):
+        n_run = len(running)
+        while k < n_run:
             r = running[k]
             if budget <= 0:
                 break
-            if r.done < r.pre:
-                n = min(r.pre - r.done, budget)
-            else:
+            if r.done >= r.pre:
+                # decoding: one token; a new block only when it crosses a block boundary
+                ctx = r.done + r.gen - r.kept
+                if ctx < r.blocks * bs:
+                    # settled here rather than after the step: no preemption reaches an
+                    # earlier request, so this token is certain
+                    r.gen += 1
+                    if r.gen >= r.out:
+                        fin.append(r)
+                    budget -= 1
+                    dec_n += 1
+                    n_fast += 1
+                    dec_ctx += ctx
+                    k += 1
+                    continue
                 n = 1
+            else:
+                n = min(r.pre - r.done, budget)
             need = -(-(r.done + r.gen - r.kept + n) // bs) - r.blocks
             lost = False
             while need > free and running:
                 victim = running.pop()  # preempt the newest; it recomputes, keeping its tokens
+                n_run -= 1
                 free += victim.blocks
                 victim.blocks, victim.done = 0, 0
                 victim.pre, victim.kept = victim.prompt + victim.gen, victim.gen
@@ -1056,8 +1075,9 @@ def simulate(
                     break
             if lost:
                 break
-            free -= max(0, need)
-            r.blocks += max(0, need)
+            if need > 0:
+                free -= need
+                r.blocks += need
             sched.append((r, n))
             budget -= n
             if n == 1 and r.done >= r.pre:
@@ -1090,7 +1110,7 @@ def simulate(
             n_chunks += 1
             attn += n * (r.done + n / 2)
             attn_prior += n * r.done
-        if not sched:
+        if not sched and not dec_n:
             now = max(now + 1e-4, ready_q[0].ready if ready_q else now + 1e-3)
             continue
         cc = model.ctx_cost_at(dec_n) if model.ctx_cost_table else model.ctx_cost
@@ -1107,33 +1127,43 @@ def simulate(
         busy += dt
         now += dt
         evs: List[Tuple[_Req, int]] = []
-        n_out = 0
+        n_out = n_fast
+        n_step_tokens += n_fast
+        ended = bool(fin)
+        for r in fin:
+            r.end = now
+            evs.append((r, 1))
         for r, n in sched:
             n_step_tokens += n
-            if r.done + n >= r.pre:
-                n_out += 1
-            if r.done < r.pre:
+            pre = r.pre
+            if r.done < pre:
+                if r.done + n >= pre:
+                    n_out += 1
                 r.done += n
-                if r.done >= r.pre:  # prefill (or recompute) done: it samples a token
+                if r.done >= pre:  # prefill (or recompute) done: it samples a token
                     r.gen += 1
                     if r.first < 0:
                         r.first = now
                         evs.append((r, 0))
+                    if r.gen >= r.out:
+                        r.end = now
+                        evs.append((r, 1))
+                        ended = True
             else:
+                n_out += 1
                 r.gen += 1
-            if r.done >= r.pre and r.gen >= r.out:
-                r.end = now
-                evs.append((r, 1))
+                if r.gen >= r.out:
+                    r.end = now
+                    evs.append((r, 1))
+                    ended = True
         if api_on:
             out_q.append((now, n_out, evs))
-        keep = []
-        for r in running:
-            if r.end >= 0:
-                free += r.blocks
-                finished.append(r)
-            else:
-                keep.append(r)
-        running = keep
+        if ended:
+            for r in running:
+                if r.end >= 0:
+                    free += r.blocks
+                    finished.append(r)
+            running = [r for r in running if r.end < 0]
     advance_api(inf)  # deliver what is left
     warm = horizon * 0.15
     meas = [r for r in arrivals if r.arr >= warm]
@@ -1154,11 +1184,12 @@ def simulate(
 
     # Growth test, like tune's trend check: requests in the system late in the run vs mid-run.
     # Past a front-end or decode cliff the queue grows for as long as arrivals continue.
+    arr_t = [r.arr for r in arrivals]  # already in arrival order
+    end_t = sorted(r.end for r in arrivals if r.end >= 0)
+
     def in_system(t0: float, t1: float) -> float:
         pts = [t0 + (t1 - t0) * k / 20 for k in range(21)]
-        return statistics.mean(
-            sum(1 for r in arrivals if r.arr <= t) - sum(1 for r in arrivals if 0 <= r.end <= t) for t in pts
-        )
+        return statistics.mean(bisect.bisect_right(arr_t, t) - bisect.bisect_right(end_t, t) for t in pts)
 
     mid, late = in_system(0.4 * horizon, 0.6 * horizon), in_system(0.8 * horizon, horizon)
     # Heavy-tailed outputs make the count wander by tens; real growth past a cliff does not

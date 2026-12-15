@@ -17,6 +17,11 @@ All notable changes to this project are documented here. The format follows
 - **"Did you mean"** for a mistyped command, instead of treating it as a server address.
 
 ### Changed
+- **The twin simulates about 2x faster, with identical results.**
+  - Decoding requests skip the block bookkeeping until they cross a block boundary.
+  - The running list is rebuilt only on steps where something finishes.
+  - `twin report` went from 45 s to 20 s (362 to 167 CPU-seconds); all 38 benchmark
+    predictions are unchanged.
 - **Context cost per batch size**:
   - `twin calibrate` measures decode context cost at batches 8, 32 and 128, and the twin
     interpolates between them; old calibrations keep the single cost.
