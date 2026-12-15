@@ -733,12 +733,22 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     pl.add_argument("--gpus-per-replica", type=int, default=1, help="GPUs one server uses (default: 1).")
     pl.add_argument("--gpu-hour-cost", type=float, default=0.0, help="Price of one GPU-hour, for the cost line.")
     pl.add_argument("--headroom", type=float, default=0.1, help="Spare capacity to keep (default: 0.1 = 10%%).")
-    for q in (pr, rp, pl):
+    ad = sub.add_parser(
+        "advise",
+        help="Which optimisation buys the most capacity for this workload: fp8 weights, fp8 KV, another GPU.",
+    )
+    ad.add_argument("calibration", nargs="*", help="Calibration file(s) of one server.")
+    ad.add_argument("--demo", action="store_true", help=_DEMO_HELP)
+    ad.add_argument("--gpus", default="H100,H200,H20,L40S", help="GPUs to compare (default: H100,H200,H20,L40S).")
+    for q in (pr, rp, pl, ad):
         q.add_argument("--as-model", metavar="CONFIG", help=_TRANSFER_HELP)
         q.add_argument("--from-config", metavar="CONFIG", help="config.json of the calibrated model.")
         q.add_argument("--gpu", help="Carry the calibration over to this GPU (A100, H100, H200, H20, L40S, ...).")
         q.add_argument("--from-gpu", default="A800", help="The GPU the calibration was made on (default: A800).")
-    for q in (rp, pl):
+        q.add_argument("--tp", type=int, default=0, help="Predict this tensor-parallel size (needs --from-config).")
+        q.add_argument("--from-tp", type=int, default=1, help="Tensor-parallel size of the calibrated server (1).")
+        q.add_argument("--link", metavar="FILE", help="TP link constants from `kvscope twin link` (JSON).")
+    for q in (rp, pl, ad):
         q.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
         q.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
         q.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
@@ -756,6 +766,14 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
         q.add_argument("--json", action="store_true", help="Print JSON.")
     rp.add_argument("--out", default="kvscope-report.html", help="Where to write the page (kvscope-report.html).")
+    lk = sub.add_parser("link", help="Fit tensor-parallel link costs from a TP=1 and a TP=N calibration of one model.")
+    lk.add_argument("tp1", help="Calibration of the model at TP=1.")
+    lk.add_argument("tpn", help="Calibration of the same model at TP=N, same GPU type.")
+    lk.add_argument("--config", required=True, help="The model's config.json.")
+    lk.add_argument("--tp", type=int, required=True, help="N.")
+    lk.add_argument("--gpu", default="A800", help="GPU type (default: A800).")
+    lk.add_argument("--profile", help="`kvscope profile --out` of the TP=N server: splits latency from overhead.")
+    lk.add_argument("--out", default="link.json", help="Where to write the constants (link.json).")
     ck = sub.add_parser(
         "check",
         help="Score the twin against `vllm bench serve --save-result --save-detailed` runs you already have.",
@@ -772,7 +790,9 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "check":
         return _run_twin_check(args)
-    if args.cmd in ("predict", "report", "plan"):
+    if args.cmd == "link":
+        return _run_twin_link(args)
+    if args.cmd in ("predict", "report", "plan", "advise"):
         if args.demo:
             args.calibration = _demo_calibrations()
             print("demo: three calibrations of Qwen2.5-7B-Instruct on one A800, vLLM 0.32", file=sys.stderr)
@@ -801,6 +821,8 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
 
     if args.cmd in ("report", "plan"):
         return _run_twin_report(args)
+    if args.cmd == "advise":
+        return _run_twin_advise(args)
 
     try:
         models = [
@@ -867,19 +889,138 @@ _TRANSFER_HELP = (
 
 def _transfer(models, args):
     """Apply --as-model / --gpu to fitted models; returns (models, note)."""
-    if not (getattr(args, "as_model", None) or getattr(args, "gpu", None)):
+    tp = getattr(args, "tp", 0) or 0
+    if not (getattr(args, "as_model", None) or getattr(args, "gpu", None) or tp):
         return models, ""
     from kvscope.transfer import ModelShape, transfer
 
     if not args.from_config:
-        raise ValueError("--as-model and --gpu need --from-config: the calibrated model's config.json")
+        raise ValueError("--as-model, --gpu and --tp need --from-config: the calibrated model's config.json")
     src = ModelShape.from_config(args.from_config)
     dst = ModelShape.from_config(args.as_model) if args.as_model else src
-    out = [transfer(m, src, dst, args.from_gpu, args.gpu) for m in models]
-    where = f" on {args.gpu}" if args.gpu else ""
-    note = (f"transferred from {src.name} on {args.from_gpu} to {dst.name}{where} by roofline ratios: "
-            "unvalidated beyond similar-size models on an A800; the interval does not cover it")  # fmt: skip
+    link = load_link(args.link) if getattr(args, "link", None) else None
+    dst_tp = tp or args.from_tp
+    out = [transfer(m, src, dst, args.from_gpu, args.gpu, src_tp=args.from_tp, dst_tp=dst_tp, link=link)
+           for m in models]  # fmt: skip
+    where = f" on {args.gpu or args.from_gpu}" + (f" x TP{dst_tp}" if dst_tp > 1 else "")
+    caveat = (
+        ""
+        if (link and link.fitted) or dst_tp == args.from_tp
+        else "; TP link costs are placeholders (see `kvscope twin link`)"
+    )
+    note = (f"transferred from {src.name} on {args.from_gpu} x TP{args.from_tp} to {dst.name}{where} by roofline "
+            f"ratios: the interval does not cover it{caveat}")  # fmt: skip
     return out, note
+
+
+def load_link(path: str):
+    from kvscope.transfer import Link
+
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    return Link(alpha=float(d["alpha"]), busbw=float(d["busbw"]), tau=float(d["tau"]), fitted=bool(d.get("fitted")))
+
+
+def _run_twin_advise(args: argparse.Namespace) -> int:
+    from kvscope.report import PREDICT_KW
+    from kvscope.transfer import ModelShape, levers, transfer
+    from kvscope.tune import Workload
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_many
+
+    if args.demo and not args.from_config:
+        args.from_config = str(Path(__file__).resolve().parent / "data" / "qwen2.5-7b-config.json")
+    if not args.from_config:
+        print("kvscope twin advise: needs --from-config, the calibrated model's config.json", file=sys.stderr)
+        return 2
+    try:
+        cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness, trace=args.trace)
+        models, note = _transfer([TwinModel.fit(c) for c in cals], args)
+        shape = ModelShape.from_config(args.as_model or args.from_config)
+        here = args.gpu or args.from_gpu
+        opts = levers(shape, here, [g.strip() for g in args.gpus.split(",") if g.strip()])
+        variants = []
+        tp_now = args.tp or args.from_tp
+        link = load_link(args.link) if args.link else None
+        for label, dst, g, why in opts:
+            try:
+                ms = [transfer(m, shape, dst, here, g, src_tp=tp_now, dst_tp=tp_now, link=link) for m in models]
+                variants.append((label, why, ms, 1))
+            except ValueError as exc:
+                variants.append((label, str(exc), [], 1))
+        tp2 = 2 * tp_now
+        why = "per GPU, vs one more replica" + ("" if link and link.fitted else "; link costs are placeholders")
+        try:
+            ms = [transfer(m, shape, shape, here, here, src_tp=tp_now, dst_tp=tp2, link=link) for m in models]
+            variants.append((f"TP{tp2} instead of {tp2 // tp_now} replicas", why, ms, tp2 // tp_now))
+        except ValueError as exc:
+            variants.append((f"TP{tp2}", str(exc), [], 1))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: error: {exc}", file=sys.stderr)
+        return 2
+    if note:
+        print(f"kvscope twin: {note}", file=sys.stderr)
+    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    kw = dict(PREDICT_KW, target=args.attain)
+    groups = [models] + [ms for _l, _w, ms, _g in variants]
+    jobs = [(m, spec, workload, args.slo_ttft, args.slo_tpot, kw) for ms in groups for m in ms]
+    print(f"simulating {len(jobs)} cases", file=sys.stderr)
+    res, k = predict_many(jobs), 0
+    meds = []
+    for ms in groups:
+        caps = sorted(res[k : k + len(ms)])
+        k += len(ms)
+        meds.append((caps[len(caps) // 2], caps[0], caps[-1]) if caps else None)
+    base = meds[0][0] if meds[0] else 0.0
+    rows = []
+    for (label, why, _ms, gpus), m in zip(variants, meds[1:]):
+        per = (m[0] / gpus) if m else None  # capacity per GPU of the baseline's GPU count
+        rows.append({"lever": label, "capacity": m[0] if m else None, "gpus_x": gpus,
+                     "gain": (per / base - 1) if m and base else None,
+                     "range": [m[1], m[2]] if m else None, "note": why})  # fmt: skip
+    rows.sort(key=lambda r: -(r["gain"] if r["gain"] is not None else -9))
+    if args.json:
+        out = {"baseline": base, "workload": workload.describe(), "levers": rows}
+        sys.stdout.write(json.dumps(out, indent=1) + "\n")
+        return 0
+    print(f"kvscope twin advise · {shape.name if args.as_model else cals[0].model} on {here} · {workload.describe()}")
+    print(f"SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms for {args.attain:.0%} of requests")
+    print(f"  now                                         {base:7.2f} req/s   (gains are per GPU)")
+    for r in rows:
+        if r["capacity"] is None:
+            print(f"  {r['lever']:<42}  n/a      {r['note']}")
+            continue
+        gpus = f" on {r['gpus_x']}x the GPUs" if r["gpus_x"] > 1 else ""
+        print(f"  {r['lever']:<42}  {r['capacity']:7.2f} req/s  {r['gain']:+5.0%}   {r['note']}{gpus}")
+    print(
+        "Each lever rescales the calibrated step by its roofline (weight bytes, KV bytes, FLOP/s, memory). "
+        "Not yet checked against measured gains: confirm the one you pick with `kvscope ab`."
+    )
+    return 0
+
+
+def _run_twin_link(args: argparse.Namespace) -> int:
+    from dataclasses import asdict
+
+    from kvscope.transfer import ModelShape, fit_link
+    from kvscope.twin import Calibration, TwinModel
+
+    try:
+        a, b = (TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
+                for f in (args.tp1, args.tpn))  # fmt: skip
+        shape = ModelShape.from_config(args.config)
+        comm = None
+        if args.profile:
+            prof = json.loads(Path(args.profile).read_text(encoding="utf-8"))["points"]
+            small = prof[min(prof, key=int)]
+            comm = small["by_cat_ms"].get("comm", 0.0) / 1000.0
+        link = fit_link(a, b, shape, args.tp, args.gpu, comm)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin link: error: {exc}", file=sys.stderr)
+        return 2
+    Path(args.out).write_text(json.dumps({**asdict(link), "tp": args.tp, "gpu": args.gpu}, indent=1) + "\n")
+    print(f"TP{args.tp} on {args.gpu}: {link.tau * 1e3:.2f} ms per step + {2 * shape.layers} all-reduces of "
+          f"{link.alpha * 1e6:.1f} us + bus {link.busbw / 1e9:.0f} GB/s -> {args.out}")  # fmt: skip
+    return 0
 
 
 def _run_twin_check(args: argparse.Namespace) -> int:

@@ -1,0 +1,58 @@
+[
+ {
+  "set": "llama",
+  "key": "V1",
+  "pred": 5.779,
+  "truth": 5.216,
+  "err": 0.1078
+ },
+ {
+  "set": "llama",
+  "key": "V2",
+  "pred": 11.488,
+  "truth": 11.541,
+  "err": -0.0046
+ },
+ {
+  "set": "llama",
+  "key": "V3",
+  "pred": 3.178,
+  "truth": 3.127,
+  "err": 0.0163
+ },
+ {
+  "set": "llama",
+  "key": "V4",
+  "pred": 7.902,
+  "truth": 7.887,
+  "err": 0.0019
+ },
+ {
+  "set": "llama",
+  "key": "V5",
+  "pred": 1.751,
+  "truth": 2.002,
+  "err": -0.1251
+ },
+ {
+  "set": "llama",
+  "key": "V6",
+  "pred": 4.969,
+  "truth": 4.943,
+  "err": 0.0052
+ },
+ {
+  "set": "llama",
+  "key": "V7",
+  "pred": 4.181,
+  "truth": 4.322,
+  "err": -0.0326
+ },
+ {
+  "set": "llama",
+  "key": "V8",
+  "pred": 7.114,
+  "truth": 6.828,
+  "err": 0.0418
+ }
+]

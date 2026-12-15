@@ -65,3 +65,49 @@ def test_cli_as_model(capsys):
                "--input-len", "256", "--output-len", "64", "--json"])  # fmt: skip
     assert rc == 0 and json.loads(capsys.readouterr().out)["predictions"][0]["capacity"] > 0
     assert main(["twin", "predict", cal, "--as-model", str(CFG / "7b.json")]) == 2  # no --from-config
+
+
+def test_levers_price_fp8_and_gpus():
+    from kvscope.transfer import levers
+
+    l3 = ModelShape.from_config(str(CFG / "l3.json"))
+    opts = {label: (dst, g) for label, dst, g, _why in levers(l3, "A800", ("H100", "A100"))}
+    w8 = opts["fp8 weights (--quantization fp8)"][0]
+    assert w8.weight_bytes == pytest.approx(l3.weight_bytes / 2) and w8.kv_bytes_per_token == l3.kv_bytes_per_token
+    kv8 = opts["fp8 KV cache (--kv-cache-dtype fp8)"][0]
+    assert kv8.kv_bytes_per_token == l3.kv_bytes_per_token / 2 and kv8.weight_bytes == l3.weight_bytes
+    assert "move to H100" in opts and "move to A100" not in opts  # same datasheet as the A800
+
+
+def test_cli_advise(capsys):
+    from kvscope.cli import main
+
+    cal = str(Path(__file__).resolve().parents[1] / "docs" / "validation" / "rematch" / "l3cal1.json")
+    rc = main(["twin", "advise", cal, "--from-config", str(CFG / "l3.json"), "--gpus", "H100",
+               "--input-len", "256", "--output-len", "64", "--json"])  # fmt: skip
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["baseline"] > 0
+    gains = {r["lever"]: r["gain"] for r in out["levers"]}
+    assert (
+        gains["move to H100"] > 0.3
+        and gains["fp8 weights + fp8 KV cache"] >= gains["fp8 KV cache (--kv-cache-dtype fp8)"] - 0.02
+    )
+
+
+def test_tensor_parallel_splits_work_and_adds_link_cost():
+    from test_twin import _cal
+
+    from kvscope.transfer import Link, fit_link
+
+    m = TwinModel.fit(_cal())
+    l3 = ModelShape.from_config(str(CFG / "l3.json"))
+    link = Link(alpha=8e-6, busbw=120e9, tau=0.4e-3)
+    tp2 = transfer(m, l3, l3, src_tp=1, dst_tp=2, link=link)
+    s1, s2 = dict(m.decode_table), dict(tp2.decode_table)
+    assert s2[1.0] < s1[1.0] and s2[1.0] > 0.5 * s1[1.0]  # half the weights, plus the link
+    assert tp2.kv_tokens > 2 * m.kv_tokens  # the second GPU's memory goes to KV
+    back = transfer(tp2, l3, l3, src_tp=2, dst_tp=1, link=link)
+    assert [s for _b, s in back.decode_table] == pytest.approx([s for _b, s in m.decode_table], rel=1e-6)
+    got = fit_link(m, tp2, l3, 2, comm_small_batch=2 * 32 * 8e-6)
+    assert got.busbw == pytest.approx(120e9, rel=0.05) and got.alpha == pytest.approx(8e-6, rel=0.05)
+    assert got.tau == pytest.approx(0.4e-3, rel=0.05)

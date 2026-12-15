@@ -57,6 +57,7 @@ class ModelShape:
     dtype_bytes: int = 2
     experts: int = 0  # MoE: total experts
     experts_active: int = 0  # experts per token
+    kv_dtype_bytes: int = 0  # 0 = same as the weights; 1 = an fp8 KV cache
 
     @classmethod
     def from_config(cls, path: str) -> "ModelShape":
@@ -100,7 +101,7 @@ class ModelShape:
 
     @property
     def kv_bytes_per_token(self) -> float:
-        return 2.0 * self.layers * self.kv_heads * self.head_dim * self.dtype_bytes
+        return 2.0 * self.layers * self.kv_heads * self.head_dim * (self.kv_dtype_bytes or self.dtype_bytes)
 
     @property
     def attn_width(self) -> float:  # attention FLOPs per (token x context token) / 4
@@ -119,36 +120,81 @@ def gpu(name_or_spec: str) -> Tuple[float, float, float]:
     raise ValueError(f"unknown GPU {name_or_spec!r}: one of {', '.join(GPUS)}, or 'TFLOPS,TB/s,GB'")
 
 
-def _roof(m: ModelShape, g: Tuple[float, float, float], b: float) -> float:
+@dataclass
+class Link:
+    """Tensor-parallel cost per decode or prefill step, beyond splitting the work.
+
+    vLLM all-reduces each layer's output twice (after attention and after the MLP), and its
+    multiprocess executor hands every step to the workers:
+        step overhead = tau + 2 x layers x (alpha + tokens x hidden x 2 bytes x 2(tp-1)/tp / busbw)
+    Fitted from two calibrations of one model, TP=1 and TP=N (`fit_link`); the defaults are
+    placeholders until fitted.
+    """
+
+    alpha: float = 10e-6  # s per all-reduce (latency)
+    busbw: float = 150e9  # bytes/s per GPU (bandwidth part)
+    tau: float = 0.3e-3  # s per step (executor broadcast, extra launches)
+    fitted: bool = False
+
+    def step(self, m: ModelShape, tp: int, tokens: float) -> float:
+        if tp <= 1:
+            return 0.0
+        per_ar = self.alpha + tokens * m.hidden * 2.0 * 2.0 * (tp - 1) / tp / self.busbw
+        return self.tau + 2.0 * m.layers * per_ar
+
+    def per_token(self, m: ModelShape, tp: int) -> float:  # bandwidth part only, for prefill
+        if tp <= 1:
+            return 0.0
+        return 2.0 * m.layers * m.hidden * 2.0 * 2.0 * (tp - 1) / tp / self.busbw
+
+
+LINKS: Dict[str, Link] = {"default": Link()}
+
+
+def _per_gpu(m: ModelShape, tp: int) -> Tuple[float, float, float, float]:
+    """(weight bytes, compute params, KV bytes per token, attention width) on one GPU of tp."""
+    kv_heads_here = -(-m.kv_heads // tp)  # ceil: vLLM replicates KV heads when tp > kv_heads
+    kvb = m.kv_bytes_per_token * kv_heads_here / m.kv_heads
+    return m.weight_bytes / tp, m.compute_params / tp, kvb, m.attn_width / tp
+
+
+def _roof(m: ModelShape, g: Tuple[float, float, float], b: float, tp: int = 1) -> float:
     flops, bw, _mem = g
-    return max(m.weight_bytes / (bw * 1e12), 2.0 * m.compute_params * b / (flops * 1e12))
+    w, pc, _kv, _at = _per_gpu(m, tp)
+    return max(w / (bw * 1e12), 2.0 * pc * b / (flops * 1e12))
 
 
 def transfer(model, src: ModelShape, dst: ModelShape, src_gpu: str = "A800", dst_gpu: Optional[str] = None,
-             mem_util: float = 0.9):  # fmt: skip
-    """A TwinModel for `dst` on `dst_gpu`, from one calibrated for `src` on `src_gpu`."""
+             mem_util: float = 0.9, src_tp: int = 1, dst_tp: int = 1, link: Optional[Link] = None):  # fmt: skip
+    """A TwinModel for `dst` on `dst_gpu` x `dst_tp`, from one calibrated for `src` on `src_gpu` x `src_tp`."""
     gs, gd = gpu(src_gpu), gpu(dst_gpu or src_gpu)
+    lk = link or LINKS["default"]
+    ws, _pcs, kvs, ats = _per_gpu(src, src_tp)
+    wd, _pcd, kvd, atd = _per_gpu(dst, dst_tp)
     t = model.decode_table
-    fixed = max(0.0, min(s for _b, s in t) - src.weight_bytes / (BW_EFFICIENCY * gs[1] * 1e12))
+    b0 = min(b for b, _s in t)
+    fixed = max(0.0, min(s for _b, s in t) - lk.step(src, src_tp, b0) - ws / (BW_EFFICIENCY * gs[1] * 1e12))
 
     def step(b: float, s: float) -> float:
-        return fixed + max(0.0, s - fixed) * _roof(dst, gd, b) / _roof(src, gs, b)
+        core = max(0.0, s - fixed - lk.step(src, src_tp, b))
+        return fixed + core * _roof(dst, gd, b, dst_tp) / _roof(src, gs, b, src_tp) + lk.step(dst, dst_tp, b)
 
     table = [(b, step(b, s)) for b, s in t]
     tail = model.decode_tail
     if tail[1] > 0:
         b_last = t[-1][0]
-        r = _roof(dst, gd, b_last) / _roof(src, gs, b_last)
-        tail = (fixed + (tail[0] - fixed) * r, tail[1] * r)
-    kv = (dst.kv_bytes_per_token / gd[1]) / (src.kv_bytes_per_token / gs[1])
-    pf = (dst.compute_params / gd[0]) / (src.compute_params / gs[0])
-    at = (dst.attn_width / gd[0]) / (src.attn_width / gs[0])
-    budget = model.kv_tokens * src.kv_bytes_per_token + src.weight_bytes + (gd[2] - gs[2]) * 1e9 * mem_util
-    kv_tokens = (budget - dst.weight_bytes) / dst.kv_bytes_per_token
+        r = _roof(dst, gd, b_last, dst_tp) / _roof(src, gs, b_last, src_tp)
+        tail = (fixed + (tail[0] - fixed) * r, tail[1] * r)  # comm grows ~linearly; folded into the ratio
+    kv = (kvd / gd[1]) / (kvs / gs[1])
+    pf = (dst.compute_params / dst_tp / gd[0]) / (src.compute_params / src_tp / gs[0])
+    at = (atd / gd[0]) / (ats / gs[0])
+    dcomm = lk.per_token(dst, dst_tp) - lk.per_token(src, src_tp) * pf
+    budget = model.kv_tokens * kvs + ws + (gd[2] - gs[2]) * 1e9 * mem_util
+    kv_tokens = (budget - wd) / kvd
     if kv_tokens < 4096:
         raise ValueError(
             f"{dst.name} ({dst.weight_bytes / 1e9:.1f} GB of weights) leaves no room for a KV cache on "
-            f"{dst_gpu or src_gpu} with one GPU per server"
+            f"{dst_gpu or src_gpu} x {dst_tp}"
         )
     return dataclasses.replace(
         model,
@@ -157,8 +203,61 @@ def transfer(model, src: ModelShape, dst: ModelShape, src_gpu: str = "A800", dst
         ctx_cost=model.ctx_cost * kv,
         ctx_cost_table=[(b, c * kv) for b, c in model.ctx_cost_table],
         ctx_mixed=model.ctx_mixed * kv,
-        prefill_cost=model.prefill_cost * pf,
-        prefill_table=[(n, s * pf) for n, s in model.prefill_table],
+        prefill_cost=max(0.0, model.prefill_cost * pf + dcomm),
+        prefill_table=[(n, max(0.0, s * pf + n * dcomm)) for n, s in model.prefill_table],
         attn_cost=model.attn_cost * at,
         kv_tokens=kv_tokens,
     )
+
+
+def fit_link(tp1, tpn, shape: ModelShape, tp: int, gpu_name: str = "A800",
+             comm_small_batch: Optional[float] = None) -> Link:  # fmt: skip
+    """Fit a Link from two calibrations of one model on one GPU type: TP=1 (`tp1`) and TP=`tp` (`tpn`).
+
+    The TP=1 decode table, split by the roofline, says what a TP=`tp` step would take without
+    communication; what the TP=`tp` table measures beyond that is fitted as a line in batch,
+    intercept + slope x batch. The slope gives the bus bandwidth. The intercept is per-step
+    overhead plus 2 x layers all-reduce latencies, which decode timings alone cannot tell
+    apart; `comm_small_batch` (s per step of all-reduce kernels at batch 1, from `kvscope
+    profile` on the TP server) splits it. Without it, all of the intercept is per-step.
+    """
+    nolink = Link(alpha=0.0, busbw=1e30, tau=0.0)
+    split = transfer(tp1, shape, shape, gpu_name, gpu_name, src_tp=1, dst_tp=tp, link=nolink)
+    xs = [b for b, _s in tpn.decode_table]
+    ys = [s - split.decode(b) for b, s in tpn.decode_table]
+    if len(xs) < 2:
+        raise ValueError("need decode tables with at least two batch sizes")
+    n = len(xs)
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx if sxx else 0.0
+    icpt = max(0.0, my - slope * mx)
+    per_tok = 2.0 * shape.layers * shape.hidden * 2.0 * 2.0 * (tp - 1) / tp
+    busbw = per_tok / slope if slope > 0 else 1e30
+    alpha = 0.0
+    if comm_small_batch is not None:
+        alpha = min(icpt, comm_small_batch) / (2.0 * shape.layers)
+    return Link(alpha=alpha, busbw=busbw, tau=icpt - 2.0 * shape.layers * alpha, fitted=True)
+
+
+def levers(shape: ModelShape, gpu_name: str, gpus=("H100", "H200", "H20", "L40S")):
+    """(label, target shape, target GPU, note) for each optimisation the roofline can price.
+
+    fp8 weights here means weight-only fp8 (W8A16, Marlin on Ampere): half the bytes to read,
+    the same math. On Hopper and later, fp8 also doubles tensor-core FLOP/s, which this
+    leaves out, so it under-states the gain there for compute-bound prefill.
+    """
+    out = []
+    if shape.dtype_bytes > 1:
+        w8 = dataclasses.replace(shape, dtype_bytes=1, kv_dtype_bytes=shape.kv_dtype_bytes or shape.dtype_bytes)
+        out.append(("fp8 weights (--quantization fp8)", w8, gpu_name, "weight reads halved, KV cache grows"))
+    if (shape.kv_dtype_bytes or shape.dtype_bytes) > 1:
+        kv8 = dataclasses.replace(shape, kv_dtype_bytes=1)
+        out.append(("fp8 KV cache (--kv-cache-dtype fp8)", kv8, gpu_name, "KV reads halved, twice the tokens fit"))
+        if shape.dtype_bytes > 1:
+            both = dataclasses.replace(shape, dtype_bytes=1, kv_dtype_bytes=1)
+            out.append(("fp8 weights + fp8 KV cache", both, gpu_name, ""))
+    for g in gpus:
+        if g.upper() != gpu_name.upper() and gpu(g) != gpu(gpu_name):
+            out.append((f"move to {g}", shape, g, "datasheet peaks; host CPU assumed the same"))
+    return out

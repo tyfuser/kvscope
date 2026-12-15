@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **`twin calibrate` now measures the context cost at batch 128 even when 2048-token prompts
+  don't fit**; it shortens them instead of skipping the point. The cost of reading cached
+  KV falls with batch (Llama-3-8B: 105 us per 1000 tokens at batch 32, 71-75 at 128), and
+  the skipped point left the twin with one value for all batches. With the fix, the twin's
+  error on the 8 Llama-3-8B benchmark scenarios went from 7.3% MAE / -5.5% bias to
+  **4.2% / +0.1%**, pre-registered with new calibrations (docs/validation/profile).
+
 ### Added
 - **`kvscope profile`**: where a decode step's time goes at several batch sizes, from vLLM's
   own torch profiler (`/start_profile`, `/stop_profile`). It splits GPU time into GEMM,

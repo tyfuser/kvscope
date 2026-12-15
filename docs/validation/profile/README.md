@@ -109,6 +109,25 @@ spread at about 1.4% SD, which adds that much noise.
 - **If H3b fails but H3a holds:** the table is right but something else offsets it. The
   calibrate change is kept only if MAE is no worse than 7.3%.
 
-### Result
+### Result (2026-12-15, 17:16-17:29): both pass
 
-Not run yet.
+Three calibrations, [recal/](recal/), scored with
+`twin_bench.py --sets llama --cals docs/validation/profile/recal`.
+
+| | l3cal1 | l3cal2 | l3cal3 |
+|---|---|---|---|
+| context cost, batch 8 / 32 / 128 (us per 1000 tokens) | 80.0 / 106.3 / 74.5 | 79.7 / 104.7 / 74.8 | 82.1 / 105.1 / 74.7 |
+| drop from batch 32 to 128 | 30% | 29% | 29% |
+
+- **H3a passes.** All three tables have a batch-128 entry 29-30% below batch 32, inside
+  20-45%. The profile gave 33%.
+- **H3b passes.** On the 8 Llama-3-8B scenarios, MAE is **4.2%** (old calibrations: 7.3%),
+  mean bias is **+0.1%** (old: -5.5%), and the worst error is -12.5% (V5); all 8 are within
+  15%. Per scenario: V1 +10.8%, V2 -0.5%, V3 +1.6%, V4 +0.2%, V5 -12.5%, V6 +0.5%, V7 -3.3%,
+  V8 +4.2%.
+
+**What it means.** Profiling the engine (section 1) found that the twin's step was too slow
+at large batch. A pre-registered profile experiment (section 2) traced that to one
+parameter. A calibration fix then removed the twin's standing bias on this model, tested
+with new calibrations against criteria fixed beforehand. The fix is in `twin calibrate`.
+Calibrations made before it keep their old context cost; recalibrate to get it.

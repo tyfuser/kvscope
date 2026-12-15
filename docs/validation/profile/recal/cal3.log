@@ -1,0 +1,40 @@
+1/4 idle requests
+2/4 decode step vs batch size
+  batch    1:   10.74 ms/token at the client, engine  10.86 ms/step (running peak 1)
+  batch    2:   10.64 ms/token at the client, engine  10.96 ms/step (running peak 2)
+  batch    4:   10.67 ms/token at the client, engine  11.00 ms/step (running peak 4)
+  batch    8:   10.77 ms/token at the client, engine  11.39 ms/step (running peak 8)
+  batch   16:   11.03 ms/token at the client, engine  11.90 ms/step (running peak 16)
+  batch   32:   12.26 ms/token at the client, engine  12.87 ms/step (running peak 32)
+  batch   64:   14.46 ms/token at the client, engine  15.62 ms/step (running peak 64)
+  batch   96:   17.03 ms/token at the client, engine  17.63 ms/step (running peak 96)
+  batch  128:   17.70 ms/token at the client, engine  18.32 ms/step (running peak 128)
+  batch  192:   24.52 ms/token at the client, engine  25.67 ms/step (running peak 192)
+  batch  256:   26.77 ms/token at the client, engine  28.26 ms/step (running peak 256)
+3/4 decode step vs context
+  batch    8 x 2056 tokens:   12.10 ms/step
+  batch   32 x 2056 tokens:   19.10 ms/step
+  batch  128 x 2056 tokens:   37.15 ms/step
+5/5 mixed steps (decode batch + one prefill)
+  batch   16 +   264 prefill:   27.38 ms (decode alone 11.23)
+  batch   16 +  1032 prefill:   73.53 ms (decode alone 11.40)
+  batch   16 +  2056 prefill:  141.06 ms (decode alone 11.53)
+  batch   16 +  4104 prefill:  279.00 ms (decode alone 11.66)
+  batch   16 +  8008 prefill:  575.34 ms (decode alone 11.73)
+  batch   64 +   264 prefill:   28.08 ms (decode alone 14.90)
+  batch   64 +  1032 prefill:   78.09 ms (decode alone 15.23)
+  batch   64 +  2056 prefill:  147.44 ms (decode alone 15.54)
+  batch   64 +  4104 prefill:  288.86 ms (decode alone 15.97)
+  batch   64 +  8008 prefill:  588.24 ms (decode alone 16.47)
+  batch   32 x 2075 context +  1032 prefill:   88.59 ms
+4/4 prefill time vs prompt length
+     136 tokens: TTFT    36.9 ms (engine   29.6 ms)
+     264 tokens: TTFT    40.9 ms (engine   31.8 ms)
+     520 tokens: TTFT    61.1 ms (engine   49.6 ms)
+    1032 tokens: TTFT    93.0 ms (engine   77.3 ms)
+    2056 tokens: TTFT   167.8 ms (engine  143.4 ms)
+    4104 tokens: TTFT   323.4 ms (engine  282.9 ms)
+arrival cost on a busy engine
+  530-token prompts at 5.9/s: 36.50 ms each
+front-end cost per request
+calibrated Meta-Llama-3-8B-Instruct in 191s -> /home/i_tangyifan/kvscope-tune/profile/recal/l3cal3.json
