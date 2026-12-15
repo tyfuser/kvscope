@@ -10,6 +10,7 @@ import argparse
 import json
 import threading
 import time
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -17,9 +18,15 @@ class FakeEngine:
     """A vLLM-like server with a hard batch cap: at most `cap` requests decode at once,
     the rest wait in a FIFO queue. KV usage stays low, so the right diagnosis is batch_limit."""
 
-    def __init__(self, cap: int = 4, step_s: float = 0.01):
+    def __init__(self, cap: int = 4, step_s: float = 0.01, kv_blocks: int = 0, prefill_s_per_token: float = 0.0):
         self.cap = cap
         self.step_s = step_s
+        # Optional prefix cache: LRU of 16-word blocks; a missed token costs prefill time.
+        self.kv_blocks = kv_blocks
+        self.prefill_s = prefill_s_per_token
+        self.blocks: OrderedDict = OrderedDict()
+        self.hits = 0
+        self.queries = 0
         self.sem = threading.Semaphore(cap)
         self.lock = threading.Lock()
         self.running = 0
@@ -30,15 +37,36 @@ class FakeEngine:
     def metrics(self) -> str:
         with self.lock:
             r, w = self.running, self.waiting
-        kv = 0.5 * r / self.cap
+        kv = len(self.blocks) / self.kv_blocks if self.kv_blocks else 0.5 * r / self.cap
         return (
             f'vllm:num_requests_running{{engine="0"}} {r}\n'
             f'vllm:num_requests_waiting{{engine="0"}} {w}\n'
             f'vllm:kv_cache_usage_perc{{engine="0"}} {kv}\n'
             'vllm:num_preemptions_total{engine="0"} 0\n'
-            'vllm:prefix_cache_queries_total{engine="0"} 100\n'
-            'vllm:prefix_cache_hits_total{engine="0"} 0\n'
+            f'vllm:prefix_cache_queries_total{{engine="0"}} {self.queries if self.kv_blocks else 100}\n'
+            f'vllm:prefix_cache_hits_total{{engine="0"}} {self.hits}\n'
         )
+
+    def prefill(self, prompt: str) -> float:
+        """Look the prompt up in the prefix cache; return the prefill time of its missed tokens."""
+        if not self.kv_blocks:
+            return 0.0
+        words = prompt.split()
+        keys = [hash(tuple(words[: i + 16])) for i in range(0, len(words) - 15, 16)]
+        with self.lock:
+            hit = 0
+            for k in keys:
+                if k not in self.blocks:
+                    break
+                self.blocks.move_to_end(k)
+                hit += 1
+            for k in keys[hit:]:
+                self.blocks[k] = True
+                if len(self.blocks) > self.kv_blocks:
+                    self.blocks.popitem(last=False)
+            self.hits += 16 * hit
+            self.queries += len(words)
+        return (len(words) - 16 * hit) * self.prefill_s
 
 
 def start_fake(engine: FakeEngine, port: int = 0):
@@ -80,6 +108,7 @@ def start_fake(engine: FakeEngine, port: int = 0):
                 engine.waiting -= 1
                 engine.running += 1
             try:
+                time.sleep(engine.prefill(body["prompt"]))
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Connection", "close")

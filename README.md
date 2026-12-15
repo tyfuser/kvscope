@@ -38,11 +38,100 @@ Or try it without installing: `uvx kvscope --demo`. Python 3.9+, standard librar
 kvscope                                   # live dashboard (finds vLLM / SGLang on :8000 or :30000)
 kvscope tune                              # how much load it sustains under your SLOs, and why not more
 kvscope twin calibrate                    # 2-minute calibration, then `twin predict` answers what-ifs offline
+kvscope twin report cal.json              # one HTML page: capacity, bottleneck, what each knob is worth
 kvscope autotune -- vllm serve <model>    # restarts it with better flags until goodput stops improving
+kvscope headroom --twin cal.json          # production: how much more of today's traffic fits, no load test
+kvscope ab --a "vllm serve M" --b "vllm serve M --kv-cache-dtype fp8"   # is B really better?
 kvscope --demo                            # scripted replay, no GPU needed
 ```
 
 Dashboard keys: `q` quit · `p` pause · `r` reset history · `?` help. For scripts: `kvscope URL --once --json`.
+
+## One page, no load test: `twin report`
+
+Calibrate a running server once (about two minutes, through its API and `/metrics`), then
+ask the twin everything a week of load testing would answer, in about 30 seconds:
+
+```bash
+kvscope twin calibrate http://localhost:8000 --out cal.json
+kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal --slo-ttft 1 --slo-tpot 0.04
+```
+
+<p align="center">
+  <a href="docs/examples/twin-report-7b.html"><img src="docs/img/twin-report.png" alt="kvscope twin report for Qwen2.5-7B on an A800" width="860"></a>
+  <br><sub>Qwen2.5-7B on one A800, from three calibrations. <a href="docs/examples/twin-report-7b.html">The page itself</a> is one self-contained HTML file with hover details and a dark mode.</sub>
+</p>
+
+- **What it can serve and what limits it**, in words: here decode compute, which no flag fixes.
+- **What each knob is worth**: more KV memory, batch cap, token budget, looser SLOs, shorter
+  requests, each as a predicted change in capacity. Here: KV memory buys nothing, and halving
+  prompts buys 71% (measured: 74%).
+- **24 configs you never started**, with the best one marked; it is called a win only when
+  the twin predicts at least 10% ([why](docs/validation/knobs-results.md)).
+- **What bursty traffic may cost**. Load tests use Poisson arrivals; production traffic is
+  burstier (inter-arrival CV 2-4). The twin says up to 54% here at CV 3; measured, it was 37%,
+  and in three other scenarios bursts cost almost nothing, so read it as an upper bound
+  ([results](docs/validation/burst-results.md)).
+- **How far to trust it**: the pre-registered held-out test, predicted against measured
+  (9% mean error, 8/10 within 15%).
+
+`kvscope twin plan cal.json --peak-rate 120 --gpu-hour-cost 2` turns a peak rate into
+replicas, GPUs and a cost per million output tokens. Every number is a prediction; confirm the
+config you pick with `kvscope tune`. [What we learned measuring vLLM](docs/findings.md) ·
+[where the twin sits among simulators](docs/related-work.md).
+
+## How much more traffic fits, right now: `headroom`
+
+```bash
+kvscope headroom http://prod:8000 --twin cal.json --slo-ttft 1 --slo-tpot 0.04
+```
+```
+kvscope headroom · last 60s of live traffic
+  traffic    2.97 req/s · 1,050 in / 230 out tokens (lognormal) · arrival CV 1.1
+  SLOs met   TTFT <= 1s: 100% · TPOT <= 40ms: 100%  (175 requests)
+  capacity   7.44 req/s for this traffic under the SLOs (80% interval 6.51-8.50)
+  headroom   +60%: about 2.5x today's traffic before the SLOs break
+OK: room to grow.
+```
+
+No load test. Over a window of live traffic, kvscope reads these from vLLM's counters and
+histograms:
+- the request rate, and how bursty arrivals are;
+- the prompt and output lengths;
+- the share of requests that met each SLO.
+
+The twin, calibrated once on the same model and GPU (`kvscope twin calibrate` on a staging
+replica), predicts what that traffic sustains under the SLOs.
+
+`kvscope exporter --twin cal.json` serves the same numbers to Prometheus. With the
+[Grafana dashboard](docs/grafana/kvscope-dashboard.json) and the
+[alert rules](docs/grafana/kvscope-alerts.yml), you get "headroom below 20%" alerts before
+the peak instead of SLO pages during it. To autoscale on it, see the
+[KEDA example](docs/grafana/keda-scaledobject.yaml), which keeps the fleet at 80% of its SLO
+capacity.
+
+Checked on live vLLM in two pre-registered rounds ([results](docs/validation/headroom-results.md)).
+- The verdict (OK / TIGHT / OVER) was right in 10 of 10 runs, from 3 req/s to overload,
+  Poisson or bursty.
+- The rate read was within 7% every time.
+- Burstiness read 2.5-2.6 for a true CV of 3.
+- Round 1 failed: it misread the TPOT share when the SLO sat inside one of vLLM's coarse
+  histogram buckets. kvscope now fits a shape inside the bucket, and round 2 passed (4/5).
+
+## Is B really better? `ab`
+
+```bash
+kvscope ab --a "vllm serve M" --b "vllm serve M --kv-cache-dtype fp8" --repeats 2
+```
+
+This is for a vLLM upgrade, a quantized model, a flag, or a GPU:
+1. It starts each command and measures it with `tune`, under the same workload, SLOs and seeds.
+2. On one GPU the order is A B B A, so drift favours neither side; `--parallel` runs A and B at
+   once on separate GPUs.
+3. It calls B better or worse only when the gap beats the run-to-run spread seen in the
+   repeats, and only if no run of one side overlaps the other's. One `tune` of a 7B on an
+   A800 moves 3-10% between seeds, and a single before/after cannot tell that apart from a
+   real change.
 
 ## Make it faster: `autotune`
 
@@ -122,6 +211,99 @@ It is built to give numbers you can trust:
 
 The method is written up in [docs/tune-methodology.md](docs/tune-methodology.md). Every run can
 save a JSON report (`--out`) with all settings, percentiles and scheduler samples.
+
+## Agents: does it recover after a burst? `agent`
+
+Agent traffic is sessions that resend their growing context every turn. Prefix caching makes
+that cheap until a burst evicts sessions; then every next turn recomputes its whole context,
+which keeps the cache full, and the server can stay degraded after load falls back. Recent
+papers call it a metastable trap. A Poisson load test never shows it; this does:
+
+```bash
+kvscope agent http://localhost:8000 --session-rate 0.5 --surge 3 --slo-ttft 2 --slo-tpot 0.05
+```
+
+It runs steady sessions, a surge, then the steady rate again, and answers RECOVERED (and
+when) or TRAPPED (exit code 4), with prefix hit rate, KV usage and queue before and after.
+The live dashboard flags the same signature as it happens. On a fake engine with a small
+prefix cache, 8 seconds of 3x sessions took SLO attainment from 100% to 1% for good, while
+the same run without the surge, or with 5x the cache, stayed healthy
+([details](docs/validation/agent-trap.md)).
+
+## How good is the twin? Against Vidur, pre-registered
+
+Both simulators' predictions were committed before measuring. The setup:
+- Llama-3-8B on vLLM 0.32, A800;
+- eight scenarios (prompt-heavy, decode-heavy, bursty, tight SLOs);
+- truth from two `tune` runs each.
+
+| | kvscope twin | [Vidur](https://github.com/microsoft/vidur) |
+|---|---|---|
+| mean absolute error | **10.0%** | 13.0% |
+| closer to the measurement | **6 / 8** | 2 / 8 |
+| within 15% | 6 / 8 | **7 / 8** |
+| setup | 8 GPU-minutes of calibration | none (shipped A100 profiles) |
+| time per prediction | **~5 s** | ~5 min |
+
+Vidur wins the two decode-heavy scenarios, and kvscope wins the prompt-heavy ones, where
+Vidur misses by up to 37%. Since then the twin dropped its per-arrival cost: a pre-registered confirmation took MAE
+from 12.6% to 6.9% on 8 new scenarios ([confirm](docs/validation/confirm)). Scored post hoc,
+it would have been at 7.3% on these eight. Details and caveats:
+[docs/validation/vidur-results.md](docs/validation/vidur-results.md). Every twin change is
+scored on all 38 measured scenarios with
+[twin_bench.py](docs/validation/twin_bench.py) before it lands.
+
+## Check the twin on your server: `validate`
+
+Every twin number comes with an 80% interval. By default it is computed from 18 predictions
+we committed before measuring them on an A800 (split conformal: leave-one-out, 15 of 18 fall
+inside). On other hardware, check the twin yourself, the same way:
+
+```bash
+kvscope validate plan cal.json --scenarios scenarios.jsonl --out plan.json   # predictions, with a checksum
+kvscope validate run plan.json http://localhost:8000 --out-dir runs         # measures each scenario with tune
+kvscope validate score plan.json runs --out checks.json                     # scorecard
+kvscope twin report cal.json --validation checks.json ...                   # intervals from your checks
+```
+
+With five or more checks, `--validation` also corrects the twin by its median error on your
+server, so it learns from every scenario you measure. A plan edited after it was made is
+refused.
+
+## More from `tune`, and kvscope in Grafana
+
+- **Real traces**: `kvscope tune --trace mooncake.jsonl` replays a trace's lengths and burst
+  pattern, scaled to each tested rate. Mooncake traces carry prefix block hashes; kvscope
+  gives equal hashes equal text, so the trace's prefix sharing reaches the cache. BurstGPT CSV
+  and plain `time,input_len,output_len` files work too.
+- **Energy**: `kvscope tune --gpu-power` (on the GPU host) samples nvidia-smi and reports
+  watts, output tokens per joule and joules per SLO-meeting request at each rate.
+- **Speculative decoding**: the dashboard shows draft acceptance and tokens per verify step,
+  and warns when acceptance is low at a large batch, where speculation can cost more than it
+  saves.
+- **Prometheus**: `kvscope exporter http://localhost:8000 --port 9400` serves what kvscope
+  derives (prefix hit rate per interval, status, preemptions/s, the trap flag) for Grafana
+  and alerts, e.g. `kvscope_trap == 1`.
+
+## Catch slowdowns in CI: `compare`
+
+Did the vLLM upgrade, the new image or the changed flag cost capacity? Save a `tune` report
+once, then gate later runs on it:
+
+```bash
+kvscope tune http://localhost:8000 --slo-ttft 1 --slo-tpot 0.05 --out baseline.json
+# later, after the change:
+kvscope tune http://localhost:8000 --slo-ttft 1 --slo-tpot 0.05 --baseline baseline.json
+kvscope compare baseline.json after.json      # or compare two saved reports
+```
+
+Exit code 3 when max sustainable rate fell by more than `--tolerance` (10% by default: one
+`tune` run varies by several percent), 2 when the two runs used different workloads or SLOs
+(nothing to compare), 0 otherwise. In a GitHub Actions job on a GPU runner:
+
+```yaml
+- run: pipx run kvscope tune "$URL" --slo-ttft 1 --slo-tpot 0.05 --baseline perf/baseline.json --out after.json
+```
 
 ## Predict without load: `twin` (experimental)
 

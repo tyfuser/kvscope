@@ -33,6 +33,7 @@ import multiprocessing
 import os
 import queue
 import random
+import statistics
 import threading
 import time
 import urllib.error
@@ -70,6 +71,10 @@ class Workload:
     the given mean (sigma 0.6, clipped to [1/4, 4] x mean), which is closer to chat traffic.
     A dataset is a JSONL file with {"prompt": ..., "max_tokens": ...} or ShareGPT-style
     {"conversations": [{"value": ...}, {"value": ...}]} rows.
+
+    Arrivals are Poisson by default (burstiness 1). Production LLM traffic is burstier: its
+    inter-arrival times have a coefficient of variation above 1 (BurstGPT, ServeGen). With
+    burstiness = CV > 1 they are Gamma-distributed with that CV and the same mean rate.
     """
 
     def __init__(
@@ -79,23 +84,72 @@ class Workload:
         dist: str = "fixed",
         dataset: Optional[str] = None,
         seed: int = 0,
+        burstiness: float = 1.0,
+        trace: Optional[str] = None,
     ):
         if dist not in ("fixed", "lognormal"):
             raise ValueError(f"unknown length distribution: {dist}")
+        if not burstiness > 0:
+            raise ValueError("burstiness (the CV of inter-arrival times) must be positive")
+        self.burstiness = burstiness
         self.input_len = input_len
         self.output_len = output_len
         self.dist = dist
         self.seed = seed
         self.rows: List[Tuple[str, int]] = []
+        self.trace: List[TraceRow] = []
+        self.trace_name = ""
+        self._cursor: Dict[int, List[int]] = {}
+        if trace:
+            self.trace = load_trace(trace)
+            if len(self.trace) < 2:
+                raise ValueError(f"{trace}: fewer than two usable requests")
+            self.trace_name = Path(trace).name
+            span = self.trace[-1].t - self.trace[0].t
+            self.trace_rate = (len(self.trace) - 1) / span if span > 0 else 0.0
+            if self.trace_rate <= 0:
+                raise ValueError(f"{trace}: all requests have the same timestamp")
+            self.input_len = int(statistics.mean(r.n_in for r in self.trace))
+            self.output_len = int(statistics.mean(r.n_out for r in self.trace))
         if dataset:
             self.rows = load_dataset(dataset, output_len)
             if not self.rows:
                 raise ValueError(f"no usable rows in {dataset}")
 
     def describe(self) -> str:
+        bursty = f", bursty arrivals (CV {self.burstiness:g})" if self.burstiness != 1.0 else ""
+        if self.trace:
+            gaps = [b.t - a.t for a, b in zip(self.trace, self.trace[1:])]
+            cv = statistics.pstdev(gaps) / statistics.mean(gaps) if statistics.mean(gaps) > 0 else 0.0
+            shared = " with prefix hashes" if self.trace[0].hashes is not None else ""
+            return (f"trace {self.trace_name} ({len(self.trace)} requests{shared}, mean {self.input_len} in / "
+                    f"{self.output_len} out, arrivals CV {cv:.1f}, recorded at {self.trace_rate:.2f} req/s)")  # fmt: skip
         if self.rows:
-            return f"dataset ({len(self.rows)} rows)"
-        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist})"
+            return f"dataset ({len(self.rows)} rows){bursty}"
+        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist}){bursty}"
+
+    def _cur(self, rng: random.Random) -> List[int]:
+        # Each rate level has its own rng: it replays the trace from its own random start.
+        c = self._cursor.get(id(rng))
+        if c is None:
+            start = rng.randrange(len(self.trace))
+            c = self._cursor[id(rng)] = [start, start]
+        return c
+
+    def gap(self, rng: random.Random, rate: float) -> float:
+        """Time to the next arrival: exponential (Poisson), Gamma with CV = burstiness, or the
+        trace's own gaps scaled to `rate` (its pattern of bursts, at the requested mean rate)."""
+        if self.trace:
+            c = self._cur(rng)
+            i, n = c[0], len(self.trace)
+            c[0] += 1
+            a, b = self.trace[i % n], self.trace[(i + 1) % n]
+            g = b.t - a.t if (i + 1) % n else 1.0 / self.trace_rate  # wrap: one mean gap
+            return max(0.0, g) * self.trace_rate / rate
+        if self.burstiness == 1.0:
+            return rng.expovariate(rate)
+        k = 1.0 / (self.burstiness * self.burstiness)
+        return rng.gammavariate(k, 1.0 / (k * rate))
 
     def _length(self, mean: int, rng: random.Random) -> int:
         if self.dist == "fixed":
@@ -105,6 +159,11 @@ class Workload:
         return int(min(4 * mean, max(mean / 4, val)))
 
     def sample(self, rng: random.Random) -> Tuple[str, int]:
+        if self.trace:
+            c = self._cur(rng)
+            row = self.trace[c[1] % len(self.trace)]
+            c[1] += 1
+            return trace_prompt(row, rng), max(1, row.n_out)
         if self.rows:
             return rng.choice(self.rows)
         n_in = max(8, self._length(self.input_len, rng))
@@ -112,6 +171,70 @@ class Workload:
         head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
         body = " ".join(rng.choice(_WORDS) for _ in range(n_in - 8))
         return f"{head} {body}", n_out
+
+
+@dataclass
+class TraceRow:
+    t: float  # arrival, seconds
+    n_in: int
+    n_out: int
+    hashes: Optional[List[int]] = None  # prefix block ids (Mooncake): equal ids, equal text
+    block: int = 512  # tokens per hashed block
+
+
+def _num(d: Dict[str, object], *keys: str) -> Optional[float]:
+    for k in keys:
+        v = d.get(k)
+        if v not in (None, ""):
+            return float(v)  # type: ignore[arg-type]
+    return None
+
+
+def load_trace(path: str) -> List[TraceRow]:
+    """A request trace: Mooncake-style JSONL ({"timestamp": ms, "input_length", "output_length",
+    "hash_ids"}), BurstGPT CSV (Timestamp in s, "Request tokens", "Response tokens"; rows with
+    no response are skipped), or JSONL/CSV with time (s) / input_len / output_len."""
+    import csv
+
+    rows: List[TraceRow] = []
+    text = Path(path).read_text(encoding="utf-8")
+    if path.endswith(".csv"):
+        recs: List[Dict[str, object]] = list(csv.DictReader(text.splitlines()))
+    else:
+        recs = [json.loads(x) for x in text.splitlines() if x.strip()]
+    for d in recs:
+        if "timestamp" in d and ("input_length" in d or "hash_ids" in d):
+            t = float(d["timestamp"]) / 1000.0  # type: ignore[arg-type]  # Mooncake: milliseconds
+        else:
+            t = _num(d, "Timestamp", "time", "arrival_time", "timestamp")  # type: ignore[assignment]
+        n_in = _num(d, "input_length", "Request tokens", "input_len", "prompt_tokens")
+        n_out = _num(d, "output_length", "Response tokens", "output_len", "completion_tokens")
+        if t is None or not n_in or not n_out:
+            continue
+        h = d.get("hash_ids")
+        rows.append(TraceRow(t, int(n_in), int(n_out), [int(x) for x in h] if isinstance(h, list) else None))
+    rows.sort(key=lambda r: r.t)
+    return rows
+
+
+def trace_prompt(row: TraceRow, rng: random.Random) -> str:
+    """Synthetic text of row.n_in tokens. With prefix hashes, block k's text is a function of
+    its hash id, so requests that share leading blocks in the trace share a cached prefix here."""
+    if row.hashes is None:
+        head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
+        return head + " " + " ".join(rng.choice(_WORDS) for _ in range(max(1, row.n_in - 8)))
+    parts: List[str] = []
+    left = row.n_in
+    for h in row.hashes:
+        if left <= 0:
+            break
+        n = min(row.block, left)
+        r = random.Random(h * 1_000_003 + 7)
+        parts.append(f"b{h} " + " ".join(r.choice(_WORDS) for _ in range(max(1, n - 1))))
+        left -= n
+    if left > 0:
+        parts.append(" ".join(rng.choice(_WORDS) for _ in range(left)))
+    return " ".join(parts)
 
 
 def load_dataset(path: str, default_out: int) -> List[Tuple[str, int]]:
@@ -603,6 +726,8 @@ class RateLevel:
     decided: str = "fixed"  # fixed | pass | fail (adaptive, decided early) | limit (hit max window)
     confirmation: bool = False  # a long re-run of the rate that would have been reported
     client_late: float = 0.0  # share of requests the client sent >100 ms after their scheduled time
+    gpu_watts: Optional[float] = None  # mean GPU power over the measured window (--gpu-power)
+    output_tok_per_joule: Optional[float] = None
 
     def to_dict(self) -> Dict[str, object]:
         d: Dict[str, object] = {}
@@ -748,7 +873,7 @@ def open_loop_level(
     block = 0.0
     decided = "fixed" if adaptive is None else "limit"
     last_check = 0.0
-    next_at = rng.expovariate(rate)
+    next_at = workload.gap(rng, rate)
     # Incremental state for check(): it runs every second, so it must not rescan the level.
     # Outcomes in the settled prefix are final (a request past its bound can no longer meet
     # both SLOs), so the prefix only grows.
@@ -833,7 +958,7 @@ def open_loop_level(
         if time.perf_counter() - start > stop_at + max(10.0, 0.25 * stop_at):
             break
         at = next_at
-        next_at += rng.expovariate(rate)
+        next_at += workload.gap(rng, rate)
         arrivals.append(at)
         jobs.append(workload.sample(rng))
         results.append(None)
@@ -973,6 +1098,7 @@ class TuneConfig:
     seed: int = 0
     timeout: float = 300.0
     client_procs: int = 1  # processes sending open-loop requests (see RequestPool)
+    power_gpus: Optional[List[int]] = None  # sample GPU power with nvidia-smi ([] = every GPU)
 
 
 @dataclass
@@ -1074,6 +1200,11 @@ def analyze(report: TuneReport) -> None:
             f"(95% CI {lo:.0%}-{hi:.0%}); goodput {best.goodput:.2f} req/s, "
             f"{best.output_tok_per_s:,.0f} output tok/s."
         )
+        if best.gpu_watts:
+            report.findings.append(
+                f"Energy at that rate: {best.gpu_watts:,.0f} W, {best.output_tok_per_joule:.2f} output tokens per "
+                f"joule ({best.gpu_watts / max(best.goodput, 1e-9):,.0f} J per SLO-meeting request)."
+            )
         if 0 < report.peak_req_per_s and best.rate < 0.98 * report.peak_req_per_s:
             report.findings.append(
                 f"That is {best.rate / report.peak_req_per_s:.0%} of the raw peak "
@@ -1285,6 +1416,24 @@ def run_tune(
 
 
 def _sweep(cfg, report, workload, client, pool, rates, say, scraper) -> None:
+    power = None
+    if cfg.power_gpus is not None:
+        from kvscope.power import PowerSampler
+
+        power = PowerSampler(cfg.power_gpus or None)
+        if power.available():
+            power.start()
+        else:
+            say("--gpu-power: nvidia-smi is not available here; measuring without power")
+            power = None
+    try:
+        _sweep_inner(cfg, report, workload, client, pool, rates, say, scraper, power)
+    finally:
+        if power is not None:
+            power.stop()
+
+
+def _sweep_inner(cfg, report, workload, client, pool, rates, say, scraper, power) -> None:
     with MetricsTimeline(scraper) as timeline:
         # warm-up so compilation / CUDA graph capture does not land in the first level
         # Warm-up: sequential requests, then a concurrent burst, so compilation and CUDA graph
@@ -1331,6 +1480,7 @@ def _sweep(cfg, report, workload, client, pool, rates, say, scraper) -> None:
                     check_every=min(1.0, cfg.min_duration / 5),
                     min_block=min(2.0, cfg.min_duration / 3),
                 )
+            t_start = time.time()
             lv = open_loop_level(
                 client,
                 workload,
@@ -1345,6 +1495,12 @@ def _sweep(cfg, report, workload, client, pool, rates, say, scraper) -> None:
                 target=cfg.attainment_target,
                 pool=pool,
             )
+            if power is not None:
+                t_end = time.time()
+                w = power.mean_watts(max(t_start, t_end - lv.duration_s), t_end)
+                if w:
+                    lv.gpu_watts = w
+                    lv.output_tok_per_joule = lv.output_tok_per_s / w
             report.sweep.append(lv)
             how = {"pass": "passed", "fail": "failed", "limit": "undecided"}.get(lv.decided, "")
             how = f" ({how} after {lv.duration_s:.0f}s)" if how else ""

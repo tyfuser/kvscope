@@ -1,0 +1,50 @@
+# HELP kvscope_up 1 if the last scrape of the engine succeeded.
+# TYPE kvscope_up gauge
+kvscope_up 1
+# HELP kvscope_live_request_rate Arrivals per second over the headroom window.
+# TYPE kvscope_live_request_rate gauge
+kvscope_live_request_rate 2.25481
+# HELP kvscope_live_ttft_slo_met Share of finished requests that met the TTFT SLO.
+# TYPE kvscope_live_ttft_slo_met gauge
+kvscope_live_ttft_slo_met 0.992537
+# HELP kvscope_live_tpot_slo_met Share of finished requests that met the TPOT SLO.
+# TYPE kvscope_live_tpot_slo_met gauge
+kvscope_live_tpot_slo_met 0.283895
+# HELP kvscope_capacity_req_per_s Twin: req/s this traffic sustains under the SLOs.
+# TYPE kvscope_capacity_req_per_s gauge
+kvscope_capacity_req_per_s 4.80414
+# HELP kvscope_capacity_low_req_per_s Low end of the capacity's 80% interval.
+# TYPE kvscope_capacity_low_req_per_s gauge
+kvscope_capacity_low_req_per_s 4.20362
+# HELP kvscope_headroom 1 - live rate / capacity. Alert below 0.2.
+# TYPE kvscope_headroom gauge
+kvscope_headroom 0.530653
+# HELP kvscope_kv_cache_usage KV cache usage, 0-1.
+# TYPE kvscope_kv_cache_usage gauge
+kvscope_kv_cache_usage 0.0422451
+# HELP kvscope_prefix_cache_hit_rate Prefix cache hit rate over the last interval.
+# TYPE kvscope_prefix_cache_hit_rate gauge
+kvscope_prefix_cache_hit_rate 0
+# HELP kvscope_requests_running Requests running.
+# TYPE kvscope_requests_running gauge
+kvscope_requests_running 17
+# HELP kvscope_requests_waiting Requests waiting.
+# TYPE kvscope_requests_waiting gauge
+kvscope_requests_waiting 0
+# HELP kvscope_preemptions_per_second Preemptions per second (windowed).
+# TYPE kvscope_preemptions_per_second gauge
+kvscope_preemptions_per_second 0
+# HELP kvscope_trap 1 while the prefix-cache trap signature holds (kvscope agent).
+# TYPE kvscope_trap gauge
+kvscope_trap 0
+# HELP kvscope_status Engine status from kvscope's classifier.
+# TYPE kvscope_status gauge
+kvscope_status{status="IDLE"} 0
+kvscope_status{status="HEALTHY"} 1
+kvscope_status{status="QUEUEING"} 0
+kvscope_status{status="PREEMPTING"} 0
+# HELP kvscope_findings Findings by level.
+# TYPE kvscope_findings gauge
+kvscope_findings{level="bad"} 0
+kvscope_findings{level="warn"} 0
+kvscope_findings{level="info"} 1

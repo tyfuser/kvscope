@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+import statistics
 import time
 import urllib.error
 import urllib.parse
@@ -211,6 +212,16 @@ def extract_kv_tiers(
         _windowed_ratio(metrics, prev, "vllm:kv_block_reuse_gap_seconds_sum", "vllm:kv_block_reuse_gap_seconds_count"),
     )
 
+    # Speculative decoding (vLLM v1): share of draft tokens accepted, and tokens per verify step.
+    acc = _windowed_ratio(
+        metrics, prev, "vllm:spec_decode_num_accepted_tokens_total", "vllm:spec_decode_num_draft_tokens_total"
+    )
+    put("spec_acceptance", None if acc is None else max(0.0, min(1.0, acc)))
+    per = _windowed_ratio(
+        metrics, prev, "vllm:spec_decode_num_accepted_tokens_total", "vllm:spec_decode_num_drafts_total"
+    )
+    put("spec_tokens_per_step", None if per is None else 1.0 + per)
+
     used, total = metrics.get("sglang:hicache_host_used_tokens"), metrics.get("sglang:hicache_host_total_tokens")
     if used is not None and total:
         put("host_tier_usage", max(0.0, min(1.0, used / total)))
@@ -328,6 +339,19 @@ def diagnose(snap: "KVMetricsSnapshot") -> List[Dict[str, str]]:
                     ),
                 }
             )
+
+    acc = snap.kv_tiers.get("spec_acceptance")
+    if acc is not None and acc < 0.5 and snap.requests_running >= 32:
+        hints.append(
+            {
+                "level": "warn",
+                "text": (
+                    f"Speculative decoding accepts only {acc * 100:.0f}% of draft tokens with {snap.requests_running} "
+                    "running. At large batches decode is compute-bound, so rejected drafts cost real time and "
+                    "speculation can be slower than none. Measure with it off: `kvscope tune --baseline` on both."
+                ),
+            }
+        )
 
     hit = snap.prefix_cache_hit_rate
     if hit is not None and hit < 0.3 and snap.requests_running > 0:
@@ -464,7 +488,48 @@ def extract_kv_snapshot(
         kv_tiers=extract_kv_tiers(metrics, history[-1].raw_metrics if history else None),
     )
     snap.hints = diagnose(snap)
+    trap = detect_trap(snap, history or [])
+    if trap:
+        snap.hints = [trap] + snap.hints[:2]
     return snap
+
+
+def detect_trap(
+    snap: KVMetricsSnapshot,
+    history: Sequence[KVMetricsSnapshot],
+    lookback: float = 300.0,
+    hold: float = 30.0,
+) -> Optional[Dict[str, str]]:
+    """The signature of a prefix-cache trap (see kvscope.agent): the hit rate fell well below
+    its recent level and stayed there for `hold` seconds, while the KV cache is full and
+    requests queue. Thrashing sessions recompute their whole context, which keeps the cache
+    full, so it does not end by itself even when load falls back."""
+    pts = [h for h in history if snap.timestamp - h.timestamp <= lookback] + [snap]
+    hit = [(h.timestamp, h.prefix_cache_hit_rate) for h in pts if h.prefix_cache_hit_rate is not None]
+    if len(hit) < 10:
+        return None
+    # Peak of a 5-sample moving median, so one lucky scrape is not the reference.
+    med = [statistics.median(v for _t, v in hit[i : i + 5]) for i in range(len(hit) - 4)]
+    peak = max(med)
+    recent = [h for h in pts if snap.timestamp - h.timestamp <= hold]
+    if peak < 0.5 or len(recent) < 3 or snap.timestamp - pts[0].timestamp < hold * 2:
+        return None
+    r_hit = [h.prefix_cache_hit_rate for h in recent if h.prefix_cache_hit_rate is not None]
+    low = bool(r_hit) and max(r_hit) < 0.5 * peak
+    full = min(h.kv_cache_usage for h in recent) >= 0.9
+    queued = min(h.requests_waiting for h in recent) > 0
+    if not (low and full and queued):
+        return None
+    now = statistics.mean(r_hit)
+    return {
+        "level": "bad",
+        "text": (
+            f"Possible prefix-cache trap: hit rate fell from {peak * 100:.0f}% to {now * 100:.0f}% and stayed down "
+            f"for {hold:.0f}s while the KV cache is full and requests wait. Evicted sessions recompute their whole "
+            "context, which keeps the cache full, so this can outlast the load that caused it. Briefly admit fewer "
+            "new sessions, or add KV memory / CPU offload; reproduce it with `kvscope agent`."
+        ),
+    }
 
 
 _ALLOWED_SCHEMES = ("http", "https")

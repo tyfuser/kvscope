@@ -1,5 +1,4 @@
 import dataclasses
-import math
 
 from kvscope.tune import Workload
 from kvscope.twin import (
@@ -42,19 +41,15 @@ def test_frontend_fit_recovers_the_cost_of_each_kind_of_work():
     assert _fit_frontend(samples[:5]) == {}  # too few phases to fit four costs
 
 
-def test_arrival_cost_is_what_a_busy_engine_loses_beyond_the_measured_prefill():
-    # 20 arrivals/s of 512-token prompts for 10 s; each costs the 10.24 ms prefill the
-    # mixed steps show plus 3 ms the in-step timing cannot see.
+def test_arrival_sample_is_recorded_but_not_charged():
+    # 20 arrivals/s of 512-token prompts for 10 s, each costing its 10.24 ms prefill plus 3 ms.
+    # The sample stays in the calibration, but the twin charges no stall beyond the prefill:
+    # charging it made the twin under-predict short, high-rate workloads (docs/validation/confirm).
     base, arrivals, prefill = 0.0132, 200, 2e-5 * 512
     steps = (10.0 - arrivals * (prefill + 0.003)) / base
     a = ArrivalSample(32, 512.0, 0.0, arrivals, 10.0, steps, base)
     assert abs(a.cost - (prefill + 0.003)) < 1e-9
-    m = TwinModel.fit(_cal(arrival=[a]))
-    # it is charged once per step, and Poisson arrivals sometimes share one
-    x = arrivals / steps
-    share = (1 - math.exp(-x)) / x
-    assert abs(m.arrival_cost - 0.003 / share) < 1e-6
-    assert TwinModel.fit(_cal()).arrival_cost == 0.0
+    assert TwinModel.fit(_cal(arrival=[a])).arrival_cost == 0.0
 
 
 def test_decode_point_paced_by_the_api_server_is_left_out_of_the_gpu_table():
@@ -150,3 +145,49 @@ def test_cpu_work_per_sequence_bounds_the_step_instead_of_adding_to_it():
     assert abs(tiny.steps_per_s - base.steps_per_s) < 0.02 * base.steps_per_s  # below the GPU time: no effect
     big = simulate(dataclasses.replace(m, cpu_step_per_seq=1e-3), spec, wl, 8.0, 2.0, 0.1, 600, 0)
     assert big.steps_per_s < 0.8 * base.steps_per_s  # above it: the CPU sets the pace
+
+
+def test_bursts_cost_capacity_at_the_same_mean_rate():
+    m = TwinModel.fit(_cal())
+    spec = EngineSpec(64, 8192, None)
+    smooth = simulate(m, spec, Workload(256, 32), 40.0, 0.3, 0.05, 3000, 0)
+    bursty = simulate(m, spec, Workload(256, 32, burstiness=3.0), 40.0, 0.3, 0.05, 3000, 0)
+    assert bursty.ttft_p90 > smooth.ttft_p90
+
+
+def test_report_page_and_plan(tmp_path, capsys):
+    import json
+
+    from kvscope.cli import main
+    from kvscope.report import build_report, render_html
+
+    m = TwinModel.fit(_cal())
+    data = build_report([m], "m", EngineSpec(64, 8192, None), Workload(256, 32), 0.5, 0.05)
+    cap = data["capacity"]["median"]
+    assert cap > 0 and data["bottleneck"] in (
+        "kv_memory",
+        "batch_limit",
+        "decode_compute",
+        "prefill_compute",
+        "unknown",
+    )
+    assert (
+        len(data["heatmap"]) == 24
+        and data["best_config"]["capacity"] >= max(h["capacity"] for h in data["heatmap"]) * 0.995
+    )
+    assert [b["cv"] for b in data["burstiness"]] == [1.0, 1.5, 2.0, 3.0]
+    assert any("KV cache x2" in k["label"] for k in data["knobs"])
+    page = render_html(data)
+    assert page.startswith("<!DOCTYPE html>") and "</html>" in page
+    assert json.loads(page.split("id='kvscope-data'>")[1].split("</script>")[0].replace("<\\/", "</")) == json.loads(
+        json.dumps(data)
+    )
+    f = tmp_path / "cal.json"
+    f.write_text(json.dumps(_cal().to_dict()))
+    rc = main(["twin", "plan", str(f), "--input-len", "256", "--output-len", "32", "--slo-ttft", "0.5",
+               "--slo-tpot", "0.05", "--max-num-seqs", "64", "--peak-rate", str(round(cap * 2.5, 2)),
+               "--gpu-hour-cost", "2", "--json"])  # fmt: skip
+    assert rc == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["replicas"] == 3  # 2.5x one replica's capacity, 10% headroom
+    assert plan["cost_per_million_output_tokens"] > 0

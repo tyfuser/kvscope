@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import math
 import random
 import statistics
 import threading
@@ -825,18 +824,12 @@ class TwinModel:
             cpu_step_per_seq=statistics.median(cpu_per_seq) if cpu_per_seq else 0.0,
             **fe,
         )
-        # What taking in new requests costs a busy engine beyond their in-step prefill,
-        # measured open-loop. It is paid once per step, and a fraction (1 - e^-x)/x of
-        # Poisson arrivals start a step's batch of newcomers (x = arrivals per step).
-        extra = []
-        for a in cal.arrival:
-            if a.steps <= 0 or a.arrivals <= 0:
-                continue
-            x = a.arrivals / a.steps
-            share = (1 - math.exp(-x)) / x
-            gpu = m.prefill(a.prompt_tokens, 1, 0.0, a.prompt_tokens**2 / 2) + ctx_mixed * a.batch * a.context
-            extra.append((a.cost - gpu) / share)
-        m.arrival_cost = max(0.0, statistics.median(extra)) if extra else 0.0
+        # No per-arrival stall beyond the in-step prefill. Earlier versions fitted one from an
+        # open-loop busy-engine sample (`cal.arrival`, still recorded); it made the twin
+        # under-predict short, high-rate workloads. Dropping it lowered the error on all 38
+        # measured scenarios (9.5% -> 7.6%) and passed a pre-registered confirmation on 8 new
+        # ones: 12.6% -> 6.9% (docs/validation/confirm).
+        m.arrival_cost = 0.0
         return m
 
     def to_dict(self) -> Dict[str, object]:
@@ -913,19 +906,19 @@ def simulate(
     token_ratio: float = 1.0,
     token_offset: int = 0,
 ) -> SimResult:
-    """Discrete-event simulation of a vLLM-style scheduler under Poisson arrivals."""
+    """Discrete-event simulation of a vLLM-style scheduler (Poisson or bursty arrivals, see Workload)."""
     rng = random.Random(seed * 7919 + int(rate * 1000))
     arrivals: List[_Req] = []
     t = 0.0
     for _ in range(n_requests):
-        t += rng.expovariate(rate)
+        t += workload.gap(rng, rate)
         n_in, n_out = _lengths(workload, rng)
         arrivals.append(_Req(t, max(1, int(n_in * token_ratio) + token_offset), n_out))
     horizon = t
     kv_blocks = int((spec.kv_tokens or model.kv_tokens) // model.block_size)
     bs = model.block_size
     free = kv_blocks
-    waiting: List[_Req] = []
+    waiting: Deque[_Req] = deque()
     running: List[_Req] = []
     now, i = 0.0, 0
     preempt = 0
@@ -1021,17 +1014,19 @@ def simulate(
             else:
                 n = 1
             need = -(-(r.done + r.gen - r.kept + n) // bs) - r.blocks
+            lost = False
             while need > free and running:
                 victim = running.pop()  # preempt the newest; it recomputes, keeping its tokens
                 free += victim.blocks
                 victim.blocks, victim.done = 0, 0
                 victim.pre, victim.kept = victim.prompt + victim.gen, victim.gen
-                waiting.insert(0, victim)
+                waiting.appendleft(victim)
                 preempt += 1
                 preempted_now = True
                 if victim is r:
+                    lost = True
                     break
-            if r not in running:
+            if lost:
                 break
             free -= max(0, need)
             r.blocks += max(0, need)
@@ -1057,7 +1052,7 @@ def simulate(
                 if r.kept and spec.prefix_caching and r.done == r.pre - 1:
                     r.done = 0
                 break
-            waiting.pop(0)
+            waiting.popleft()
             free -= need
             r.blocks = need
             running.append(r)
@@ -1076,16 +1071,18 @@ def simulate(
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.
         dt = max(dt, model.cpu_step_per_seq * len(running))
-        n_out = sum(1 for r, n in sched if r.done + n >= r.pre)
         dt += fe_pending
         fe_pending = 0.0
         run_area += len(running) * dt
         n_steps += 1
-        n_step_tokens += sum(n for _r, n in sched)
         busy += dt
         now += dt
         evs: List[Tuple[_Req, int]] = []
+        n_out = 0
         for r, n in sched:
+            n_step_tokens += n
+            if r.done + n >= r.pre:
+                n_out += 1
             if r.done < r.pre:
                 r.done += n
                 if r.done >= r.pre:  # prefill (or recompute) done: it samples a token
@@ -1179,10 +1176,16 @@ def predict_capacity(
     def ok(rate: float) -> bool:
         # about 90 s of traffic, the length of a long tune window
         n = int(min(12000, max(n_requests, rate * 90))) if window else n_requests
-        res = [
-            simulate(model, spec, workload, rate, slo_ttft, slo_tpot, n, s, token_ratio, token_offset) for s in seeds
-        ]
-        return sum(r.attainment for r in res) / len(res) >= target and all(r.stable for r in res)
+        # Stop at the first seed that settles the answer: an unstable run fails the rate, and
+        # so does attainment too low for the mean to reach the target. Same answer, but an
+        # overloaded rate (the slowest to simulate) costs one run, not one per seed.
+        total = 0.0
+        for k, s in enumerate(seeds):
+            r = simulate(model, spec, workload, rate, slo_ttft, slo_tpot, n, s, token_ratio, token_offset)
+            total += r.attainment
+            if not r.stable or total + (len(seeds) - k - 1) < target * len(seeds):
+                return False
+        return total / len(seeds) >= target
 
     # upper bound: decode throughput at the batch cap
     if hi <= 0:
@@ -1200,6 +1203,38 @@ def predict_capacity(
         if hi - lo < 0.005 * hi:
             break
     return lo
+
+
+def _predict_job(job) -> float:
+    model, spec, workload, slo_ttft, slo_tpot, kw = job
+    return predict_capacity(model, spec, workload, slo_ttft, slo_tpot, **kw)
+
+
+def predict_many(
+    jobs: Sequence[Tuple[TwinModel, EngineSpec, Workload, float, float, Dict[str, object]]],
+) -> List[float]:
+    """predict_capacity for each (model, spec, workload, slo_ttft, slo_tpot, kwargs) job, in
+    parallel processes (each takes seconds to tens of seconds), in the order given."""
+    if len(jobs) <= 1:
+        return [_predict_job(j) for j in jobs]
+    import multiprocessing
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    workers = max(1, min(len(jobs), os.cpu_count() or 1))
+    try:
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as ex:
+            return list(ex.map(_predict_job, jobs))
+    except (OSError, RuntimeError):  # no processes available here: do it in this one
+        return [_predict_job(j) for j in jobs]
+
+
+def predict_capacities(
+    models: Sequence[TwinModel], spec: EngineSpec, workload: Workload, slo_ttft: float, slo_tpot: float, **kw
+) -> List[float]:
+    """predict_capacity for each model (several calibrations of one server), sorted."""
+    return sorted(predict_many([(m, spec, workload, slo_ttft, slo_tpot, kw) for m in models]))
 
 
 def predict_capacity_range(

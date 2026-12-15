@@ -1,0 +1,240 @@
+"""How far to trust a twin prediction, from predictions checked against measurements.
+
+Each ValidationPoint is a prediction committed before the server was measured, and the
+measured truth (mean over seeds of the midpoint of [last passing rate, first failing rate]).
+From a set of them:
+
+- `interval(pred)` is a split-conformal interval: with n points, the k-th smallest absolute
+  log error, k = ceil((n + 1) * coverage), scales the prediction up and down. If a new
+  scenario is like the validated ones (exchangeable), it falls inside with probability at
+  least `coverage`. Built-in points are Qwen2.5 on one A800 with vLLM 0.32; on other
+  hardware, run `kvscope validate` and pass its file, so the points are your own.
+- `correction(points)` is the median log error: the twin's systematic bias on a server. It
+  is applied only to a user's own points (at least MIN_FOR_CORRECTION of them), so the twin
+  corrects itself from what `kvscope validate` measured there.
+"""
+
+from __future__ import annotations
+
+import glob
+import json
+import math
+import statistics
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import List, Optional, Sequence, Tuple
+
+MIN_FOR_CORRECTION = 5
+
+
+@dataclass(frozen=True)
+class ValidationPoint:
+    key: str
+    source: str  # which pre-registered set
+    model: str
+    scenario: str
+    predicted: float
+    measured: float
+
+    @property
+    def log_error(self) -> float:
+        """log(measured / predicted): positive when the twin under-predicted."""
+        return math.log(self.measured / self.predicted)
+
+
+def _p(key, src, model, sc, pred, meas) -> ValidationPoint:
+    return ValidationPoint(key, src, model, sc, pred, meas)
+
+
+H4, BU, KN = "holdout-4 (2026-12-11)", "burst-prereg CV 1 (2026-12-14)", "knobs-prereg (2026-12-14)"
+CF = "arrival-cost confirmation (2026-12-15)"
+# Every check of the twin as it now is, predicted before measuring: the confirmation of the
+# last model change (no arrival cost), and the earlier 7B checks, whose calibrations fitted
+# an arrival cost of about 0, so that change leaves their predictions as they were.
+BUILTIN: Tuple[ValidationPoint, ...] = (
+    _p("BK", H4, "7B", "512/512 lognormal", 8.29, 8.16),
+    _p("BL", H4, "7B", "1024/128, 4096-token budget", 7.36, 7.81),
+    _p("U1", BU, "7B", "1024/256 lognormal", 7.22, 7.10),
+    _p("U2", BU, "7B", "512/512 lognormal", 8.29, 7.83),
+    _p("K1", KN, "7B", "1024/256 lognormal, batch cap 256", 7.61, 6.89),
+    _p("K2", KN, "7B", "512/256 lognormal", 12.35, 12.34),
+    _p("K3", KN, "7B", "1024/256 lognormal, TPOT 60 ms", 8.29, 7.38),
+    _p("K4", KN, "7B", "1024/256 lognormal, 4096-token budget", 7.22, 6.83),
+    _p("C1", CF, "Llama-3-8B", "256/128 lognormal, TTFT 0.5 s", 18.94, 20.36),
+    _p("C2", CF, "Llama-3-8B", "128/512 lognormal", 8.95, 10.59),
+    _p("C3", CF, "Llama-3-8B", "512/256 lognormal, burst CV 1.5", 8.24, 8.78),
+    _p("C4", CF, "Llama-3-8B", "1024/128", 5.89, 6.22),
+    _p("C5", CF, "0.5B", "256/128 lognormal, TPOT 15 ms", 132.47, 139.02),
+    _p("C6", CF, "0.5B", "128/512 lognormal", 46.44, 49.14),
+    _p("C7", CF, "0.5B", "512/64, TTFT 0.3 s", 156.82, 153.75),
+    _p("C8", CF, "0.5B", "1024/256 lognormal", 46.44, 51.10),
+)
+
+
+def interval(
+    pred: float, points: Sequence[ValidationPoint] = BUILTIN, coverage: float = 0.8
+) -> Optional[Tuple[float, float]]:
+    """(low, high) around `pred`, or None if there are too few points for this coverage."""
+    n = len(points)
+    k = math.ceil((n + 1) * coverage)
+    if pred <= 0 or k > n:
+        return None
+    q = sorted(abs(p.log_error) for p in points)[k - 1]
+    return pred * math.exp(-q), pred * math.exp(q)
+
+
+def correction(points: Sequence[ValidationPoint]) -> float:
+    """Factor to multiply predictions by (1.0 when there are too few points to tell)."""
+    if len(points) < MIN_FOR_CORRECTION:
+        return 1.0
+    return math.exp(statistics.median(p.log_error for p in points))
+
+
+def summary(points: Sequence[ValidationPoint]) -> dict:
+    errs = [p.predicted / p.measured - 1 for p in points]
+    return {
+        "n": len(points),
+        "mean_abs_error": statistics.mean(abs(e) for e in errs) if errs else None,
+        "within_15pct": sum(abs(e) <= 0.15 for e in errs),
+        "bias": correction(points) if len(points) >= MIN_FOR_CORRECTION else None,
+    }
+
+
+def save(points: Sequence[ValidationPoint], path: str) -> None:
+    Path(path).write_text(json.dumps({"points": [asdict(p) for p in points]}, indent=2) + "\n", encoding="utf-8")
+
+
+def load(path: str) -> List[ValidationPoint]:
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    return [ValidationPoint(**p) for p in d["points"]]
+
+
+def truth_from_reports(paths: Sequence[str]) -> Optional[float]:
+    """Measured capacity: mean over `tune --out` reports (one per seed) of the midpoint of
+    [max sustainable rate, the lowest higher rate that failed]."""
+    runs = []
+    for f in paths:
+        r = json.loads(Path(f).read_text(encoding="utf-8"))
+        cap = r.get("max_sustainable_rate") or 0.0
+        target = (r.get("config") or {}).get("attainment_target", 0.9)
+        fails = [lv["rate"] for lv in r.get("sweep", []) if lv["rate"] > cap and lv["attainment"] < target]
+        runs.append((cap + min(fails)) / 2 if fails else cap)
+    return statistics.mean(runs) if runs else None
+
+
+def truth_in_dir(directory: str, key: str) -> Optional[float]:
+    return truth_from_reports(sorted(glob.glob(str(Path(directory) / f"{key}_s*.json"))))
+
+
+# ----------------------------------------------------------------------------- kvscope validate
+
+PLAN_VERSION = 1
+
+
+def _digest(obj: object) -> str:
+    import hashlib
+
+    return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
+
+
+def read_scenarios(path: str) -> List[dict]:
+    """JSON list or JSON lines of {key, input_len, output_len, [dist, slo_ttft, slo_tpot,
+    burstiness, target]}. Keys must be unique and safe as file names."""
+    text = Path(path).read_text(encoding="utf-8").strip()
+    rows = json.loads(text) if text.startswith("[") else [json.loads(x) for x in text.splitlines() if x.strip()]
+    keys = set()
+    for r in rows:
+        k = str(r.get("key", ""))
+        if not k or not all(c.isalnum() or c in "-_" for c in k) or k in keys:
+            raise ValueError(f"scenario key {k!r} is empty, repeated, or not [A-Za-z0-9_-]")
+        keys.add(k)
+        r.setdefault("dist", "fixed")
+        r.setdefault("slo_ttft", 2.0)
+        r.setdefault("slo_tpot", 0.1)
+        r.setdefault("burstiness", 1.0)
+        r.setdefault("target", 0.9)
+        int(r["input_len"]), int(r["output_len"])  # noqa: B018 (validate)
+    return rows
+
+
+def make_plan(
+    models, spec, scenarios: Sequence[dict], cal_files: Sequence[str], model_name: str = "", progress=None
+) -> dict:
+    """Predict every scenario now; the plan is meant to be committed or shared before `run`."""
+    import time
+
+    from kvscope import __version__
+    from kvscope.tune import Workload
+    from kvscope.twin import predict_capacities
+
+    say = progress or (lambda _m: None)
+    out = []
+    for sc in scenarios:
+        w = Workload(sc["input_len"], sc["output_len"], sc["dist"], burstiness=sc["burstiness"])
+        caps = predict_capacities(
+            models, spec, w, sc["slo_ttft"], sc["slo_tpot"], target=sc["target"],
+            seeds=(0, 1), n_requests=1500, token_offset=31,
+        )  # fmt: skip
+        pred = statistics.median(caps)
+        iv = interval(pred)
+        out.append({**sc, "workload": w.describe(), "predicted": pred, "interval_80": list(iv) if iv else None})
+        say(f"  {sc['key']}: {pred:.2f} req/s")
+    plan = {
+        "kind": "kvscope-validation-plan",
+        "version": PLAN_VERSION,
+        "kvscope_version": __version__,
+        "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "calibrations": [{"file": Path(f).name, "sha256": _digest(json.loads(Path(f).read_text()))} for f in cal_files],
+        "spec": {"max_num_seqs": spec.max_num_seqs, "max_num_batched_tokens": spec.max_batched_tokens},
+        "model": model_name,
+        "scenarios": out,
+    }
+    plan["predictions_sha256"] = _digest([(s["key"], round(s["predicted"], 4)) for s in out])
+    return plan
+
+
+def check_plan(plan: dict) -> None:
+    if plan.get("kind") != "kvscope-validation-plan":
+        raise ValueError("not a `kvscope validate plan` file")
+    if _digest([(s["key"], round(s["predicted"], 4)) for s in plan["scenarios"]]) != plan["predictions_sha256"]:
+        raise ValueError("the plan's predictions were edited after it was made (checksum mismatch)")
+
+
+def score_plan(plan: dict, directory: str, model: str = "") -> Tuple[List[ValidationPoint], List[dict]]:
+    """Points for the scenarios measured in `directory`, and a row per scenario for the scorecard."""
+    check_plan(plan)
+    points, rows = [], []
+    src = f"validate plan {plan['created']}"
+    for sc in plan["scenarios"]:
+        truth = truth_in_dir(directory, sc["key"])
+        iv = sc.get("interval_80")
+        row = {"key": sc["key"], "workload": sc["workload"], "predicted": sc["predicted"], "measured": truth}
+        if truth:
+            row["error"] = sc["predicted"] / truth - 1
+            row["inside_80"] = bool(iv and iv[0] <= truth <= iv[1])
+            points.append(ValidationPoint(sc["key"], src, model or plan.get("model", ""), sc["workload"],
+                                          sc["predicted"], truth))  # fmt: skip
+        rows.append(row)
+    return points, rows
+
+
+def format_scorecard(rows: Sequence[dict], points: Sequence[ValidationPoint]) -> str:
+    lines = [f"  {'key':10s} {'predicted':>10s} {'measured':>10s} {'error':>8s}  80%  workload"]
+    for r in rows:
+        if r["measured"] is None:
+            lines.append(f"  {r['key']:10s} {r['predicted']:10.2f} {'(not run)':>10s}")
+            continue
+        inside = "yes" if r["inside_80"] else "NO "
+        lines.append(
+            f"  {r['key']:10s} {r['predicted']:10.2f} {r['measured']:10.2f} {r['error']:+8.1%}  {inside}  {r['workload']}"
+        )
+    s = summary(points)
+    if points:
+        inside = sum(1 for r in rows if r.get("inside_80"))
+        lines.append(
+            f"{s['n']} measured: mean absolute error {s['mean_abs_error']:.1%}, {s['within_15pct']}/{s['n']} within 15%, "
+            f"{inside}/{s['n']} inside the 80% interval"
+        )
+        if s["bias"] is not None:
+            lines.append(f"the twin's median bias here: x{s['bias']:.3f} (applied with --validation)")
+    return "\n".join(lines) + "\n"

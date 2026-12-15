@@ -6,6 +6,85 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
+### Changed
+- **Twin: no arrival cost.** The twin no longer charges each arriving request a stall
+  beyond its measured prefill. This lowers the error on all 38 measured scenarios
+  (9.5% -> 7.6%), and it passed a pre-registered confirmation on 8 new ones
+  (12.6% -> 6.9%, docs/validation/confirm).
+  - Built-in prediction intervals now come from checks of this model.
+  - Short, high-rate workloads predict 5-16% higher than before.
+
+### Added
+- **Head-to-head with Vidur** (pre-registered, Llama-3-8B, 8 scenarios): twin MAE 10.0% vs
+  13.0%, closer in 6/8, about 60x faster per prediction (docs/validation/vidur-results.md).
+- `docs/validation/twin_bench.py`: scores the twin, or a variant, on all 38 measured
+  scenarios.
+- KEDA ScaledObject example that scales on `kvscope_headroom`.
+- **`kvscope twin report`**: one self-contained HTML page from calibrations of a server. It
+  shows predicted capacity and what limits it, what each knob is worth, a batch cap x token
+  budget grid with the best config, the capacity lost to bursty traffic, and the
+  pre-registered held-out test (predicted vs measured). 37 what-ifs in about 30 s.
+- **`kvscope twin plan`**: replicas, GPUs and cost per million output tokens for a peak rate.
+- **`--burstiness CV`** for `tune`, `autotune`, `twin predict/report/plan`: Gamma arrivals with
+  that inter-arrival CV at the same mean rate (1 = Poisson, unchanged). The effect of CV 2 and 3
+  was pre-registered before measurement. Measured, bursts cost less than the twin predicts
+  (two of three bars failed, `docs/validation/burst-results.md`), so the report shows its
+  burst loss as an upper bound.
+- **`autotune --twin`**: a candidate change the twin models (vLLM `--max-num-seqs`,
+  `--max-num-batched-tokens`) and predicts no gain for is skipped, with no restart and no
+  measurement. With no calibration files, the baseline server is calibrated first. When the
+  measured diagnosis has nothing left to try, the twin may propose a batch cap or token
+  budget change it predicts at least +10% for, which is then measured.
+- **`kvscope agent`**: a surge-recovery test with agent sessions (shared prefix, growing
+  context, think time). Steady load, a surge, steady load again: RECOVERED or TRAPPED (exit
+  4) by SLO attainment, prefix hit rate and TTFT, with a 10 s timeline in `--out`.
+- **Live trap detection**: the dashboard flags a prefix hit rate that fell below half its
+  recent level and stays there while the KV cache is full and requests wait.
+- The test fake engine has an optional LRU prefix cache; `docs/validation/trap_demo.py`
+  reproduces a trap without a GPU.
+- **`kvscope headroom`**: how much more of today's traffic a running server takes under your
+  SLOs, read from its live /metrics plus a twin calibration, with no load test.
+  - From /metrics: rate, arrival CV, lengths, and the share of requests that met each SLO.
+  - Inside coarse histogram buckets, the SLO share follows a fitted shape.
+  - Checked on live vLLM: verdicts 5/5; round 1 failed its pre-registration on the TPOT
+    reading, which led to the fix.
+- **`kvscope exporter --twin`**: exports `kvscope_headroom`, `kvscope_capacity_req_per_s` and
+  the live SLO shares. Ships with a Grafana dashboard and Prometheus alert rules (docs/grafana).
+- **`kvscope ab`**: A/B two server commands under the same workload. It runs A B B A, or in
+  parallel on separate GPUs, and calls a difference only beyond the run-to-run spread.
+- **`kvscope validate run --only`**: split a plan's scenarios across servers.
+- **`tune --trace`**: replay a request trace (Mooncake JSONL with prefix hashes, BurstGPT
+  CSV, or time/input_len/output_len), scaled to each tested rate.
+- **`tune --gpu-power`**: GPU power per rate via nvidia-smi; tokens per joule and joules per
+  SLO-meeting request.
+- **Speculative decoding** in the dashboard: draft acceptance and tokens per step, with a
+  warning when acceptance is low at large batches.
+- **`kvscope exporter`**: kvscope's diagnosis as Prometheus metrics (`kvscope_trap`,
+  `kvscope_status`, windowed prefix hit rate, ...).
+- **Interactive report**: a "Try it" panel with SLO sliders (15 simulated SLO points) and a
+  planner (peak load, headroom, GPU price -> replicas, the interval's worst case, cost per
+  million output tokens), all in the page.
+- **Prediction intervals**: `twin predict`, `report` and `plan` give an 80% interval (split
+  conformal over 18 pre-registered checks; leave-one-out coverage 15/18). `plan` also says
+  how many replicas the low end needs.
+- **`kvscope validate plan | run | score`**: pre-registered checks of the twin on your own
+  server. The plan carries a checksum of its predictions; `score` prints a scorecard and
+  writes checks that `twin ... --validation` uses for intervals and, from five checks on, to
+  correct the twin's bias on that server.
+- **`kvscope compare`** and **`tune --baseline`**: a performance regression gate for CI. Exit
+  3 when max sustainable rate fell by more than `--tolerance` (10%), 2 when the two runs
+  tested different workloads or SLOs.
+- autotune: when repeated runs of a config disagree on the bottleneck, it tries the changes
+  for each diagnosis instead of only the first run's.
+- `docs/findings.md` (what measuring vLLM taught us) and `docs/related-work.md`.
+
+### Changed
+- The twin simulates 2.2x faster and stops at the first seed that settles a rate, with
+  identical output. Several calibrations or what-ifs are predicted in parallel processes.
+  On a laptop, `twin predict` with three 0.5B calibrations went from about 4 minutes to 13 s.
+
 ## [0.6.1] - 2026-12-10
 
 ### Fixed
@@ -184,7 +263,8 @@ to an unrelated project).
 Initial version (as `kvtop`, not published to PyPI): terminal dashboard for vLLM / SGLang /
 paged-infer `/metrics`, `prefix-xray`, MCP server, HTTP proxy and browser playground.
 
-[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/tyfuser/kvscope/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/tyfuser/kvscope/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/tyfuser/kvscope/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/tyfuser/kvscope/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tyfuser/kvscope/compare/v0.4.0...v0.5.0

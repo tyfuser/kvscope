@@ -530,3 +530,54 @@ def test_a_verdict_ends_the_level_even_when_the_client_is_behind_schedule():
     )
     assert lv.decided == "fail"
     assert time.perf_counter() - t < 15.0
+
+
+def test_bursty_arrivals_keep_the_rate_and_raise_the_cv():
+    rng = random.Random(3)
+    for cv in (1.0, 3.0):
+        w = Workload(32, 8, burstiness=cv)
+        gaps = [w.gap(rng, 10.0) for _ in range(40000)]
+        mean = sum(gaps) / len(gaps)
+        sd = math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps))
+        assert mean == pytest.approx(0.1, rel=0.05)
+        assert sd / mean == pytest.approx(cv, rel=0.08)
+    assert "bursty arrivals (CV 3)" in Workload(32, 8, burstiness=3).describe()
+    with pytest.raises(ValueError):
+        Workload(32, 8, burstiness=0)
+
+
+def test_trace_replay_formats_rate_scaling_and_shared_prefixes(tmp_path):
+    import os
+    import random
+
+    from kvscope.tune import Workload, trace_prompt
+
+    mc = tmp_path / "mooncake.jsonl"
+    mc.write_text(
+        "\n".join(
+            json.dumps({"timestamp": 1000 * i, "input_length": 600, "output_length": 20, "hash_ids": [7, 100 + i]})
+            for i in range(10)
+        )
+    )
+    w = Workload(trace=str(mc))
+    assert w.trace_rate == pytest.approx(1.0) and "prefix hashes" in w.describe()
+    rng = random.Random(0)
+    assert w.gap(rng, 4.0) == pytest.approx(0.25)  # 1 s apart in the trace, replayed at 4 req/s
+    a, b = trace_prompt(w.trace[0], rng).split(), trace_prompt(w.trace[1], rng).split()
+    assert len(a) == 600 and len(os.path.commonprefix([a, b])) == 512  # block 7 is shared, block 100+i is not
+    prompt, n_out = w.sample(rng)
+    assert n_out == 20 and len(prompt.split()) == 600
+
+    bg = tmp_path / "burstgpt.csv"
+    bg.write_text("Timestamp,Model,Request tokens,Response tokens\n0,m,100,0\n1,m,100,10\n3,m,200,30\n")
+    w = Workload(trace=str(bg))
+    assert len(w.trace) == 2 and w.output_len == 20  # the failed row (0 response tokens) is skipped
+
+
+def test_power_sampler_window_mean():
+    from kvscope.power import PowerSampler
+
+    p = PowerSampler(read=lambda gpus: 300.0)
+    p.samples = [(10.0, 200.0), (11.0, 300.0), (12.0, 400.0), (20.0, 900.0)]
+    assert p.mean_watts(10.5, 12.5) == pytest.approx(350.0)
+    assert p.mean_watts(13, 14) is None and p.available()

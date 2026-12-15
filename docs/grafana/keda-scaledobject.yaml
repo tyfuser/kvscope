@@ -1,0 +1,29 @@
+# Scale a vLLM Deployment on kvscope's headroom instead of CPU or GPU utilisation.
+# kvscope_headroom = 1 - live request rate / the rate this traffic sustains under your SLOs,
+# per replica (run `kvscope exporter --twin cal.json` beside each replica, scraped by Prometheus).
+# Headroom is a leading signal: it falls as traffic grows, before latency does. Latency only
+# moves once the queue builds. Proactive, headroom-based scaling beats HPA on LLM serving
+# (WVA for llm-d, arXiv 2603.09730).
+#
+# KEDA scales the replica count so that the query's value per replica approaches the
+# threshold. The query below is the fleet's traffic in "replicas' worth of capacity":
+# sum(rate) / mean(capacity). At threshold 0.8 the fleet runs at 80% of its SLO capacity,
+# which leaves 20% for bursts.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm-headroom
+spec:
+  scaleTargetRef:
+    name: vllm                     # your vLLM Deployment
+  minReplicaCount: 1
+  maxReplicaCount: 16
+  cooldownPeriod: 600              # scale down slowly: a vLLM replica takes minutes to start
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring:9090
+        query: |
+          sum(kvscope_live_request_rate{deployment="vllm"})
+            / avg(kvscope_capacity_req_per_s{deployment="vllm"})
+        threshold: "0.8"

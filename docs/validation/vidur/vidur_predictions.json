@@ -1,0 +1,17 @@
+{
+ "simulator": "vidur",
+ "commit": "abae7f6",
+ "device": "a100 (shipped profiles)",
+ "model": "meta-llama/Meta-Llama-3-8B",
+ "scheduler": "sarathi, batch cap 512, chunk 8192",
+ "predictions": {
+  "V1": 5.062,
+  "V2": 10.297,
+  "V3": 2.703,
+  "V4": 8.375,
+  "V5": 1.266,
+  "V6": 4.312,
+  "V7": 3.789,
+  "V8": 7.414
+ }
+}
