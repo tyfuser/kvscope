@@ -1090,6 +1090,7 @@ class TuneConfig:
     min_duration: float = 10.0
     max_duration: float = 90.0
     confirm: int = 2  # adaptive: long re-runs of the answer before reporting it (0 = off)
+    confirm_requests: int = 0  # adaptive: a confirmation window holds at least this many arrivals (0 = off)
     max_concurrency: int = 256
     probe_requests: int = 0  # per concurrency level; 0 = max(8, 3 * concurrency)
     rate_fractions: Tuple[float, ...] = (0.3, 0.5, 0.7, 0.85, 1.0, 1.15)
@@ -1099,6 +1100,18 @@ class TuneConfig:
     timeout: float = 300.0
     client_procs: int = 1  # processes sending open-loop requests (see RequestPool)
     power_gpus: Optional[List[int]] = None  # sample GPU power with nvidia-smi ([] = every GPU)
+
+
+def confirm_window(rate: float, e2e_p50: float, cfg: TuneConfig) -> float:
+    """Minimum window for a confirmation re-run: three minimum windows, six request lifetimes,
+    and, with `confirm_requests`, that many arrivals; never past `max_duration`.
+
+    Near a KV-memory limit with heavy-tailed outputs, whether a window meets the SLO depends on
+    a few long requests, so a window of a few dozen arrivals passes rates that do not hold."""
+    w = max(3 * cfg.min_duration, 6 * e2e_p50)
+    if cfg.confirm_requests and rate > 0:
+        w = max(w, cfg.confirm_requests / rate)
+    return min(cfg.max_duration, w)
 
 
 @dataclass
@@ -1539,7 +1552,7 @@ def _sweep_inner(cfg, report, workload, client, pool, rates, say, scraper, power
         if cfg.adaptive:
 
             def long_window(lv: RateLevel) -> float:
-                return min(cfg.max_duration, max(3 * cfg.min_duration, 6 * lv.e2e_p50))
+                return confirm_window(lv.rate, lv.e2e_p50, cfg)
 
             confirms = rebisects = 0
             reopened = False  # a confirmation failed, so the gap above the candidate is unnarrowed

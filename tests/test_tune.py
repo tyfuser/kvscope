@@ -581,3 +581,15 @@ def test_power_sampler_window_mean():
     p.samples = [(10.0, 200.0), (11.0, 300.0), (12.0, 400.0), (20.0, 900.0)]
     assert p.mean_watts(10.5, 12.5) == pytest.approx(350.0)
     assert p.mean_watts(13, 14) is None and p.available()
+
+
+def test_confirmation_window_counts_arrivals_when_asked():
+    from kvscope.tune import TuneConfig, confirm_window
+
+    cfg = TuneConfig()
+    assert confirm_window(2.0, 3.3, cfg) == 30.0  # three minimum windows
+    assert confirm_window(2.0, 8.0, cfg) == 48.0  # six request lifetimes
+    on = TuneConfig(confirm_requests=150)
+    assert confirm_window(2.2, 3.3, on) == 150 / 2.2  # a KV-bound, low-rate server: about 68 s
+    assert confirm_window(50.0, 0.5, on) == 30.0  # a fast server: unchanged
+    assert confirm_window(1.0, 3.0, on) == 90.0  # never past max_duration

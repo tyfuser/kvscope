@@ -365,6 +365,12 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         help="Fixed measured seconds per rate. Default: adaptive, each rate runs until its result is clear.",
     )
     parser.add_argument("--max-duration", type=float, default=90.0, help="Adaptive: longest window per rate (90).")
+    parser.add_argument(
+        "--confirm-requests",
+        type=int,
+        default=0,
+        help="Adaptive: confirm the answer with windows of at least N arrivals (0 = off; experimental).",
+    )
     parser.add_argument("--warmup", type=float, default=5.0, help="Minimum unmeasured seconds per rate (5).")
     parser.add_argument(
         "--client-procs",
@@ -420,6 +426,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         adaptive=args.duration is None,
         max_duration=30.0 if args.quick else args.max_duration,
         min_duration=5.0 if args.quick else 10.0,
+        confirm_requests=args.confirm_requests,
         warmup=2.0 if args.quick else args.warmup,
         max_concurrency=max(1, args.max_concurrency),
         seed=args.seed,
@@ -921,6 +928,12 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     r.add_argument("--seeds", default="1,2", help="Seeds per scenario (default: 1,2).")
     r.add_argument("--only", help="Comma-separated scenario keys (to split a plan across servers).")
     r.add_argument("--max-duration", type=float, default=90.0, help="Longest window per rate in tune (90).")
+    r.add_argument(
+        "--confirm-requests",
+        type=int,
+        default=0,
+        help="Adaptive: confirm the answer with windows of at least N arrivals (0 = off; experimental).",
+    )
     r.add_argument("--client-procs", type=int, default=0, help="Load-generator processes (default: auto).")
     s = sub.add_parser("score", help="Score the plan against the measurements.")
     s.add_argument("plan")
@@ -972,6 +985,7 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
                 w = Workload(sc["input_len"], sc["output_len"], sc["dist"], seed=seed, burstiness=sc["burstiness"])
                 cfg = TuneConfig(slo_ttft=sc["slo_ttft"], slo_tpot=sc["slo_tpot"], attainment_target=sc["target"],
                                  max_duration=args.max_duration, seed=seed,
+                                 confirm_requests=args.confirm_requests,
                                  client_procs=args.client_procs or default_client_procs())  # fmt: skip
                 say(f"{sc['key']} seed {seed}: {w.describe()}")
                 try:
