@@ -1,5 +1,7 @@
 import dataclasses
 
+import pytest
+
 from kvscope.tune import Workload
 from kvscope.twin import (
     ArrivalSample,
@@ -191,3 +193,19 @@ def test_report_page_and_plan(tmp_path, capsys):
     plan = json.loads(capsys.readouterr().out)
     assert plan["replicas"] == 3  # 2.5x one replica's capacity, 10% headroom
     assert plan["cost_per_million_output_tokens"] > 0
+
+
+def test_context_cost_by_batch_when_calibrated_at_a_large_batch():
+    # per context token: 1e-7 s at batch 8 and 32, 0.6e-7 at batch 128
+    def pt(b, c):
+        ctx = 2056 + 128 - (40 + 64)
+        return DecodePoint(b, 2056.0, 256, 0.010 + 0.00002 * b + c * b * ctx, b)
+
+    two = TwinModel.fit(_cal(context=[pt(8, 1e-7), pt(32, 1e-7)]))
+    assert two.ctx_cost_table == [] and two.ctx_cost_at(128) == two.ctx_cost
+    three = TwinModel.fit(_cal(context=[pt(8, 1e-7), pt(32, 1e-7), pt(128, 0.6e-7)]))
+    assert [b for b, _ in three.ctx_cost_table] == [8.0, 32.0, 128.0]
+    assert three.ctx_cost_at(128) == pytest.approx(0.6e-7, rel=0.02)
+    assert three.ctx_cost_at(16) == pytest.approx(1e-7, rel=0.02)
+    assert 0.6e-7 < three.ctx_cost_at(64) < 1e-7
+    assert three.ctx_cost_at(512) == three.ctx_cost_at(128)

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import random
 import statistics
 import threading
@@ -530,8 +531,8 @@ def calibrate(
 
     say("3/4 decode step vs context")
     long_len = min(2048, max_prompt)
-    for b in (8, 32):
-        if b > max_batch:
+    for b in (8, 32, 128):
+        if b > max_batch or (cal.kv_tokens and b * (long_len + 300) > 0.7 * cal.kv_tokens):
             break
         p = _decode_point(client, base, b, long_len, 256, rng)
         cal.context.append(p)
@@ -653,6 +654,9 @@ class TwinModel:
     # prefill_cost / prefill_fixed, and attn_cost covers only attention to earlier chunks.
     prefill_table: List[Tuple[float, float]] = field(default_factory=list)
     ctx_mixed: float = 0.0  # s per decode context token, extra, in a step that also prefills
+    # Context cost per token by batch, (batch, s), when calibrated at a large batch too: a
+    # larger batch reads each cached token more efficiently. Replaces ctx_cost when present.
+    ctx_cost_table: List[Tuple[float, float]] = field(default_factory=list)
     fe_req: float = 0.0
     fe_tok: float = 0.0
     fe_step: float = 0.0
@@ -687,6 +691,19 @@ class TwinModel:
                 (x0, y0), (x1, y1) = t[-2], t[-1]
                 base = y1 + max((y1 - y0) / (x1 - x0), self.prefill_cost) * (tokens - x1)
         return base + self.attn_cost * attn_all  # the table holds the part linear in tokens
+
+    def ctx_cost_at(self, b: float) -> float:
+        """Context cost per token at batch b: the table interpolated in log batch, flat beyond its ends."""
+        t = self.ctx_cost_table
+        if not t:
+            return self.ctx_cost
+        if b <= t[0][0]:
+            return t[0][1]
+        for (b0, c0), (b1, c1) in zip(t, t[1:]):
+            if b <= b1:
+                f = (math.log(b) - math.log(b0)) / (math.log(b1) - math.log(b0))
+                return c0 + (c1 - c0) * f
+        return t[-1][1]
 
     def decode(self, b: int) -> float:
         t = self.decode_table
@@ -739,6 +756,16 @@ class TwinModel:
                 ctx_rows.append([extra])
                 ctx_ys.append(max(0.0, p.tpot - tmp.decode(p.batch)))
         ctx_cost = max(0.0, _lstsq(ctx_rows, ctx_ys)[0]) if ctx_rows else 0.0
+        per_b: Dict[int, List[float]] = {}
+        for row, y, p in zip(
+            ctx_rows,
+            ctx_ys,
+            [p for p in cal.context if p.batch * (p.prompt_tokens + p.output_tokens / 2 - ctx_short) > 0],
+        ):
+            per_b.setdefault(p.batch, []).append(y / row[0])
+        ctx_table = sorted((float(b), max(0.0, statistics.median(v))) for b, v in per_b.items())
+        if not (len(ctx_table) >= 3 and ctx_table[-1][0] >= 64):
+            ctx_table = []
         # Prefill on an idle server. With engine-side timings (vLLM) the GPU part is fitted
         # from them and the rest of the client's TTFT is front-end time (HTTP, tokenization),
         # which adds latency but no GPU work. Without them, all of TTFT is fitted as prefill.
@@ -819,6 +846,7 @@ class TwinModel:
             prefill_fixed=max(0.0, h),
             prefill_table=ptable,
             ctx_mixed=ctx_mixed,
+            ctx_cost_table=ctx_table,
             decode_tail=decode_tail,
             cpu_paced_batch=paced_batch,
             cpu_step_per_seq=statistics.median(cpu_per_seq) if cpu_per_seq else 0.0,
@@ -1065,7 +1093,8 @@ def simulate(
         if not sched:
             now = max(now + 1e-4, ready_q[0].ready if ready_q else now + 1e-3)
             continue
-        dt = model.decode_scale * (model.decode(max(1, dec_n)) + model.ctx_cost * dec_ctx)
+        cc = model.ctx_cost_at(dec_n) if model.ctx_cost_table else model.ctx_cost
+        dt = model.decode_scale * (model.decode(max(1, dec_n)) + cc * dec_ctx)
         if pre_tok:
             dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx)
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's

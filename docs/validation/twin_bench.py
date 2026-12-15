@@ -49,6 +49,7 @@ VARIANTS = {
     "half_ctx_mixed": lambda m, cal: _refit_arrival(dataclasses.replace(m, ctx_mixed=m.ctx_mixed / 2), cal),
     # no per-arrival cost beyond the measured prefill step
     "no_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=0.0),
+    "no_ctx_table": lambda m, cal: dataclasses.replace(m, ctx_cost_table=[]),
     "half_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=m.arrival_cost / 2),
 }
 
