@@ -905,6 +905,8 @@ class SimResult:
     tpot_p50: float = 0.0
     steps_per_s: float = 0.0  # comparable to vllm:iteration_tokens_total_count over time
     tokens_per_step: float = 0.0
+    ttft_mean: float = 0.0
+    tpot_mean: float = 0.0  # mean over requests of their own TPOT, as vLLM's histogram _sum/_count
 
 
 class _Req:
@@ -1217,6 +1219,8 @@ def simulate(
         stable=unfinished < 0.02 * len(meas) and not growing,
         ttft_p50=percentile(ttfts, 0.5),
         tpot_p50=percentile(tpots, 0.5),
+        ttft_mean=statistics.mean(ttfts) if ttfts else 0.0,
+        tpot_mean=statistics.mean(tpots) if tpots else 0.0,
     )
 
 

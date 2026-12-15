@@ -40,6 +40,8 @@ def render(snap: Optional[KVMetricsSnapshot], up: bool, headroom=None) -> str:
         if headroom.interval_80:
             g("kvscope_capacity_low_req_per_s", headroom.interval_80[0], "Low end of the capacity's 80% interval.")
         g("kvscope_headroom", headroom.headroom, "1 - live rate / capacity. Alert below 0.2.")
+        g("kvscope_decode_correction", headroom.decode_correction,
+          "Online: live / simulated mean TPOT applied to the twin (1 = the calibration holds).")  # fmt: skip
     if snap is None:
         return "\n".join(lines) + "\n"
 

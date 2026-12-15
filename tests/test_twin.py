@@ -238,3 +238,26 @@ def test_context_cost_by_batch_when_calibrated_at_a_large_batch():
     assert three.ctx_cost_at(16) == pytest.approx(1e-7, rel=0.02)
     assert 0.6e-7 < three.ctx_cost_at(64) < 1e-7
     assert three.ctx_cost_at(512) == three.ctx_cost_at(128)
+
+
+def test_online_correction_recovers_a_slower_server():
+    from kvscope.headroom import CapacityModel, LiveWorkload
+    from kvscope.twin import predict_capacity
+
+    m, spec = TwinModel.fit(_cal()), EngineSpec(64, 8192, None)
+    slow = dataclasses.replace(m, decode_scale=1.25)  # the live server: 25% slower decode than calibrated
+    wl = Workload(512, 128, "fixed")
+    live = simulate(slow, spec, wl, 20.0, 1.0, 0.05, 1500, 3)
+
+    def window():
+        return LiveWorkload(60, 20.0, 400, 512, 128, 0.0, 0.0, 1.0, None, None, live.ttft_mean, live.tpot_mean)
+
+    plain = CapacityModel([m], spec, 1.0, 0.05)
+    online = CapacityModel([m], spec, 1.0, 0.05, online=True)
+    for _ in range(3):
+        h = online.assess(window())
+    assert 1.15 < online.decode_corr < 1.35 and h.decode_correction == online.decode_corr
+    assert any("slower" in n for n in h.notes)
+    truth = predict_capacity(slow, spec, wl, 1.0, 0.05, seeds=(0, 1))
+    assert abs(h.capacity / truth - 1) < abs(plain.assess(window()).capacity / truth - 1)
+    assert plain.assess(window()).decode_correction is None

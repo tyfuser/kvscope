@@ -116,6 +116,7 @@ uvx kvscope --demo                 # the live dashboard, on a scripted workload
 | How much more of today's production traffic fits? | `kvscope headroom`, `kvscope exporter` |
 | How many replicas does the fleet need right now? (Kubernetes) | `kvscope headroom --prometheus`, `kvscope exporter --prometheus` |
 | Find better flags for me | `kvscope autotune -- <your serve command>` |
+| Where does a step's time go: weights, KV cache or CPU? | `kvscope profile` |
 | Is config B really better than A, or is it noise? | `kvscope ab` |
 | Did this upgrade cost capacity? (CI) | `kvscope tune --baseline`, `kvscope compare` |
 | Why is prefix caching not hitting? | `kvscope prefix-xray`, `kvscope proxy` |
@@ -202,6 +203,25 @@ Other ways to use it:
 Every number is a prediction with an 80% interval. Confirm the config you pick with
 `kvscope tune`.
 
+**Another model or GPU, without calibrating it.** Use `--as-model` to carry a calibration over
+to a model you haven't calibrated: pass its `config.json`, plus the calibrated model's with
+`--from-config`. `--gpu H100` does the same for another GPU. Each part of the step time is
+scaled by how its roofline bound changes:
+- weights read per step;
+- compute per token;
+- KV bytes per cached token;
+- memory left for the KV cache.
+
+Between models of similar size this works about as well as a calibration does. Checked
+leave-one-model-out on A800:
+- Llama-3-8B predicted from Qwen2.5-7B's calibration: 6.3% mean error. Its own calibration
+  scores 7.3%.
+- Qwen2.5-7B predicted from Llama-3-8B's: 3.9%. Its own scores 4.3%.
+
+It fails from a large model to a small one: 0.5B predicted from 7B's calibration is 36% low,
+because the small model's step time is mostly CPU. Other GPUs use datasheet peaks and are
+unvalidated.
+
 ## `headroom`: how much more traffic fits, right now
 
 ```bash
@@ -230,6 +250,11 @@ Checked on live vLLM in two pre-registered rounds
   7% every time.
 - Round 1 failed: it misread the TPOT share when the SLO fell inside one of vLLM's coarse
   histogram buckets. That was fixed, and round 2 passed.
+
+**Calibration drift.** With `--online` (and `--watch`), `headroom` keeps correcting the
+twin from live traffic. Each window it compares the live mean TPOT with what the twin
+simulates for the same traffic, and scales its decode cost by the ratio. This is not yet
+validated on a GPU.
 
 **Live page and Prometheus.** `kvscope exporter` serves a page and metrics:
 
@@ -307,6 +332,29 @@ It stops when what's left is compute.
 
 A small gain can be noise, so it re-measures both configs. It keeps a change only if every
 run of the new config beats every run of the old one.
+
+## `profile`: where a step's time goes
+
+```bash
+vllm serve M --profiler-config '{"profiler": "torch", "torch_profiler_dir": "/traces", "torch_profiler_with_stack": false, "ignore_frontend": true}'
+kvscope profile http://localhost:8000 --trace-dir /traces --batch 1,8,32,128
+```
+
+Holding steady decode at each batch size, it records about 1.5 s with vLLM's own torch
+profiler. It then splits each step into:
+- GEMM, which is mostly reading the weights;
+- attention, which is reading the KV cache;
+- communication;
+- sampling;
+- GPU idle time, which is the CPU's share: scheduling, input preparation, launch gaps.
+
+It turns these into advice:
+- mostly GEMM at a small batch: quantize the weights;
+- mostly attention: use an fp8 KV cache or shorter contexts;
+- a lot of idle time: the CPU sets the pace, which is why small models scale worse than
+  their FLOPs suggest.
+
+`--trace FILE` analyses traces you already have.
 
 ## `ab`: is B really better than A?
 

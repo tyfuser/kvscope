@@ -7,6 +7,23 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **`kvscope profile`**: where a decode step's time goes at several batch sizes, from vLLM's
+  own torch profiler (`/start_profile`, `/stop_profile`). It splits GPU time into GEMM,
+  attention, communication, sampling and other, and reports GPU idle time inside the step
+  (the CPU's share), vLLM's CPU phase annotations and the top kernels. `--trace FILE`
+  analyses traces you already have.
+- **`twin predict/report/plan --as-model CONFIG --from-config CONFIG [--gpu NAME]`** carries a
+  calibration over to another model or GPU (`kvscope.transfer`). Each part of the step time
+  is scaled by its roofline ratio: weight bytes, compute params, KV bytes per token,
+  attention width, memory left for the KV cache. Leave-one-model-out on the 38 benchmark
+  scenarios: Llama-3-8B from Qwen2.5-7B's calibration 6.3% (its own 7.3%), Qwen2.5-7B from
+  Llama-3-8B's 3.9% (own 4.3%), 0.5B from 1.5B's 9.2% (own 8.3%). It fails from large to
+  small models (0.5B from 7B: 36% low), where host-side costs dominate. Other GPUs use
+  datasheet peaks and are unvalidated.
+- **`headroom --online` / `exporter --online`** correct the calibration from live traffic. Each
+  window compares the live mean TPOT (from vLLM's histogram sums) with the twin's for the same
+  traffic at the same rate, and scales decode by the ratio, smoothed and clamped to
+  0.67-1.5. The exporter adds `kvscope_decode_correction`. Not yet validated on a GPU.
 - **Kubernetes manifests** in `deploy/kubernetes/`: a Job that calibrates the twin against an
   idle replica, and the fleet exporter (Deployment, Service, ServiceMonitor) that reads the
   fleet from Prometheus and feeds KEDA. Both run the PyPI package on `python:3.12-slim`.
