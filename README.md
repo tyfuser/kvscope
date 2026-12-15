@@ -103,7 +103,18 @@ histograms:
 The twin, calibrated once on the same model and GPU (`kvscope twin calibrate` on a staging
 replica), predicts what that traffic sustains under the SLOs.
 
-`kvscope exporter --twin cal.json` serves the same numbers to Prometheus. With the
+**A live page, no Grafana needed.** Open the exporter's address in a browser:
+
+```bash
+kvscope exporter http://localhost:8000 --twin cal.json --port 9400   # then open http://localhost:9400/
+```
+
+<p align="center">
+  <img src="docs/img/live.png" alt="kvscope live page: capacity ring, request rate, KV cache, running and waiting requests, prefix hits, SLOs met" width="760">
+  <br><sub>The live page, here on synthetic traffic. The ring laps itself past 100% of capacity; each widget keeps ten minutes of history. Phone and dark mode work; the state is JSON at <code>/api/state</code>.</sub>
+</p>
+
+The same exporter serves these numbers to Prometheus at `/metrics`. With the
 [Grafana dashboard](docs/grafana/kvscope-dashboard.json) and the
 [alert rules](docs/grafana/kvscope-alerts.yml), you get "headroom below 20%" alerts before
 the peak instead of SLO pages during it. To autoscale on it, see the

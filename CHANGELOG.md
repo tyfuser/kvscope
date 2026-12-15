@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Live page at the exporter's `/`**: an Activity-style ring for the share of SLO capacity
+  in use, widgets for the request rate, KV cache, running and waiting requests, prefix hits
+  and SLOs met, each with ten minutes of history, and the findings in words. It works on
+  phones and in dark mode. `/api/state` serves the same as JSON.
+
+### Changed
+- **`twin report` redesigned**:
+  - iOS-style grouped lists and segmented controls for the SLO choices;
+  - a dark-mode heatmap ramp and a light/dark toggle;
+  - a phone layout that no longer overflows.
+
 ## [0.7.0] - 2026-12-15
 
 ### Changed
