@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Kubernetes manifests** in `deploy/kubernetes/`: a Job that calibrates the twin against an
+  idle replica, and the fleet exporter (Deployment, Service, ServiceMonitor) that reads the
+  fleet from Prometheus and feeds KEDA. Both run the PyPI package on `python:3.12-slim`.
+- **GitHub Action** (`uses: tyfuser/kvscope@v0.8.0`): runs `kvscope tune` against a test
+  server, fails the job when the max sustainable rate falls more than a tolerance below a
+  baseline report, and writes the sweep to the job summary.
 - **`kvscope twin check CAL bench-*.json`** scores the twin against `vllm bench serve
   --save-result --save-detailed` runs you already have, at no GPU cost. Each run's requests are
   replayed in the twin with their own arrival times and lengths. It reports measured vs

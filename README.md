@@ -271,7 +271,9 @@ OK: room to grow.
 
 `kvscope exporter --prometheus …` exports the same numbers, including
 `kvscope_fleet_replicas_needed`, so one process can drive KEDA for the whole Deployment
-([example](docs/grafana/keda-fleet.yaml)).
+([example](docs/grafana/keda-fleet.yaml)). [deploy/kubernetes](deploy/kubernetes/) has the
+manifests: a Job that calibrates the twin, and the fleet exporter with its Service and
+ServiceMonitor.
 
 ## `autotune`: let it find better flags
 
@@ -331,6 +333,24 @@ Exit codes:
 - 3: the max sustainable rate fell by more than `--tolerance` (10% by default);
 - 2: the two runs used different workloads or SLOs;
 - 0: otherwise.
+
+In GitHub Actions, on a runner that can reach a test server (usually a self-hosted GPU runner):
+
+```yaml
+- uses: actions/download-artifact@v4          # last good run's report, if you keep one
+  with: {name: kvscope-baseline}
+  continue-on-error: true
+- uses: tyfuser/kvscope@v0.8.0
+  with:
+    url: http://localhost:8000
+    baseline: kvscope-tune.json               # leave out on the first run
+    slo-ttft: "1"
+    slo-tpot: "0.05"
+    args: --input-len 1024 --output-len 256 --dist lognormal
+```
+
+The job fails on a regression and writes the sweep to the job summary. Its outputs are
+`max-sustainable-rate` and `change`.
 
 ## `validate`: check the twin on your own hardware
 

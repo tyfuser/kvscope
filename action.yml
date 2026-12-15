@@ -1,0 +1,102 @@
+name: kvscope capacity gate
+description: >-
+  Measure the max request rate a vLLM or SGLang server sustains under your latency SLOs, and
+  fail the job if it fell more than a tolerance below a baseline report.
+branding:
+  icon: trending-down
+  color: blue
+
+inputs:
+  url:
+    description: Base URL of the server under test (it must be running and reachable from the runner).
+    required: true
+  baseline:
+    description: An earlier `kvscope tune --out` report. Without it, the job only measures and saves.
+    required: false
+    default: ""
+  out:
+    description: Where to write this run's report (upload it as an artifact to make it the next baseline).
+    required: false
+    default: kvscope-tune.json
+  slo-ttft:
+    description: TTFT SLO in seconds.
+    required: false
+    default: "2"
+  slo-tpot:
+    description: Time-per-output-token SLO in seconds.
+    required: false
+    default: "0.1"
+  tolerance:
+    description: Allowed drop in max sustainable rate before the job fails (0.10 = 10%).
+    required: false
+    default: "0.10"
+  args:
+    description: Other `kvscope tune` arguments, e.g. "--input-len 1024 --output-len 256 --dist lognormal".
+    required: false
+    default: ""
+  version:
+    description: pip version specifier for kvscope.
+    required: false
+    default: ">=0.8"
+
+outputs:
+  max-sustainable-rate:
+    description: Max sustainable request rate measured in this run, req/s.
+    value: ${{ steps.tune.outputs.rate }}
+  change:
+    description: Change against the baseline (e.g. -0.04), empty without one.
+    value: ${{ steps.tune.outputs.change }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install kvscope
+      shell: bash
+      run: |
+        python3 -m venv "$RUNNER_TEMP/kvscope"
+        "$RUNNER_TEMP/kvscope/bin/pip" install --quiet "kvscope${KVSCOPE_VERSION}"
+      env:
+        KVSCOPE_VERSION: ${{ inputs.version }}
+    - name: Measure
+      id: tune
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        BASELINE: ${{ inputs.baseline }}
+        OUT: ${{ inputs.out }}
+        SLO_TTFT: ${{ inputs.slo-ttft }}
+        SLO_TPOT: ${{ inputs.slo-tpot }}
+        TOLERANCE: ${{ inputs.tolerance }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        set +e
+        extra=()
+        if [ -n "$BASELINE" ]; then extra+=(--baseline "$BASELINE" --tolerance "$TOLERANCE"); fi
+        # shellcheck disable=SC2086  # ARGS is a list of flags on purpose
+        "$RUNNER_TEMP/kvscope/bin/kvscope" tune "$URL" --slo-ttft "$SLO_TTFT" --slo-tpot "$SLO_TPOT" \
+          --out "$OUT" "${extra[@]}" $ARGS | tee "$RUNNER_TEMP/kvscope-tune.txt"
+        code=${PIPESTATUS[0]}
+        "$RUNNER_TEMP/kvscope/bin/python" - "$OUT" "$BASELINE" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        try:
+            rate = float(json.load(open(sys.argv[1])).get("max_sustainable_rate") or 0)
+        except (OSError, ValueError):
+            rate = 0.0
+        print(f"rate={rate:g}")
+        change = ""
+        if sys.argv[2]:
+            try:
+                b = float(json.load(open(sys.argv[2])).get("max_sustainable_rate") or 0)
+                change = f"{rate / b - 1:+.4f}" if b > 0 else ""
+            except (OSError, ValueError):
+                pass
+        print(f"change={change}")
+        PY
+        {
+          echo "### kvscope capacity gate"
+          echo
+          echo '```'
+          cat "$RUNNER_TEMP/kvscope-tune.txt"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        exit $code
