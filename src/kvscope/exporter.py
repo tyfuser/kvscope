@@ -150,7 +150,7 @@ def serve(exporter: Exporter, host: str = "0.0.0.0", port: int = 9400) -> Thread
             path = self.path.split("?")[0]
             if path == "/metrics":
                 body, ctype = exporter.text().encode(), "text/plain; version=0.0.4"
-            elif path in ("/", "/index.html"):
+            elif path in ("/", "/index.html") and getattr(exporter, "page", True):
                 from kvscope.webui import PAGE
 
                 body, ctype = PAGE.encode(), "text/html; charset=utf-8"

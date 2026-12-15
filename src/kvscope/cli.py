@@ -108,6 +108,8 @@ other commands:
   kvscope twin calibrate URL       measure a server once (~2 min); then predict, report, plan offline
   kvscope headroom [URL]           how much more traffic a running server takes under your SLOs
   kvscope exporter URL --twin CAL  live page at / and Prometheus /metrics, headroom included
+  kvscope headroom --prometheus P  a whole fleet from Prometheus: headroom, replicas needed
+  kvscope twin check CAL RUNS      score the twin on vllm bench serve runs you already have
  measure
   kvscope tune [URL]               the max load your server sustains under latency SLOs, and why
   kvscope autotune -- <serve cmd>  the flags that maximise goodput under your SLOs
@@ -641,6 +643,8 @@ examples:
   kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
   kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
   kvscope twin report --demo --input-len 1024 --output-len 256      # try it without a GPU
+  kvscope twin predict cal.json --trace mooncake.jsonl             # replay a recorded trace
+  kvscope twin check cal.json bench-*.json --slo-ttft 1            # vs your vllm bench serve runs
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
 simulates continuous batching to predict SLO capacity for workloads and configs you have
@@ -746,7 +750,22 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
         q.add_argument("--json", action="store_true", help="Print JSON.")
     rp.add_argument("--out", default="kvscope-report.html", help="Where to write the page (kvscope-report.html).")
+    ck = sub.add_parser(
+        "check",
+        help="Score the twin against `vllm bench serve --save-result --save-detailed` runs you already have.",
+    )
+    ck.add_argument("calibration", help="Calibration file of the server the runs were made on.")
+    ck.add_argument("runs", nargs="+", help="vllm bench serve result JSON files (one per request rate).")
+    ck.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+    ck.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+    ck.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
+    ck.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
+    ck.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+    ck.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
+    ck.add_argument("--json", action="store_true", help="Print JSON.")
     args = parser.parse_args(argv)
+    if args.cmd == "check":
+        return _run_twin_check(args)
     if args.cmd in ("predict", "report", "plan"):
         if args.demo:
             args.calibration = _demo_calibrations()
@@ -828,6 +847,30 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     spread = "; range = spread across calibrations" if len(models) > 1 else ""
     print(f"interval from {trust}{spread}.")
     print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
+    return 0
+
+
+def _run_twin_check(args: argparse.Namespace) -> int:
+    from kvscope.benchcheck import check_runs, format_checks, load_bench
+    from kvscope.twin import Calibration, EngineSpec, TwinModel
+
+    try:
+        model = TwinModel.fit(Calibration.from_dict(json.loads(Path(args.calibration).read_text(encoding="utf-8"))))
+        runs = [load_bench(f) for f in args.runs]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin check: error: {exc}", file=sys.stderr)
+        return 2
+    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    checks, bracket, caps = check_runs([model], spec, runs, args.slo_ttft, args.slo_tpot, args.attain)
+    if args.json:
+        out = {
+            "runs": [{"file": c.path, "rate": c.rate, "requests": c.n, "measured": c.measured, "twin": c.twin,
+                      "agree": c.agree, "notes": c.notes} for c in checks],
+            "measured_capacity_bracket": bracket, "twin_capacity": caps[0] if caps else None,
+        }  # fmt: skip
+        print(json.dumps(out, indent=1))
+    else:
+        sys.stdout.write(format_checks(checks, bracket, caps, args.slo_ttft, args.slo_tpot))
     return 0
 
 
@@ -1182,7 +1225,22 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--slo-ttft", type=float, default=1.0, help="TTFT SLO in seconds (default: 1).")
     parser.add_argument("--slo-tpot", type=float, default=0.05, help="TPOT SLO in seconds (default: 0.05).")
     parser.add_argument("--attain", type=float, default=0.9, help="Share of requests that must meet them (0.9).")
-    parser.add_argument("--window", type=float, default=60.0, help="Seconds of live traffic to read (60).")
+    parser.add_argument(
+        "--window", type=float, help="Seconds of live traffic to read (default: 60, or 300 with --prometheus)."
+    )
+    parser.add_argument(
+        "--prometheus",
+        metavar="URL",
+        help="Read a whole fleet of vLLM replicas from this Prometheus server instead of one /metrics.",
+    )
+    parser.add_argument(
+        "--selector", default="", help="With --prometheus: label matchers for the fleet, e.g. 'model_name=\"m\"'."
+    )
+    parser.add_argument("--by", default="pod", help="With --prometheus: the label that names a replica (pod).")
+    parser.add_argument("--step", type=float, default=15.0, help="With --prometheus: query step, s (15).")
+    parser.add_argument(
+        "--keep", type=float, default=0.2, help="With --prometheus: spare capacity to keep when sizing (0.2)."
+    )
     parser.add_argument("--max-num-seqs", type=int, default=1024, help="The server's --max-num-seqs (1024).")
     parser.add_argument(
         "--max-num-batched-tokens", type=int, default=8192, help="The server's --max-num-batched-tokens (8192)."
@@ -1192,7 +1250,9 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--watch", action="store_true", help="Repeat every window until Ctrl-C.")
     parser.add_argument("--json", action="store_true", help="Print JSON.")
     args = parser.parse_args(argv)
-    url = args.target or discover_server()
+    if args.window is None:
+        args.window = 300.0 if args.prometheus else 60.0
+    url = args.prometheus or args.target or discover_server()
     if url is None:
         print("kvscope headroom: no vLLM server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
@@ -1208,6 +1268,8 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
     spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
     capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot, args.attain, factor, points)
 
+    if args.prometheus:
+        return _fleet_headroom(args, capacity)
     if not args.json:
         print(f"kvscope headroom: reading {args.window:.0f}s of traffic from {url}", file=sys.stderr, flush=True)
     code = 0
@@ -1226,6 +1288,33 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
                 code = {"tight": 6, "over": 7}.get(h.verdict, 0)
             if not args.watch:
                 return code
+    except KeyboardInterrupt:
+        return code
+    except (OSError, ValueError) as exc:
+        print(f"kvscope headroom: {exc}", file=sys.stderr)
+        return 1
+
+
+def _fleet_headroom(args: argparse.Namespace, capacity) -> int:
+    import time
+
+    from kvscope.fleet import fleet_headroom, format_fleet
+
+    code = 0
+    try:
+        while True:
+            f = fleet_headroom(args.prometheus, args.selector, args.by, args.window, args.step, capacity,
+                               args.slo_ttft, args.slo_tpot, keep=args.keep)  # fmt: skip
+            if not f.replicas:
+                print(f"kvscope headroom: no series carry the label {args.by!r}; set --by (pod, instance, ...)",
+                      file=sys.stderr)  # fmt: skip
+                return 1
+            sys.stdout.write(json.dumps(f.to_dict()) + "\n" if args.json else "\n" + format_fleet(f))
+            sys.stdout.flush()
+            code = {"tight": 6, "over": 7}.get(f.verdict, 0)
+            if not args.watch:
+                return code
+            time.sleep(args.window)
     except KeyboardInterrupt:
         return code
     except (OSError, ValueError) as exc:
@@ -1253,8 +1342,19 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--window", type=float, default=60.0, help="With --twin: seconds of traffic per estimate.")
     parser.add_argument("--max-num-seqs", type=int, default=1024, help="With --twin: the server's batch cap.")
     parser.add_argument("--max-num-batched-tokens", type=int, default=8192, help="With --twin: its token budget.")
+    parser.add_argument(
+        "--prometheus",
+        metavar="URL",
+        help="Fleet mode: read every vLLM replica from this Prometheus server and export fleet headroom and "
+        "kvscope_fleet_replicas_needed (for KEDA) instead of one engine's metrics. Needs --twin.",
+    )
+    parser.add_argument("--selector", default="", help="Fleet mode: label matchers, e.g. 'model_name=\"m\"'.")
+    parser.add_argument("--by", default="pod", help="Fleet mode: the label that names a replica (pod).")
+    parser.add_argument("--keep", type=float, default=0.2, help="Fleet mode: spare capacity to keep (0.2).")
     args = parser.parse_args(argv)
-    url = args.target or discover_server()
+    if args.prometheus and not args.twin:
+        parser.error("--prometheus needs --twin: fleet headroom is the twin's capacity against live traffic")
+    url = args.prometheus or args.target or discover_server()
     if url is None:
         print("kvscope exporter: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
@@ -1272,9 +1372,18 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
             return 2
         spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens)
         capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot)
-    srv = serve(Exporter(url, args.interval, capacity, args.window), args.host, args.port)
+    if args.prometheus:
+        from kvscope.fleet import FleetExporter
+
+        window = 300.0 if args.window == 60.0 else args.window
+        exp = FleetExporter(url, args.selector, args.by, capacity, window, interval=max(args.interval, 30.0),
+                            keep=args.keep)  # fmt: skip
+        srv = serve(exp, args.host, args.port)  # type: ignore[arg-type]
+    else:
+        srv = serve(Exporter(url, args.interval, capacity, args.window), args.host, args.port)
     shown = "localhost" if args.host in ("0.0.0.0", "::") else args.host  # nosec B104
-    print(f"kvscope exporter: {url}\n  live page   http://{shown}:{args.port}/\n  Prometheus  http://{shown}:{args.port}/metrics",
+    page = f"http://{shown}:{args.port}/api/state" if args.prometheus else f"http://{shown}:{args.port}/"
+    print(f"kvscope exporter: {url}\n  {'state' if args.prometheus else 'live page':<10}  {page}\n  Prometheus  http://{shown}:{args.port}/metrics",
           file=sys.stderr)  # fmt: skip
     try:
         threading.Event().wait()

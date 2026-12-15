@@ -1,0 +1,29 @@
+# Scale a vLLM Deployment on the replicas its traffic needs, from one kvscope process.
+#
+#   kvscope exporter --prometheus http://prometheus.monitoring:9090 \
+#       --selector 'namespace="llm",model_name="Qwen/Qwen2.5-7B-Instruct"' --by pod \
+#       --twin cal.json --slo-ttft 1 --slo-tpot 0.05 --keep 0.2
+#
+# Run it as its own Deployment (no sidecar per replica) and let Prometheus scrape it. Every
+# 30 s it reads the last 5 minutes of every replica's vLLM counters from Prometheus, asks the
+# twin what that traffic sustains per replica, and exports
+#   kvscope_fleet_replicas_needed = ceil(fleet rate / (capacity per replica * (1 - keep)))
+# KEDA's Prometheus scaler with threshold 1 sets the replica count to that number.
+# kvscope_fleet_replicas_needed_high is the same at the low end of the capacity's 80%
+# interval, if you would rather over-provision.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm-replicas-needed
+spec:
+  scaleTargetRef:
+    name: vllm                     # your vLLM Deployment
+  minReplicaCount: 1
+  maxReplicaCount: 16
+  cooldownPeriod: 600              # scale down slowly: a vLLM replica takes minutes to start
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring:9090
+        query: max(kvscope_fleet_replicas_needed)
+        threshold: "1"

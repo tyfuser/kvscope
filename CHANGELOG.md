@@ -7,6 +7,19 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **`kvscope twin check CAL bench-*.json`** scores the twin against `vllm bench serve
+  --save-result --save-detailed` runs you already have, at no GPU cost. Each run's requests are
+  replayed in the twin with their own arrival times and lengths. It reports measured vs
+  simulated SLO attainment and p90 TTFT/TPOT, whether the two agree on pass/fail, and, with
+  runs on both sides of the target, the measured capacity bracket next to the twin's capacity.
+  Parses the vLLM 0.32 result format.
+- **Fleet headroom from Prometheus**: `kvscope headroom --prometheus URL --selector … --by pod`
+  reads every vLLM replica's counters from a Prometheus server with one range query. It
+  reports each replica's headroom, the fleet's headroom, and how many replicas the traffic
+  needs with a spare share (`--keep`, 0.2), and flags a replica that is near capacity while
+  the fleet is not. `kvscope exporter --prometheus` exports the same numbers, including
+  `kvscope_fleet_replicas_needed` for KEDA (docs/grafana/keda-fleet.yaml). Tested against
+  recorded query_range answers, not yet against a live cluster.
 - **`twin predict`, `report` and `plan` take `--trace`** (Mooncake JSONL, BurstGPT CSV), as
   `tune` already did: the twin replays the trace's own arrival gaps, scaled to each rate it
   tries, with each request's own prompt and output length. Not yet validated against a

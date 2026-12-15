@@ -111,8 +111,10 @@ uvx kvscope --demo                 # the live dashboard, on a scripted workload
 | What's happening in my server right now? | `kvscope` (live dashboard) |
 | How many req/s does it sustain under my SLOs, and what limits it? | `kvscope tune` |
 | Same, for workloads and flags I haven't run | `kvscope twin calibrate`, then `twin predict` / `twin report` |
+| Is the twin right on my server? | `kvscope twin check` (your `vllm bench serve` runs), `kvscope validate` |
 | How many replicas for a peak, at what cost per million tokens? | `kvscope twin plan` |
 | How much more of today's production traffic fits? | `kvscope headroom`, `kvscope exporter` |
+| How many replicas does the fleet need right now? (Kubernetes) | `kvscope headroom --prometheus`, `kvscope exporter --prometheus` |
 | Find better flags for me | `kvscope autotune -- <your serve command>` |
 | Is config B really better than A, or is it noise? | `kvscope ab` |
 | Did this upgrade cost capacity? (CI) | `kvscope tune --baseline`, `kvscope compare` |
@@ -246,6 +248,31 @@ The same numbers are at `/metrics` for Prometheus, and the repository has ready-
   peak rather than SLO pages during it;
 - a [KEDA example](docs/grafana/keda-scaledobject.yaml) that autoscales on it.
 
+**A whole fleet, from Prometheus.** On Kubernetes (llm-d, the vLLM production stack, KServe)
+Prometheus already scrapes every replica, so kvscope can read them all from there:
+
+```bash
+kvscope headroom --prometheus http://prometheus:9090 --selector 'model_name="Qwen/Qwen2.5-7B-Instruct"' \
+    --by pod --twin cal.json --slo-ttft 1 --slo-tpot 0.05
+```
+```
+kvscope headroom · fleet of 3 replicas
+  vllm-7b-0                      2.10 req/s  capacity    7.44  headroom  +72%  OK
+  vllm-7b-1                      6.60 req/s  capacity    7.44  headroom  +11%  TIGHT
+  vllm-7b-2                      2.30 req/s  capacity    7.44  headroom  +69%  OK
+  fleet      11.00 req/s of 22.3 sustainable (80% interval 19.5-25.5)
+  headroom   +51%
+  replicas   2 needed for this traffic with 20% spare (3 if capacity is at the interval's low end); running 3
+OK: room to grow.
+  - vllm-7b-1 is near capacity while the fleet is not: the load is unevenly spread (router, session affinity, or one slow replica)
+```
+
+<sub>Example output on made-up traffic. Fleet mode is tested against recorded Prometheus answers, not yet against a live cluster.</sub>
+
+`kvscope exporter --prometheus …` exports the same numbers, including
+`kvscope_fleet_replicas_needed`, so one process can drive KEDA for the whole Deployment
+([example](docs/grafana/keda-fleet.yaml)).
+
 ## `autotune`: let it find better flags
 
 Give `autotune` the command you already use to start the server. It then repeats a loop:
@@ -307,8 +334,19 @@ Exit codes:
 
 ## `validate`: check the twin on your own hardware
 
-The default intervals come from checks on A800s. On other hardware, run the same kind of
-pre-registered check yourself:
+The default intervals come from checks on A800s. If you already have `vllm bench serve` runs
+of your server (saved with `--save-result --save-detailed`), check the twin against them
+first. It costs no GPU time:
+
+```bash
+kvscope twin check cal.json bench-*.json --slo-ttft 1 --slo-tpot 0.05
+```
+
+For each run it replays the exact requests (arrival times and lengths) in the twin and puts
+the measured and simulated SLO attainment and p90 TTFT/TPOT side by side. With runs on both
+sides of the target, it also compares the measured capacity with the twin's.
+
+For a stricter test, run a pre-registered check:
 
 ```bash
 kvscope validate plan cal.json --scenarios scenarios.jsonl --out plan.json   # predictions, checksummed
