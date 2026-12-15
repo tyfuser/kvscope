@@ -47,6 +47,8 @@ def _wl(base: Workload, **change: object) -> Workload:
         int(change.get("output_len", base.output_len)),  # type: ignore[arg-type]
         base.dist,
         burstiness=float(change.get("burstiness", base.burstiness)),  # type: ignore[arg-type]
+        prefix_len=base.prefix_len,
+        prefix_groups=base.prefix_groups,
     )
     w.rows = base.rows
     return w

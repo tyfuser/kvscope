@@ -261,3 +261,50 @@ def test_online_correction_recovers_a_slower_server():
     truth = predict_capacity(slow, spec, wl, 1.0, 0.05, seeds=(0, 1))
     assert abs(h.capacity / truth - 1) < abs(plain.assess(window()).capacity / truth - 1)
     assert plain.assess(window()).decode_correction is None
+
+
+def test_shared_prefix_is_cached_and_memory_is_conserved():
+    import kvscope.twin as T
+
+    m, spec = TwinModel.fit(_cal()), EngineSpec(256, 4096, 60000)  # tight KV: evictions and preemptions
+    plain = Workload(2048, 64, "fixed")
+    shared = Workload(2048, 64, "fixed", prefix_len=1536, prefix_groups=4)
+    unique = Workload(2048, 64, "fixed", prefix_len=1536, prefix_groups=100000)  # never hits
+    a = simulate(m, spec, plain, 6.0, 2.0, 0.1, 800, 1)
+    b = simulate(m, spec, shared, 6.0, 2.0, 0.1, 800, 1)
+    c = simulate(m, spec, unique, 6.0, 2.0, 0.1, 800, 1)
+    assert b.ttft_p50 < 0.6 * a.ttft_p50  # three quarters of each prompt skips prefill
+    assert abs(c.ttft_p50 / a.ttft_p50 - 1) < 0.25
+    off = simulate(m, dataclasses.replace(spec, prefix_caching=False), shared, 6.0, 2.0, 0.1, 800, 1)
+    assert abs(off.ttft_p50 / a.ttft_p50 - 1) < 0.25
+
+    # every block comes back: wrap release() and check the pool at the end of a run
+    seen = []
+    orig = T._Req.__init__
+
+    def spy(self, *a, **k):
+        orig(self, *a, **k)
+        seen.append(self)
+
+    T._Req.__init__ = spy
+    try:
+        r = simulate(m, spec, Workload(2048, 512, "fixed", prefix_len=1536, prefix_groups=4), 40.0, 2.0, 0.1, 600, 2)
+    finally:
+        T._Req.__init__ = orig
+    assert r.preemptions > 0 or not r.stable
+    assert all(q.blocks == 0 and q.shared == 0 and not q.refs for q in seen if q.end >= 0)
+
+
+def test_load_side_prompts_share_their_prefix():
+    import random as _r
+
+    w = Workload(512, 32, "fixed", prefix_len=200, prefix_groups=2)
+    rng = _r.Random(3)
+    ps = [w.sample(rng)[0] for _ in range(20)]
+    heads = {p.split(" ")[0] for p in ps}
+    assert heads <= {"p0", "p1"} and len(heads) == 2
+    same = [p for p in ps if p.startswith("p0 ")]
+    pre = " ".join(same[0].split(" ")[:199])
+    assert all(p.startswith(pre) for p in same)
+    assert len({p for p in same}) == len(same)  # their own text differs
+    assert "shared 200-token prefix, 2 of them" in w.describe()

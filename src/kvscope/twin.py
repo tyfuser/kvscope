@@ -29,7 +29,7 @@ import statistics
 import threading
 import time
 import urllib.request
-from collections import deque
+from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from typing import Callable, Deque, Dict, List, Optional, Sequence, Tuple
@@ -917,10 +917,15 @@ class SimResult:
 
 
 class _Req:
-    __slots__ = ("arr", "prompt", "out", "done", "gen", "first", "end", "blocks", "pre", "kept", "ready", "seen")
+    __slots__ = ("arr", "prompt", "out", "done", "gen", "first", "end", "blocks", "pre", "kept", "ready", "seen",
+                 "hashes", "unit", "refs", "shared")  # fmt: skip
 
-    def __init__(self, arr: float, prompt: int, out: int):
+    def __init__(self, arr: float, prompt: int, out: int, hashes: Optional[List[int]] = None, unit: int = 0):
         self.arr, self.prompt, self.out = arr, prompt, out
+        self.hashes = hashes  # prefix-cache units, in order: equal ids, equal tokens
+        self.unit = unit  # tokens per unit
+        self.refs: List[int] = []  # units this request holds a reference to (blocks not in self.blocks)
+        self.shared = 0  # blocks held through refs
         self.pre = prompt  # tokens to prefill: the prompt, plus generated tokens after a preemption
         self.kept = 0  # generated tokens folded into pre (recomputed, not regenerated)
         self.done = 0  # of pre, computed
@@ -957,11 +962,19 @@ def simulate(
         for j in range(n_requests):
             a, b = tr[(k + j) % n], tr[(k + j + 1) % n]
             t += (max(0.0, b.t - a.t) if (k + j + 1) % n else 1.0 / workload.trace_rate) * scale
-            arrivals.append(_Req(t, max(1, int(b.n_in * token_ratio) + token_offset), max(1, b.n_out)))
+            arrivals.append(_Req(t, max(1, int(b.n_in * token_ratio) + token_offset), max(1, b.n_out),
+                                 b.hashes, int(b.block * token_ratio)))  # fmt: skip
+    plen = getattr(workload, "prefix_len", 0)
     for _ in range(0 if tr else n_requests):
         t += workload.gap(rng, rate)
         n_in, n_out = _lengths(workload, rng)
-        arrivals.append(_Req(t, max(1, int(n_in * token_ratio) + token_offset), n_out))
+        if plen:  # one of the shared prefixes, then the request's own text
+            g = rng.randrange(workload.prefix_groups)
+            n_in = plen + max(8, n_in - plen)
+            arrivals.append(_Req(t, max(1, int(n_in * token_ratio) + token_offset), n_out, [-1 - g],
+                                 int(plen * token_ratio)))  # fmt: skip
+        else:
+            arrivals.append(_Req(t, max(1, int(n_in * token_ratio) + token_offset), n_out))
     horizon = t
     kv_blocks = int((spec.kv_tokens or model.kv_tokens) // model.block_size)
     bs = model.block_size
@@ -974,6 +987,36 @@ def simulate(
     n_steps, n_step_tokens, busy = 0, 0, 0.0
     finished: List[_Req] = []
     budget_cap = spec.max_batched_tokens
+    # Prefix cache (vLLM v1): full blocks of a prompt are cached by content. A unit in use is
+    # shared by reference; at zero references its blocks go back to the free pool but stay
+    # cached, least recently used first out when new blocks are needed.
+    active: Dict[int, int] = {}
+    lru: "OrderedDict[int, int]" = OrderedDict()
+    lru_blocks = 0
+    use_prefix = spec.prefix_caching
+
+    def take(n: int) -> None:
+        nonlocal free, lru_blocks
+        free -= n
+        while lru_blocks > free and lru:
+            _h, nb = lru.popitem(last=False)
+            lru_blocks -= nb
+
+    def release(r: _Req) -> None:
+        nonlocal free, lru_blocks
+        free += r.blocks
+        r.blocks = 0
+        nb = r.unit // bs
+        for h in r.refs:
+            c = active[h] - 1
+            if c:
+                active[h] = c
+            else:
+                del active[h]
+                lru[h] = nb
+                lru_blocks += nb
+                free += nb
+        r.refs, r.shared = [], 0
 
     # The API server runs beside the engine, one job at a time in arrival order: taking in
     # a request (HTTP, tokenization), which the engine waits for, and delivering the
@@ -1063,7 +1106,7 @@ def simulate(
             if r.done >= r.pre:
                 # decoding: one token; a new block only when it crosses a block boundary
                 ctx = r.done + r.gen - r.kept
-                if ctx < r.blocks * bs:
+                if ctx < (r.blocks + r.shared) * bs:
                     # settled here rather than after the step: no preemption reaches an
                     # earlier request, so this token is certain
                     r.gen += 1
@@ -1078,13 +1121,13 @@ def simulate(
                 n = 1
             else:
                 n = min(r.pre - r.done, budget)
-            need = -(-(r.done + r.gen - r.kept + n) // bs) - r.blocks
+            need = -(-(r.done + r.gen - r.kept + n) // bs) - r.blocks - r.shared
             lost = False
             while need > free and running:
                 victim = running.pop()  # preempt the newest; it recomputes, keeping its tokens
                 n_run -= 1
-                free += victim.blocks
-                victim.blocks, victim.done = 0, 0
+                release(victim)
+                victim.done = 0
                 victim.pre, victim.kept = victim.prompt + victim.gen, victim.gen
                 waiting.appendleft(victim)
                 preempt += 1
@@ -1095,7 +1138,7 @@ def simulate(
             if lost:
                 break
             if need > 0:
-                free -= need
+                take(need)
                 r.blocks += need
             sched.append((r, n))
             budget -= n
@@ -1113,14 +1156,36 @@ def simulate(
             r = waiting[0]
             if r.kept and spec.prefix_caching and r.done == 0:
                 r.done = r.pre - 1  # resumed after preemption: its freed blocks are prefix-cache hits
+            hits: List[int] = []
+            from_lru = 0
+            if use_prefix and r.hashes and r.done == 0 and r.unit >= bs:
+                nb = r.unit // bs
+                for j, h in enumerate(r.hashes):
+                    if (j + 1) * r.unit > r.prompt or not (h in active or h in lru):
+                        break
+                    hits.append(h)
+                    from_lru += nb if h in lru else 0
+                if hits:  # vLLM recomputes at least the prompt's last token
+                    r.done = min(len(hits) * r.unit, r.pre - 1)
+            shared = len(hits) * (r.unit // bs) if hits else 0
             n = min(r.pre - r.done, budget)
-            need = -(-(r.done + n) // bs)
-            if need > free:
+            need = max(0, -(-(r.done + n) // bs) - shared)
+            if need + from_lru > free:
                 if r.kept and spec.prefix_caching and r.done == r.pre - 1:
+                    r.done = 0
+                if hits:
                     r.done = 0
                 break
             waiting.popleft()
-            free -= need
+            for h in hits:
+                if h in lru:
+                    lru_blocks -= lru.pop(h)
+                    free -= r.unit // bs
+                    active[h] = 1
+                else:
+                    active[h] += 1
+            r.refs, r.shared = list(hits), shared
+            take(need)
             r.blocks = need
             running.append(r)
             sched.append((r, n))
@@ -1159,6 +1224,17 @@ def simulate(
                 if r.done + n >= pre:
                     n_out += 1
                 r.done += n
+                if r.done >= pre and use_prefix and r.hashes and r.first < 0 and r.unit >= bs:
+                    # its prompt's units are now cached: hand their blocks to the cache
+                    nb = r.unit // bs
+                    for j in range(len(r.refs), len(r.hashes)):
+                        h = r.hashes[j]
+                        if (j + 1) * r.unit > r.prompt or h in active or h in lru or r.blocks < nb:
+                            break
+                        active[h] = 1
+                        r.refs.append(h)
+                        r.blocks -= nb
+                        r.shared += nb
                 if r.done >= pre:  # prefill (or recompute) done: it samples a token
                     r.gen += 1
                     if r.first < 0:
@@ -1180,7 +1256,7 @@ def simulate(
         if ended:
             for r in running:
                 if r.end >= 0:
-                    free += r.blocks
+                    release(r)
                     finished.append(r)
             running = [r for r in running if r.end < 0]
     advance_api(inf)  # deliver what is left

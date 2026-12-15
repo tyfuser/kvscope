@@ -180,7 +180,14 @@ def make_plan(
     say = progress or (lambda _m: None)
     out = []
     for sc in scenarios:
-        w = Workload(sc["input_len"], sc["output_len"], sc["dist"], burstiness=sc["burstiness"])
+        w = Workload(
+            sc["input_len"],
+            sc["output_len"],
+            sc["dist"],
+            burstiness=sc["burstiness"],
+            prefix_len=sc.get("prefix_len", 0),
+            prefix_groups=sc.get("prefix_groups", 1),
+        )
         caps = predict_capacities(
             models, spec, w, sc["slo_ttft"], sc["slo_tpot"], target=sc["target"],
             seeds=(0, 1), n_requests=1500, token_offset=31,

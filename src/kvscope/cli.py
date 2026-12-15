@@ -356,6 +356,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         default=1.0,
         help="CV of inter-arrival times: 1 is Poisson (default); production traffic is often 2-4.",
     )
+    _prefix_args(parser)
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
         "--trace",
@@ -416,7 +417,15 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     try:
         rates = [float(x) for x in args.rates.split(",") if x.strip()] if args.rates else None
         workload = Workload(
-            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+            args.input_len,
+            args.output_len,
+            args.dist,
+            args.dataset,
+            args.seed,
+            args.burstiness,
+            args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
         )
     except (ValueError, OSError) as exc:
         print(f"kvscope tune: error: {exc}", file=sys.stderr)
@@ -528,6 +537,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         default=1.0,
         help="CV of inter-arrival times: 1 is Poisson (default); production traffic is often 2-4.",
     )
+    _prefix_args(parser)
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
         "--trace",
@@ -579,7 +589,15 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         return 0
     try:
         workload = Workload(
-            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+            args.input_len,
+            args.output_len,
+            args.dist,
+            args.dataset,
+            args.seed,
+            args.burstiness,
+            args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
         )
     except (ValueError, OSError) as exc:
         print(f"kvscope autotune: error: {exc}", file=sys.stderr)
@@ -706,6 +724,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     pr.add_argument(
         "--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson, the default)."
     )
+    _prefix_args(pr)
     pr.add_argument(
         "--trace",
         help="Replay a request trace (Mooncake JSONL, BurstGPT CSV): its bursts and lengths, at each rate tried.",
@@ -753,6 +772,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
         q.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
         q.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+        _prefix_args(q)
         q.add_argument(
             "--trace",
             help="Replay a request trace (Mooncake JSONL, BurstGPT CSV): its bursts and lengths, at each rate tried.",
@@ -831,7 +851,15 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         ]
         seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
         mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
-        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness, trace=args.trace)
+        workload = Workload(
+            args.input_len,
+            args.output_len,
+            args.dist,
+            burstiness=args.burstiness,
+            trace=args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
+        )
         models, transfer_note = _transfer(models, args)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
@@ -920,6 +948,13 @@ def load_link(path: str):
     return Link(alpha=float(d["alpha"]), busbw=float(d["busbw"]), tau=float(d["tau"]), fitted=bool(d.get("fitted")))
 
 
+def _prefix_args(p) -> None:
+    p.add_argument("--prefix-len", type=int, default=0,
+                   help="Shared prefix: every prompt starts with one of --prefix-groups fixed texts this long "
+                   "(a system prompt), counted in --input-len. Exercises the prefix cache.")  # fmt: skip
+    p.add_argument("--prefix-groups", type=int, default=1, help="How many different shared prefixes (default: 1).")
+
+
 def _run_twin_advise(args: argparse.Namespace) -> int:
     from kvscope.report import PREDICT_KW
     from kvscope.transfer import ModelShape, levers, transfer
@@ -933,7 +968,15 @@ def _run_twin_advise(args: argparse.Namespace) -> int:
         return 2
     try:
         cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
-        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness, trace=args.trace)
+        workload = Workload(
+            args.input_len,
+            args.output_len,
+            args.dist,
+            burstiness=args.burstiness,
+            trace=args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
+        )
         models, note = _transfer([TwinModel.fit(c) for c in cals], args)
         shape = ModelShape.from_config(args.as_model or args.from_config)
         here = args.gpu or args.from_gpu
@@ -1054,7 +1097,15 @@ def _run_twin_report(args: argparse.Namespace) -> int:
 
     try:
         cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
-        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness, trace=args.trace)
+        workload = Workload(
+            args.input_len,
+            args.output_len,
+            args.dist,
+            burstiness=args.burstiness,
+            trace=args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
+        )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
@@ -1212,7 +1263,15 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
                 f = out / f"{sc['key']}_s{seed}.json"
                 if f.exists():
                     continue
-                w = Workload(sc["input_len"], sc["output_len"], sc["dist"], seed=seed, burstiness=sc["burstiness"])
+                w = Workload(
+                    sc["input_len"],
+                    sc["output_len"],
+                    sc["dist"],
+                    seed=seed,
+                    burstiness=sc["burstiness"],
+                    prefix_len=sc.get("prefix_len", 0),
+                    prefix_groups=sc.get("prefix_groups", 1),
+                )
                 cfg = TuneConfig(slo_ttft=sc["slo_ttft"], slo_tpot=sc["slo_tpot"], attainment_target=sc["target"],
                                  max_duration=args.max_duration, seed=seed,
                                  confirm_requests=args.confirm_requests,
@@ -1345,6 +1404,7 @@ def _run_ab_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
     parser.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+    _prefix_args(parser)
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument("--trace", help="Replay a request trace (Mooncake JSONL, BurstGPT CSV).")
     parser.add_argument("--duration", type=float, help="Fixed measured seconds per rate (default: adaptive).")
@@ -1360,7 +1420,15 @@ def _run_ab_cmd(argv: Sequence[str]) -> int:
         parser.error("--repeats must be at least 1")
     try:
         workload = Workload(
-            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+            args.input_len,
+            args.output_len,
+            args.dist,
+            args.dataset,
+            args.seed,
+            args.burstiness,
+            args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
         )
     except (ValueError, OSError) as exc:
         print(f"kvscope ab: error: {exc}", file=sys.stderr)

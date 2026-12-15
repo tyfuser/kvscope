@@ -86,12 +86,19 @@ class Workload:
         seed: int = 0,
         burstiness: float = 1.0,
         trace: Optional[str] = None,
+        prefix_len: int = 0,
+        prefix_groups: int = 1,
     ):
         if dist not in ("fixed", "lognormal"):
             raise ValueError(f"unknown length distribution: {dist}")
         if not burstiness > 0:
             raise ValueError("burstiness (the CV of inter-arrival times) must be positive")
         self.burstiness = burstiness
+        # Shared prefixes: every prompt starts with one of `prefix_groups` fixed texts of
+        # `prefix_len` tokens (a system prompt, a few-shot block), then its own text.
+        if prefix_len < 0 or prefix_groups < 1:
+            raise ValueError("prefix length must be >= 0 and prefix groups >= 1")
+        self.prefix_len, self.prefix_groups = prefix_len, prefix_groups
         self.input_len = input_len
         self.output_len = output_len
         self.dist = dist
@@ -126,7 +133,11 @@ class Workload:
                     f"{self.output_len} out, arrivals CV {cv:.1f}, recorded at {self.trace_rate:.2f} req/s)")  # fmt: skip
         if self.rows:
             return f"dataset ({len(self.rows)} rows){bursty}"
-        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist}){bursty}"
+        pre = ""
+        if self.prefix_len:
+            groups = f", {self.prefix_groups} of them" if self.prefix_groups > 1 else ""
+            pre = f", shared {self.prefix_len}-token prefix{groups}"
+        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist}){pre}{bursty}"
 
     def _cur(self, rng: random.Random) -> List[int]:
         # Each rate level has its own rng: it replays the trace from its own random start.
@@ -168,9 +179,21 @@ class Workload:
             return rng.choice(self.rows)
         n_in = max(8, self._length(self.input_len, rng))
         n_out = max(2, self._length(self.output_len, rng))
+        if self.prefix_len:
+            g = rng.randrange(self.prefix_groups)
+            own = max(8, n_in - self.prefix_len)
+            head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
+            body = " ".join(rng.choice(_WORDS) for _ in range(own - 8))
+            return f"{shared_prefix(g, self.prefix_len)} {head} {body}", n_out
         head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
         body = " ".join(rng.choice(_WORDS) for _ in range(n_in - 8))
         return f"{head} {body}", n_out
+
+
+def shared_prefix(group: int, n_tokens: int) -> str:
+    """The same text for the same group, about n_tokens long, different across groups from its first token."""
+    r = random.Random(group * 1_000_033 + 17)
+    return f"p{group} " + " ".join(r.choice(_WORDS) for _ in range(max(1, n_tokens - 1)))
 
 
 @dataclass
