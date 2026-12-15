@@ -104,10 +104,21 @@ _MONITOR_EPILOG = """examples:
   kvscope URL --once --json        one machine-readable snapshot
 
 other commands:
-  kvscope autotune -- <serve cmd>  find the flags that maximise goodput under your SLOs
-  kvscope tune [URL]               find the max load your server sustains under latency SLOs, and why
-  kvscope prefix-xray A B [...]    find what breaks prefix caching between prompts
+ predict, no load test
+  kvscope twin calibrate URL       measure a server once (~2 min); then predict, report, plan offline
+  kvscope headroom [URL]           how much more traffic a running server takes under your SLOs
+  kvscope exporter URL --twin CAL  live page at / and Prometheus /metrics, headroom included
+ measure
+  kvscope tune [URL]               the max load your server sustains under latency SLOs, and why
+  kvscope autotune -- <serve cmd>  the flags that maximise goodput under your SLOs
+  kvscope ab --a CMD --b CMD       is server B better than A, beyond run-to-run noise
+  kvscope agent [URL]              does the server recover after a burst of agent sessions
+  kvscope compare OLD NEW          did capacity regress between two tune reports (CI gate)
+  kvscope validate                 check the twin on your own server, predictions fixed first
+ prefix caching
+  kvscope prefix-xray A B [...]    what breaks prefix caching between prompts
   kvscope proxy                    run prefix-xray on live /v1/chat/completions traffic
+ agents
   kvscope mcp                      MCP server for coding agents
 """
 
@@ -625,9 +636,10 @@ examples:
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
 simulates continuous batching to predict SLO capacity for workloads and configs you have
-not run. On A800 / vLLM 0.32 it was within 9% on average on 10 pre-registered held-out
-scenarios (7B and 1.5B within 6%; 0.5B 8-25% under, i.e. conservative). Confirm a chosen
-config with `kvscope tune`.
+not run. On A800 / vLLM 0.32 its three latest pre-registered rounds (26 scenarios, four
+models) had mean errors of 6.9-10.0%; on Llama-3-8B it beat Vidur, 10.0% vs 13.0%.
+Every round, failures included, is in docs/validation.
+Confirm a chosen config with `kvscope tune`.
 """
 
 
@@ -1232,6 +1244,20 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
+_COMMANDS = ("autotune", "tune", "validate", "agent", "ab", "headroom", "exporter", "compare", "twin",
+             "prefix-xray", "proxy", "mcp")  # fmt: skip
+
+
+def _did_you_mean(word: str) -> Optional[str]:
+    """A close command name for a bare word that is not a URL, host or flag, else None."""
+    if word.startswith("-") or any(c in word for c in ":/.") or word == "localhost":
+        return None
+    import difflib
+
+    close = difflib.get_close_matches(word, _COMMANDS, n=1, cutoff=0.6)
+    return close[0] if close else None
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if args_list:
@@ -1259,6 +1285,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_proxy_cmd(args_list[1:])
         if args_list[0] == "mcp":
             return run_mcp_server()
+        hint = _did_you_mean(args_list[0])
+        if hint:
+            print(f"kvscope: unknown command {args_list[0]!r}; did you mean `kvscope {hint}`?", file=sys.stderr)
+            return 2
     return _run_monitor_cmd(args_list)
 
 
