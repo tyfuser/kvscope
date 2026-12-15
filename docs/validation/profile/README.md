@@ -63,6 +63,52 @@ The slope cancels the profiler's fixed per-step overhead, which a single step ti
   that is a finding too. The context cost would then depend on batch, which a single
   `ctx_cost` cannot express.
 
-## Result
+## Result of section 2 (2026-12-15, 17:04-17:09): H1 holds, and the cost depends on batch
+
+| Llama-3-8B, ms per decode step | ctx 256 | ctx 2176 | slope, us per 1000 ctx tokens | twin |
+|---|---|---|---|---|
+| batch 32 | 12.83 | 19.31 | **105.5** | 103.9 |
+| batch 128 | 18.98 | 36.44 | **71.0** | 103.9 |
+
+- **H1 holds.** At batch 128 the measured slope is 71.0, 32% below the twin's 103.9 and under
+  the 94 the criterion set.
+- **The cost depends on batch.** At batch 32 the slope is 105.5, which matches the twin
+  (+1.5%). It is 49% higher than at batch 128, so a single context cost cannot describe both.
+  At batch 128 attention runs at the bandwidth roof (73); at batch 32 it reaches 69% of it.
+- **Why the calibrations missed it.** `twin calibrate` does measure the context cost at batch
+  8, 32 and 128. On Llama-3-8B the batch-128 point (2048-token prompts) did not fit its
+  KV-memory guard and was skipped, so the per-batch table was left out. With fewer than three
+  batches the twin uses one value, fitted at batch 8 and 32.
+
+**The follow-up check (on existing data, not a test).** I gave the l3 calibrations a per-batch
+context cost: their own value at batch 32 and that value x 71.0 / 105.5 at batch 128. With
+that, I re-scored the 8 Llama-3-8B scenarios of `twin_bench.py` (`--variant ctx_profiled`).
+These scenarios were used in developing the twin.
+
+| | MAE | bias | worst |
+|---|---|---|---|
+| as calibrated | 7.3% | -5.5% | -15.7% (V4) |
+| context cost per batch | **4.4%** | **-1.6%** | -12.1% (V5) |
+
+## 3. Pre-registered: the fix in `twin calibrate` (written 2026-12-15, before the run)
+
+**The change.** `twin calibrate` no longer skips the batch-128 context point when 2048-token
+prompts don't fit. It shortens the prompts to fit instead (0.7 x KV tokens / batch - 300).
+That gives Llama-3-8B a per-batch context cost from its own measurements, with no profile.
+
+**The test.** Three new calibrations of Llama-3-8B, today, on one A800, made with the changed
+code (`run_recal.sh`). They are scored on the same 8 Llama-3-8B scenarios. Those scenarios'
+measured capacities are from earlier sessions. The drift study puts the session-to-session
+spread at about 1.4% SD, which adds that much noise.
+
+**Criteria, fixed now:**
+- **H3a.** Each new calibration's context table has a batch-128 entry 20-45% below its
+  batch-32 entry. The profile gave 33%.
+- **H3b.** The 8 scenarios' MAE is at most 5.5% (old calibrations: 7.3%), and the mean
+  bias is within +-3% (old: -5.5%).
+- **If H3b fails but H3a holds:** the table is right but something else offsets it. The
+  calibrate change is kept only if MAE is no worse than 7.3%.
+
+### Result
 
 Not run yet.

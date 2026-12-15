@@ -51,6 +51,12 @@ VARIANTS = {
     "no_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=0.0),
     "no_ctx_table": lambda m, cal: dataclasses.replace(m, ctx_cost_table=[]),
     "half_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=m.arrival_cost / 2),
+    # Llama-3-8B only: context cost per batch from the profiled slopes (docs/validation/profile,
+    # section 2): the calibrated value at batch 32, x 71.0 / 105.5 at batch 128.
+    "ctx_profiled": lambda m, cal: (
+        dataclasses.replace(m, ctx_cost_table=[(32.0, m.ctx_cost), (128.0, m.ctx_cost * 71.0 / 105.5)])
+        if "llama" in cal.model.lower() and not m.ctx_cost_table else m
+    ),
 }
 
 

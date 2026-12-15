@@ -533,9 +533,16 @@ def calibrate(
     say("3/4 decode step vs context")
     long_len = min(2048, max_prompt)
     for b in (8, 32, 128):
-        if b > max_batch or (cal.kv_tokens and b * (long_len + 300) > 0.7 * cal.kv_tokens):
+        n = long_len
+        if cal.kv_tokens and b * (n + 300) > 0.7 * cal.kv_tokens:
+            # Shorten the context rather than skip the batch: the cost per context token falls
+            # with batch (attention kernels reach the bandwidth roof only at large batch; on
+            # Llama-3-8B it is 105 us per 1000 tokens at batch 32, 71 at 128), so a single
+            # value fitted at small batches over-states large-batch steps.
+            n = int(0.7 * cal.kv_tokens / b) - 300
+        if b > max_batch or n < 512:
             break
-        p = _decode_point(client, base, b, long_len, 256, rng)
+        p = _decode_point(client, base, b, n, 256, rng)
         cal.context.append(p)
         mark()
         say(f"  batch {b:4d} x {p.prompt_tokens:.0f} tokens: {p.tpot * 1000:7.2f} ms/step")
