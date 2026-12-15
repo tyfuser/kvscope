@@ -60,3 +60,23 @@ this commit's code (per-batch context cost included). The schedule is
   - the docs will say that predictions describe the server as it was when it was calibrated,
     and that a server's capacity itself moves by about the measured SD.
 - If H1 fails: the 00:03 session was a rare outlier, and it is reported as one.
+
+## Result (2026-12-15, scored against the criteria above)
+
+Rounds A, B and C ran on all 8 GPUs (24 sessions, 72 calibrations). Run `python3 analyze.py`.
+
+| | measured | criterion | verdict |
+|---|---|---|---|
+| H1: SD of session bias b_s | **1.3%** (mean bias −2.8%) | ≥ 3% | **fails** |
+| H2: corr(b_s, a_s) | 0.22 | > 0.5 | fails |
+
+- Between GPUs in a round: SD 1.2%. Between round means (A −2.9%, B −2.2%, C −3.2%): under 1%.
+- Within a session (calibration to calibration): SD 2.3%, larger than between sessions.
+- The 00:03 session (b = −10.3%) lies below all 24 sessions, about 5.8 SDs from their mean.
+
+**Conclusion.** H1 fails, so, as fixed in advance, the 00:03 session is reported as a rare
+outlier, not as typical drift. Calibration on this server is stable across GPUs and across
+three rounds spread over the afternoon; the noise that matters is calibration-to-calibration,
+which the median of 3 calibrations and the existing interval already cover. Intervals and
+`twin calibrate` advice stay unchanged. The small negative mean bias (−2.8%) matches the
+under-prediction seen in the rematch.

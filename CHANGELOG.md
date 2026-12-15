@@ -83,6 +83,16 @@ All notable changes to this project are documented here. The format follows
 - **"Did you mean"** for a mistyped command, instead of treating it as a server address.
 
 ### Changed
+
+- `tune` and `validate run` now confirm the answer with windows of at least 150 arrivals
+  (`--confirm-requests 150`; 0 turns it off). Pre-registered in docs/validation/window: on a
+  KV-bound, heavy-tailed workload it removes lucky high passes (1.76 → 1.62 req/s against a
+  twin prediction of 1.50) and costs nothing on a compute-bound one (+1.1%, 0.70x the time).
+- Validation results added: TP=2 with its own calibrations 4.6% MAE (passes); TP=1 → TP=2
+  transfer 13.3% MAE but 2 of 4 inside the interval (fails, stays experimental); prefix
+  caching 10.6% MAE against 43.8% without it (passes, interval not yet calibrated);
+  calibration drift between sessions 1.3% SD (the 00:03 session was an outlier).
+
 - **The twin simulates about 2x faster, with identical results.**
   - Decoding requests skip the block bookkeeping until they cross a block boundary.
   - The running list is rebuilt only on steps where something finishes.

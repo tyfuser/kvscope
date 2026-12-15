@@ -372,8 +372,8 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     parser.add_argument(
         "--confirm-requests",
         type=int,
-        default=0,
-        help="Adaptive: confirm the answer with windows of at least N arrivals (0 = off; experimental).",
+        default=150,
+        help="Adaptive: confirm the answer with windows of at least N arrivals (150; 0 = off).",
     )
     parser.add_argument("--warmup", type=float, default=5.0, help="Minimum unmeasured seconds per rate (5).")
     parser.add_argument(
@@ -1212,8 +1212,8 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     r.add_argument(
         "--confirm-requests",
         type=int,
-        default=0,
-        help="Adaptive: confirm the answer with windows of at least N arrivals (0 = off; experimental).",
+        default=150,
+        help="Adaptive: confirm the answer with windows of at least N arrivals (150; 0 = off).",
     )
     r.add_argument("--client-procs", type=int, default=0, help="Load-generator processes (default: auto).")
     s = sub.add_parser("score", help="Score the plan against the measurements.")

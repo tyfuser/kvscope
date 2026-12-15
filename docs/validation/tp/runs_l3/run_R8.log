@@ -1,0 +1,23 @@
+R8 seed 1: 768 in / 96 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   1.41 req/s,      136 tok/s
+  concurrency    2:   2.64 req/s,      253 tok/s
+  concurrency    4:   4.84 req/s,      465 tok/s
+  concurrency    8:   8.30 req/s,      797 tok/s
+  concurrency   16:  12.96 req/s,    1,244 tok/s
+  concurrency   32:  18.15 req/s,    1,743 tok/s
+  concurrency   64:  22.93 req/s,    2,202 tok/s
+  concurrency  128:  25.94 req/s,    2,490 tok/s
+  concurrency  256:  26.53 req/s,    2,547 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     7.96 req/s: attainment  100%, goodput   7.96 req/s (passed after 11s)
+    13.27 req/s: attainment  100%, goodput  13.27 req/s (passed after 11s)
+    18.57 req/s: attainment   99%, goodput  18.34 req/s (passed after 13s)
+    22.55 req/s: attainment   42%, goodput   9.47 req/s (failed after 37s)
+    26.53 req/s: attainment    0%, goodput   0.00 req/s (failed after 20s)
+    20.56 req/s: attainment   63%, goodput  12.94 req/s (failed after 64s)
+    19.57 req/s: attainment   74%, goodput  14.39 req/s (undecided after 90s)
+  confirming 18.57 req/s with a 30s minimum window
+    18.57 req/s: attainment  100%, goodput  18.57 req/s (passed after 33s)
+  sustains 18.57 req/s -> tp/runs_l3/R8_s1.json
+measured -> tp/runs_l3; now: kvscope validate score tp/plan_l3tp2.json tp/runs_l3

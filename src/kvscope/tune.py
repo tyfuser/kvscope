@@ -1113,7 +1113,7 @@ class TuneConfig:
     min_duration: float = 10.0
     max_duration: float = 90.0
     confirm: int = 2  # adaptive: long re-runs of the answer before reporting it (0 = off)
-    confirm_requests: int = 0  # adaptive: a confirmation window holds at least this many arrivals (0 = off)
+    confirm_requests: int = 150  # adaptive: a confirmation window holds at least this many arrivals (0 = off)
     max_concurrency: int = 256
     probe_requests: int = 0  # per concurrency level; 0 = max(8, 3 * concurrency)
     rate_fractions: Tuple[float, ...] = (0.3, 0.5, 0.7, 0.85, 1.0, 1.15)

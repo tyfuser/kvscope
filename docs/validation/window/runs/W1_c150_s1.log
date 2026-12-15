@@ -1,0 +1,61 @@
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.28 req/s,      243 tok/s
+  concurrency    2:   0.69 req/s,      512 tok/s
+  concurrency    4:   0.67 req/s,      865 tok/s
+  concurrency    8:   1.27 req/s,    1,178 tok/s
+  concurrency   16:   1.51 req/s,    1,608 tok/s
+  concurrency   32:   1.64 req/s,    1,736 tok/s
+  concurrency   64:   2.08 req/s,    2,040 tok/s
+  concurrency  128:   1.96 req/s,    2,024 tok/s
+  concurrency  256:   2.07 req/s,    2,051 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.62 req/s: attainment  100%, goodput   0.62 req/s (passed after 16s)
+     1.04 req/s: attainment  100%, goodput   1.04 req/s (passed after 14s)
+     1.45 req/s: attainment  100%, goodput   1.45 req/s (passed after 17s)
+     1.76 req/s: attainment  100%, goodput   1.76 req/s (passed after 13s)
+     2.08 req/s: attainment   57%, goodput   1.18 req/s (failed after 41s)
+     2.39 req/s: attainment   13%, goodput   0.30 req/s (failed after 21s)
+     1.92 req/s: attainment   61%, goodput   1.17 req/s (failed after 46s)
+     1.84 req/s: attainment   88%, goodput   1.62 req/s (failed after 53s)
+  confirming 1.76 req/s with a 85s minimum window
+     1.76 req/s: attainment   99%, goodput   1.74 req/s (undecided after 90s)
+
+kvscope tune · vllm 0.32.0 · Qwen2.5-1.5B-Instruct
+http://localhost:8781 · 1024 in / 1024 out tokens (lognormal) · SLO TTFT<=2s, TPOT<=60ms, target 90%
+measured by the server: 1047 prompt / 1011 output tokens per request on average
+
+Capacity probe (closed loop: c requests always in flight; run/wait/KV are peaks)
+  conc    req/s   output tok/s            TTFT p50  TPOT p50   run wait   KV  preempt
+     1     0.28       243 ██                  0.04s     4.1ms     1    0   20%       0
+     2     0.69       512 ████                0.04s     3.8ms     2    0   25%       0
+     4     0.67       865 ███████             0.06s     3.9ms     4    0   56%       0
+     8     1.27     1,178 █████████           0.05s     4.0ms     8    0   89%       0  ◀ best
+    16     1.51     1,608 █████████████       2.28s     4.3ms    16   11  100%      38
+    32     1.64     1,736 ██████████████     12.05s     4.6ms    12   27  100%      91
+    64     2.08     2,040 ████████████████   22.57s     4.5ms    14   60  100%     164
+   128     1.96     2,024 ████████████████   58.13s     4.5ms    15  123  100%     358
+   256     2.07     2,051 ████████████████  114.11s     4.5ms    17  252  100%     682
+
+Goodput sweep (open loop, Poisson arrivals; each rate runs until its 99% interval clears the target; run/wait/KV are peaks)
+   req/s  window  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt
+    0.62     16s     100%  [100%-100%]     0.62    0.08s     4.0ms     5    0   74%       0
+    1.04     14s     100%  [100%-100%]     1.04    0.06s     4.0ms     5    0   32%       0
+    1.45     17s     100%  [100%-100%]     1.45    0.10s     4.1ms     7    0   92%       0
+    1.76     90s      99%  [96%-100%]     1.74    0.84s     4.4ms    10    6  100%      27  ◀ max sustainable  undecided at max window  (long confirmation run)
+    1.84     53s      88%  [69%-100%]     1.62    2.95s     5.7ms    12   14  100%      57
+    1.92     46s      61%  [24%- 97%]     1.17    7.33s     5.6ms    12   19  100%      40  queue growing
+    2.08     41s      57%  [26%- 88%]     1.18    5.33s     5.4ms    15   14  100%      51  queue growing
+    2.39     21s      13%  [ 0%- 42%]     0.30    7.63s     5.6ms    13   19  100%      40
+
+Bottleneck: KV cache memory
+  • Sustains 1.76 req/s with 99% of requests meeting TTFT <= 2s and TPOT <= 60ms (95% CI 96%-100%); goodput 1.74 req/s, 1,575 output tok/s.
+  • That is 85% of the raw peak (2.08 req/s, closed loop): the rest is lost to latency, not to throughput.
+  • Closed-loop clients (agents, batch jobs) should keep at most 8 requests in flight.
+  • At 1.84 req/s attainment drops to 88% (TTFT misses): the scheduler preempted 57 requests with KV at 100%. KV memory is the limit and preempted work is recomputed.
+
+What to change
+  → Give the KV cache more memory: raise --gpu-memory-utilization, lower --max-model-len, or use an fp8 KV cache.
+  → Or cap the batch near 7 with --max-num-seqs so requests queue instead of thrash.
+
+Checks
+  Little's law at 1.76 req/s: client sees 7.1 in flight, server reports 7.1 running+waiting (consistent).

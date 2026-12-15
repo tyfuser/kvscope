@@ -45,6 +45,27 @@ per GPU. The truth is the midpoint between the highest passing and the lowest fa
   prefix-blind one.
 - **H3.** At least 3 of the 4 truths fall inside the 80% interval.
 
-## Result
+## Result (2026-12-15, scored against the criteria above)
 
-Not run yet.
+Llama-3-8B, TP=1, truths from `runs/`, 1 seed per scenario.
+
+| scenario | truth | prefix-aware twin | prefix-blind twin |
+|---|---|---|---|
+| P1 | 10.42 | 8.91 (−14.5%) ✗ | 3.86 (−62.9%) |
+| P2 | 7.50 | 7.56 (+0.8%) | 5.78 (−22.9%) |
+| P3 | 4.18 | 3.27 (−21.7%) ✗ | 1.71 (−59.0%) |
+| P4 | 12.09 | 11.42 (−5.6%) | 8.40 (−30.5%) |
+| **MAE** | | **10.6%** | 43.8% |
+
+✗ = outside the 80% interval.
+
+- **H1 passes**: MAE 10.6% (≤ 12%).
+- **H2 passes**: the prefix-aware twin is closer on all 4 scenarios; it cuts the error by
+  a factor of four.
+- **H3 fails**: 2 of 4 truths inside the interval. Both misses are under-predictions on
+  the scenarios with the longest shared prefix relative to the prompt (P1, P3): the likely
+  cause, not yet tested, is that the twin still charges per-step context cost for cached
+  prefix tokens that the server's attention reads more cheaply.
+
+**What changes.** Prefix-aware simulation stays on (H1, H2). The interval for workloads with
+a shared prefix is reported as not yet calibrated until a follow-up passes.

@@ -356,7 +356,8 @@ def test_t_quantile_is_conservative_and_monotone():
 
 def _adaptive_cfg():
     return TuneConfig(
-        slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, max_concurrency=16, bisect_steps=0
+        slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, max_concurrency=16, bisect_steps=0,
+        confirm_requests=0,  # window-length logic on its own; the arrivals floor is tested below
     )
 
 
@@ -586,7 +587,8 @@ def test_power_sampler_window_mean():
 def test_confirmation_window_counts_arrivals_when_asked():
     from kvscope.tune import TuneConfig, confirm_window
 
-    cfg = TuneConfig()
+    assert TuneConfig().confirm_requests == 150  # default since docs/validation/window (H1, H3 hold)
+    cfg = TuneConfig(confirm_requests=0)
     assert confirm_window(2.0, 3.3, cfg) == 30.0  # three minimum windows
     assert confirm_window(2.0, 8.0, cfg) == 48.0  # six request lifetimes
     on = TuneConfig(confirm_requests=150)

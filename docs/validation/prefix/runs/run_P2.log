@@ -1,0 +1,23 @@
+P2 seed 1: 1024 in / 256 out tokens (lognormal), shared 512-token prefix
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.38 req/s,       90 tok/s
+  concurrency    2:   0.87 req/s,      177 tok/s
+  concurrency    4:   1.40 req/s,      330 tok/s
+  concurrency    8:   1.77 req/s,      449 tok/s
+  concurrency   16:   2.77 req/s,      750 tok/s
+  concurrency   32:   4.92 req/s,    1,189 tok/s
+  concurrency   64:   6.64 req/s,    1,663 tok/s
+  concurrency  128:   7.90 req/s,    2,150 tok/s
+  concurrency  256:   9.45 req/s,    2,431 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     2.83 req/s: attainment  100%, goodput   2.83 req/s (passed after 18s)
+     4.72 req/s: attainment  100%, goodput   4.72 req/s (passed after 15s)
+     6.61 req/s: attainment  100%, goodput   6.61 req/s (passed after 21s)
+     8.03 req/s: attainment   86%, goodput   6.90 req/s (failed after 36s)
+     9.45 req/s: attainment   24%, goodput   2.26 req/s (failed after 66s)
+     7.32 req/s: attainment  100%, goodput   7.32 req/s (passed after 28s)
+     7.68 req/s: attainment   50%, goodput   3.83 req/s (failed after 56s)
+  confirming 7.32 req/s with a 30s minimum window
+     7.32 req/s: attainment  100%, goodput   7.32 req/s (passed after 45s)
+  sustains 7.32 req/s -> prefix/runs/P2_s1.json
+measured -> prefix/runs; now: kvscope validate score prefix/plan.json prefix/runs

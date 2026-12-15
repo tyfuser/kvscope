@@ -71,6 +71,42 @@ because the link was fitted on these servers.
   on 2026-12-14. Wherever the twin puts the per-GPU difference beyond +-5%, the measured
   difference must have the same sign.
 
-## Result
+## Result (2026-12-15, scored against the criteria above)
 
-Not run yet.
+Truths from `runs_l3/` and `runs_q7/`, 1 seed per scenario. Three servers (Llama R2, R6 and
+Qwen R2) did not come up within the first script's wait; they were re-run unchanged with
+`run_truth_redo.sh` on the same evening. No prediction was changed.
+
+| scenario | Llama TP2 truth | own cals | from TP1 | Qwen-7B TP2 truth | from TP1 |
+|---|---|---|---|---|---|
+| R2 | 8.33 | 7.71 (−7.5%) | 6.65 (−20.1%) ✗ | 10.11 | 8.08 (−20.0%) ✗ |
+| R4 | 23.96 | 23.20 (−3.2%) | 20.87 (−12.9%) | 27.58 | 27.20 (−1.4%) |
+| R6 | 9.85 | 10.06 (+2.1%) | 10.80 (+9.6%) | 12.89 | 15.03 (+16.6%) |
+| R8 | 19.07 | 17.97 (−5.8%) | 15.41 (−19.2%) ✗ | 22.47 | 19.05 (−15.2%) ✗ |
+| **MAE / inside 80%** | | **4.6% / 4 of 4** | 15.5% / 2 of 4 | | **13.3% / 2 of 4** |
+
+✗ = outside the 80% interval.
+
+- **T1 passes.** Calibrating a TP=2 server directly needs no change: MAE 4.6%, all 4 inside.
+- **T2 fails.** Carried from TP=1, Qwen-7B TP=2 has MAE 13.3% (≤ 15%) but only 2 of 4
+  truths inside the interval (needs 3). The in-sample Llama transfer (link fitted on these
+  very servers) is no better, 15.5%: the error is in the transfer, not in the link fit.
+  The miss pattern is the same on both models: the low-concurrency long-prompt scenario R2
+  and the high-load R8 are under-predicted by 15-20%. The roofline split overstates the
+  fixed per-step cost at TP=2.
+- **T3 fails.**
+
+  | | own cals: twin / measured | from TP1: twin / measured |
+  |---|---|---|
+  | R2 | +0.4% / −7.2% (not scored) | −13.3% / −7.2% agree |
+  | R4 | +11.1% / +16.7% agree | −0.1% (not scored) |
+  | R6 | +6.1% / −6.2% **disagree** | +13.9% / −6.2% **disagree** |
+  | R8 | +4.7% (not scored) / +10.5% | −10.2% / +10.5% **disagree** |
+
+  Per-GPU difference of one TP=2 server against two TP=1 replicas. Measured: TP=2 wins on
+  R4 and R8 (+17%, +11%) and loses on R2 and R6 (−7%, −6%). The twin calls R6 the wrong way
+  with either calibration.
+
+**What changes.** TP servers should be calibrated directly (T1 passes). `--from-tp` transfer
+and the TP row of `twin advise` stay experimental and are documented as such; fixing the
+fixed-cost split needs a new pre-registered test.

@@ -46,3 +46,24 @@ Twin, from [three calibrations](.) of this server, 2026-12-15 12:37
 - If H1 and H3 hold: `confirm_requests = 150` becomes `tune`'s default.
 - H2 is reported either way.
 - If H1 fails: the option stays off, and AD's miss is reported as unexplained.
+
+## Result (2026-12-15, scored against the criteria above)
+
+Capacity per run (req/s), 4 seeds per arm, from `runs/`:
+
+| | base | c150 |
+|---|---|---|
+| W1 seeds | 1.79, 1.73, 1.72, 1.78 | 1.80, 1.60, 1.47, 1.60 |
+| W1 mean (max/min) | 1.757 (1.04) | **1.620** (1.22) |
+| W2 seeds | 24.23, 26.61, 26.05, 24.68 | 25.35, 26.61, 24.93, 25.81 |
+| W2 mean | 25.39 | 25.68 (+1.1%) |
+| W2 mean wall time | 673 s | 474 s (0.70x) |
+
+- **H1 holds.** On W1, c150 is lower (1.62 against 1.76) and closer to the twin's 1.50.
+- **H2 fails.** c150's spread across seeds is larger (1.22 against 1.04).
+- **H3 holds.** On W2 the arms differ by 1.1% (< 3%), and c150 is not slower (0.70x).
+
+**Decision, as fixed above:** H1 and H3 hold, so `confirm_requests = 150` is now `tune`'s
+default (and `validate run`'s). The twin's AD miss shrinks from −27% against the old truth
+to −7% against c150's mean. H2 is reported: longer windows remove the lucky high passes but
+not the seed-to-seed spread of a KV-bound, heavy-tailed regime.
