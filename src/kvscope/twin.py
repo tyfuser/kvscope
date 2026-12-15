@@ -32,9 +32,11 @@ import urllib.request
 from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Callable, Deque, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
+from kvscope import net as _net
 from kvscope.tune import _WORDS, RequestResult, Workload, _base_url, _Client, fetch_model, stream_completion
 
 
@@ -51,7 +53,7 @@ def read_server_limits(base_url: str) -> Dict[str, float]:
     """KV capacity (tokens) and block size from /metrics, when the engine exports them."""
     out: Dict[str, float] = {}
     try:
-        with urllib.request.urlopen(base_url + "/metrics", timeout=5) as resp:
+        with _net.urlopen(base_url + "/metrics", timeout=5) as resp:
             text = resp.read().decode("utf-8", "replace")
     except OSError:
         return out
@@ -95,7 +97,7 @@ def _hist_totals(base_url: str, names: Sequence[str]) -> Dict[str, Tuple[float, 
     """(sum, count) of server-side histograms, summed over engines."""
     out: Dict[str, List[float]] = {n: [0.0, 0.0] for n in names}
     try:
-        with urllib.request.urlopen(base_url + "/metrics", timeout=5) as resp:
+        with _net.urlopen(base_url + "/metrics", timeout=5) as resp:
             for raw in resp:
                 line = raw.decode("utf-8", "replace")
                 for n in names:
@@ -120,7 +122,7 @@ def _counters(base_url: str) -> Dict[str, float]:
     """Server counters for the front-end CPU fit, summed over label sets."""
     out = {k: 0.0 for k in _COUNTERS}
     try:
-        with urllib.request.urlopen(base_url + "/metrics", timeout=5) as resp:
+        with _net.urlopen(base_url + "/metrics", timeout=5) as resp:
             for raw in resp:
                 line = raw.decode("utf-8", "replace")
                 for k, n in _COUNTERS.items():
@@ -138,7 +140,7 @@ _QUEUE_HIST = "vllm:request_queue_time_seconds"
 
 def _running_now(base_url: str) -> Optional[int]:
     try:
-        with urllib.request.urlopen(base_url + "/metrics", timeout=3) as resp:
+        with _net.urlopen(base_url + "/metrics", timeout=3) as resp:
             for raw in resp:
                 line = raw.decode("utf-8", "replace")
                 if line.startswith(("vllm:num_requests_running", "sglang:num_running_reqs")):
@@ -231,6 +233,30 @@ class Calibration:
         return d
 
     @classmethod
+    def load(cls, path: str) -> "Calibration":
+        """Read a `kvscope twin calibrate --out` file, with errors that say what to do."""
+        hint = "calibration files come from `kvscope twin calibrate URL --out cal.json` (or try --demo)"
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise ValueError(f"no such file: {path}; {hint}") from None
+        except IsADirectoryError:
+            raise ValueError(f"{path} is a directory, not a calibration file; {hint}") from None
+        try:
+            d = json.loads(text)
+        except ValueError:
+            raise ValueError(f"{path} is not JSON, so not a calibration file; {hint}") from None
+        if not isinstance(d, dict) or "decode" not in d:
+            what = ("a `kvscope tune` report" if isinstance(d, dict) and "max_sustainable_rate" in d
+                    else "a validation plan" if isinstance(d, dict) and "scenarios" in d
+                    else "not a calibration")  # fmt: skip
+            raise ValueError(f"{path} is {what}; {hint}")
+        try:
+            return cls.from_dict(d)
+        except (KeyError, TypeError) as exc:
+            raise ValueError(f"{path} is a damaged or older calibration ({exc}); calibrate again") from None
+
+    @classmethod
     def from_dict(cls, d: Dict[str, object]) -> "Calibration":
         c = cls(target=str(d["target"]), model=str(d["model"]), engine=str(d["engine"]))
         for k in ("kv_tokens", "ttft_idle", "seconds"):
@@ -268,7 +294,7 @@ def stream_times(base_url: str, model: str, prompt: str, max_tokens: int, timeou
     start = time.perf_counter()
     times: List[float] = []
     prompt_tokens = 0
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _net.urlopen(req, timeout=timeout) as resp:
         for raw in resp:
             line = raw.decode("utf-8", "replace").strip()
             if not line.startswith("data:") or line == "data: [DONE]":
@@ -1321,14 +1347,17 @@ def predict_capacity(
     slo_ttft: float,
     slo_tpot: float,
     target: float = 0.9,
-    seeds: Sequence[int] = (0, 1, 2),
-    n_requests: int = 2000,
+    seeds: Sequence[int] = (0, 1),
+    n_requests: int = 1500,
     token_ratio: float = 1.0,
     hi: float = 0.0,
-    token_offset: int = 0,
+    token_offset: int = 31,
     window: bool = True,
 ) -> float:
-    """Highest Poisson rate whose simulated attainment (mean over seeds) meets the target."""
+    """Highest Poisson rate whose simulated attainment (mean over seeds) meets the target.
+
+    The defaults are the settings every pre-registered validation round used
+    (docs/validation): every command predicts with them, so they all give the same number."""
 
     def ok(rate: float) -> bool:
         # about 90 s of traffic, the length of a long tune window

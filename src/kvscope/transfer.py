@@ -148,7 +148,17 @@ class Link:
         return 2.0 * m.layers * m.hidden * 2.0 * 2.0 * (tp - 1) / tp / self.busbw
 
 
-LINKS: Dict[str, Link] = {"default": Link()}
+LINKS: Dict[str, Link] = {
+    "default": Link(),
+    # Fitted on 8x A800 SXM (NVLink), vLLM 0.32, from Llama-3-8B TP=1 and TP=2 calibrations
+    # (docs/validation/tp/link_a800.json).
+    "A800": Link(alpha=6.32e-6, busbw=40.09e9, tau=8.44e-5, fitted=True),
+}
+
+
+def default_link(gpu_name: Optional[str]) -> Link:
+    """The measured link for this GPU if there is one, else the placeholder."""
+    return LINKS.get((gpu_name or "").upper(), LINKS["default"])
 
 
 def _per_gpu(m: ModelShape, tp: int) -> Tuple[float, float, float, float]:
@@ -168,7 +178,7 @@ def transfer(model, src: ModelShape, dst: ModelShape, src_gpu: str = "A800", dst
              mem_util: float = 0.9, src_tp: int = 1, dst_tp: int = 1, link: Optional[Link] = None):  # fmt: skip
     """A TwinModel for `dst` on `dst_gpu` x `dst_tp`, from one calibrated for `src` on `src_gpu` x `src_tp`."""
     gs, gd = gpu(src_gpu), gpu(dst_gpu or src_gpu)
-    lk = link or LINKS["default"]
+    lk = link or default_link(dst_gpu or src_gpu)
     ws, _pcs, kvs, ats = _per_gpu(src, src_tp)
     wd, _pcd, kvd, atd = _per_gpu(dst, dst_tp)
     t = model.decode_table

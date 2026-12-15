@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
+from kvscope import net as _net
 from kvscope.scraper import MetricsScraper
 
 # (KV memory flag, batch-size cap flag, prefill chunk flag) per engine.
@@ -315,16 +316,43 @@ def _base_url(url: str) -> str:
 
 def _get_json(url: str, timeout: float = 5.0) -> Dict[str, object]:
     req = urllib.request.Request(url, headers=_UA)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _net.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     return data if isinstance(data, dict) else {}
+
+
+def _connect_hint(exc: BaseException) -> str:
+    """One line on what to try, for the usual reasons a server cannot be reached."""
+    reason = getattr(exc, "reason", exc)
+    text = str(reason).lower()
+    if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+        return "\n  hint: this is not an OpenAI-compatible server; give the base URL (http://host:port), not a path"
+    if isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
+        return "\n  hint: the server wants an API key; kvscope sends none, so serve without --api-key to measure it"
+    if "refused" in text:
+        return (
+            "\n  hint: nothing listens there. Is the server up and its port right? A vLLM server in docker "
+            "needs --network host or -p PORT:PORT"
+        )
+    if "timed out" in text or isinstance(reason, TimeoutError):
+        return "\n  hint: no answer; a firewall, a wrong host, or a server still loading the model (wait and retry)"
+    if "nodename nor servname" in text or "name or service not known" in text:
+        return "\n  hint: the host name does not resolve; check the URL"
+    if "closed connection" in text or "connection reset" in text:
+        return (
+            "\n  hint: the connection was cut without an answer: not an HTTP server, or a VPN / proxy in "
+            "TUN mode intercepting the address"
+        )
+    if isinstance(exc, ValueError):
+        return "\n  hint: the answer was not JSON; is this a vLLM / SGLang server?"
+    return ""
 
 
 def fetch_model(base_url: str) -> str:
     try:
         data = _get_json(base_url + "/v1/models")
     except (urllib.error.URLError, OSError, ValueError) as exc:
-        raise ConnectionError(f"could not list models at {base_url}/v1/models: {exc}") from exc
+        raise ConnectionError(f"could not list models at {base_url}/v1/models: {exc}{_connect_hint(exc)}") from exc
     models = data.get("data") or []
     if not isinstance(models, list) or not models:
         raise ConnectionError(f"{base_url}/v1/models lists no models")
@@ -374,7 +402,7 @@ def stream_completion(
     usage_tokens: Optional[int] = None
     prompt_tokens = 0
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _net.urlopen(req, timeout=timeout) as resp:
             for raw in resp:
                 line = raw.decode("utf-8", errors="replace").strip()
                 if not line.startswith("data:"):

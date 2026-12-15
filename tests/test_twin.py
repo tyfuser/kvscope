@@ -308,3 +308,42 @@ def test_load_side_prompts_share_their_prefix():
     assert all(p.startswith(pre) for p in same)
     assert len({p for p in same}) == len(same)  # their own text differs
     assert "shared 200-token prefix, 2 of them" in w.describe()
+
+
+def test_every_command_predicts_with_the_validated_settings():
+    """predict, plan, report and advise must give the same number for the same inputs."""
+    import inspect
+
+    from kvscope.report import PREDICT_KW
+    from kvscope.twin import predict_capacity
+
+    defaults = {k: v.default for k, v in inspect.signature(predict_capacity).parameters.items()}
+    for k, v in PREDICT_KW.items():
+        assert defaults[k] == v, k
+
+
+def test_calibration_load_says_what_went_wrong(tmp_path):
+    import json
+
+    import pytest
+
+    from kvscope.twin import Calibration
+
+    with pytest.raises(ValueError, match="no such file.*twin calibrate"):
+        Calibration.load(str(tmp_path / "missing.json"))
+    bad = tmp_path / "bad.json"
+    bad.write_text("not json")
+    with pytest.raises(ValueError, match="not JSON"):
+        Calibration.load(str(bad))
+    rep = tmp_path / "tune.json"
+    rep.write_text(json.dumps({"max_sustainable_rate": 3.0}))
+    with pytest.raises(ValueError, match="a `kvscope tune` report"):
+        Calibration.load(str(rep))
+
+
+def test_predict_names_the_limit(capsys):
+    from kvscope.cli import main
+
+    assert main(["twin", "predict", "--demo", "--input-len", "512", "--output-len", "64"]) == 0
+    out = capsys.readouterr().out
+    assert "limited by:" in out and "next:" in out

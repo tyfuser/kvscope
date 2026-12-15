@@ -97,7 +97,11 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
-_MONITOR_EPILOG = """examples:
+_MONITOR_EPILOG = """start here (no GPU needed):
+  kvscope twin predict --demo --input-len 1024 --output-len 256   capacity, what limits it, what next
+  kvscope twin advise --demo --input-len 1024 --output-len 256    fp8, another GPU or TP: which pays most
+
+watch a server (this command):
   kvscope                          find a vLLM / SGLang server on localhost:8000 or :30000
   kvscope http://gpu-box:8000      watch a remote server
   kvscope --demo                   scripted replay, no GPU needed
@@ -129,7 +133,10 @@ other commands:
 def _run_monitor_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="kvscope",
-        description="nvtop for the KV cache of vLLM and SGLang servers.",
+        description=(
+            "Capacity of vLLM and SGLang servers: how much load one sustains under your latency SLOs, "
+            "what limits it and what would raise it. With no command, a live KV-cache dashboard."
+        ),
         epilog=_MONITOR_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -625,7 +632,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
             print("kvscope autotune: --twin models vLLM only.", file=sys.stderr)
             return 2
         try:
-            cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.twin]
+            cals = [Calibration.load(f) for f in args.twin]
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f"kvscope autotune: error: --twin: {exc}", file=sys.stderr)
             return 2
@@ -667,9 +674,10 @@ examples:
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
 simulates continuous batching to predict SLO capacity for workloads and configs you have
-not run. On A800 / vLLM 0.32 its three latest pre-registered rounds (26 scenarios, four
-models) had mean errors of 6.9-10.0%; on Llama-3-8B it beat Vidur, 10.0% vs 13.0%.
-Every round, failures included, is in docs/validation.
+not run. Pre-registered on A800 / vLLM 0.32: Llama-3-8B 4.2% mean error, TP=2
+4.6%, shared-prefix workloads 10.6% (43.8% without prefix modelling); earlier rounds 6.9-10.0%
+on four models, and 10.0% vs Vidur's 13.0%. Carrying a calibration to another TP size is less
+accurate (13-16%); to another GPU it is not validated yet. Every round, failures included, is in docs/validation.
 Confirm a chosen config with `kvscope tune`.
 """
 
@@ -845,10 +853,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         return _run_twin_advise(args)
 
     try:
-        models = [
-            TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
-            for f in args.calibration
-        ]
+        models = [TwinModel.fit(Calibration.load(f)) for f in args.calibration]
         seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
         mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
         workload = Workload(
@@ -885,13 +890,18 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med, "simulated": raw,
                          "low": caps[0] * factor, "high": caps[-1] * factor, "warning": warn,
                          "interval_80": list(iv) if iv else None})  # fmt: skip
+    from kvscope.report import diagnose
+
+    best = max(rows, key=lambda r: r["capacity"])
+    bspec = EngineSpec(best["max_num_seqs"], best["max_num_batched_tokens"], args.kv_tokens)
+    limit, why = diagnose(models[len(models) // 2], bspec, workload, best["simulated"], args.slo_ttft, args.slo_tpot)
     if args.json:
-        out = {"workload": workload.describe(), "predictions": rows, "correction": factor, "interval_from": trust}
+        out = {"workload": workload.describe(), "predictions": rows, "correction": factor, "interval_from": trust,
+               "limited_by": limit, "why": why}  # fmt: skip
         sys.stdout.write(json.dumps(out, indent=2) + "\n")
         return 0
     print(f"workload: {workload.describe()}; SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms "
           f"for {args.attain:.0%} of requests")  # fmt: skip
-    best = max(rows, key=lambda r: r["capacity"])
     for r in rows:
         rng = f"  (range {r['low']:.2f}-{r['high']:.2f})" if len(models) > 1 else ""
         mark = "  <- best" if len(rows) > 1 and r is best else ""
@@ -903,10 +913,22 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             print(f"    warning: {r['warning']}")
     if factor != 1.0:
         print(f"corrected by x{factor:.3f}, the twin's median error in {trust}")
+    if limit != "unknown" or len(why) > 1:
+        print(f"limited by: {_LIMIT_NAMES.get(limit, limit)}")
+    for sentence in why:
+        print(f"  {sentence}")
     spread = "; range = spread across calibrations" if len(models) > 1 else ""
     print(f"interval from {trust}{spread}.")
-    print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
+    print("next: `kvscope twin advise` ranks what would raise it; `kvscope tune` confirms it on the server.")
     return 0
+
+
+_LIMIT_NAMES = {
+    "kv_memory": "KV cache memory",
+    "batch_limit": "the batch cap (--max-num-seqs)",
+    "decode_compute": "decode speed (TPOT SLO)",
+    "prefill_compute": "prefill queueing (TTFT SLO)",
+}
 
 
 _TRANSFER_HELP = (
@@ -926,15 +948,15 @@ def _transfer(models, args):
         raise ValueError("--as-model, --gpu and --tp need --from-config: the calibrated model's config.json")
     src = ModelShape.from_config(args.from_config)
     dst = ModelShape.from_config(args.as_model) if args.as_model else src
-    link = load_link(args.link) if getattr(args, "link", None) else None
+    from kvscope.transfer import default_link
+
+    link = load_link(args.link) if getattr(args, "link", None) else default_link(args.gpu or args.from_gpu)
     dst_tp = tp or args.from_tp
     out = [transfer(m, src, dst, args.from_gpu, args.gpu, src_tp=args.from_tp, dst_tp=dst_tp, link=link)
            for m in models]  # fmt: skip
     where = f" on {args.gpu or args.from_gpu}" + (f" x TP{dst_tp}" if dst_tp > 1 else "")
     caveat = (
-        ""
-        if (link and link.fitted) or dst_tp == args.from_tp
-        else "; TP link costs are placeholders (see `kvscope twin link`)"
+        "" if link.fitted or dst_tp == args.from_tp else "; TP link costs are placeholders (see `kvscope twin link`)"
     )
     note = (f"transferred from {src.name} on {args.from_gpu} x TP{args.from_tp} to {dst.name}{where} by roofline "
             f"ratios: the interval does not cover it{caveat}")  # fmt: skip
@@ -967,7 +989,7 @@ def _run_twin_advise(args: argparse.Namespace) -> int:
         print("kvscope twin advise: needs --from-config, the calibrated model's config.json", file=sys.stderr)
         return 2
     try:
-        cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+        cals = [Calibration.load(f) for f in args.calibration]
         workload = Workload(
             args.input_len,
             args.output_len,
@@ -983,7 +1005,9 @@ def _run_twin_advise(args: argparse.Namespace) -> int:
         opts = levers(shape, here, [g.strip() for g in args.gpus.split(",") if g.strip()])
         variants = []
         tp_now = args.tp or args.from_tp
-        link = load_link(args.link) if args.link else None
+        from kvscope.transfer import default_link
+
+        link = load_link(args.link) if args.link else default_link(here)
         for label, dst, g, why in opts:
             try:
                 ms = [transfer(m, shape, dst, here, g, src_tp=tp_now, dst_tp=tp_now, link=link) for m in models]
@@ -991,7 +1015,13 @@ def _run_twin_advise(args: argparse.Namespace) -> int:
             except ValueError as exc:
                 variants.append((label, str(exc), [], 1))
         tp2 = 2 * tp_now
-        why = "per GPU, vs one more replica" + ("" if link and link.fitted else "; link costs are placeholders")
+        why = "per GPU, vs one more replica; experimental: calibrate both to decide" + (
+            f" (link measured on {here})"
+            if link.fitted and not args.link
+            else ""
+            if link.fitted
+            else "; link costs are placeholders, fit them with `kvscope twin link`"
+        )
         try:
             ms = [transfer(m, shape, shape, here, here, src_tp=tp_now, dst_tp=tp2, link=link) for m in models]
             variants.append((f"TP{tp2} instead of {tp2 // tp_now} replicas", why, ms, tp2 // tp_now))
@@ -1048,7 +1078,7 @@ def _run_twin_link(args: argparse.Namespace) -> int:
     from kvscope.twin import Calibration, TwinModel
 
     try:
-        a, b = (TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
+        a, b = (TwinModel.fit(Calibration.load(f))
                 for f in (args.tp1, args.tpn))  # fmt: skip
         shape = ModelShape.from_config(args.config)
         comm = None
@@ -1071,7 +1101,7 @@ def _run_twin_check(args: argparse.Namespace) -> int:
     from kvscope.twin import Calibration, EngineSpec, TwinModel
 
     try:
-        model = TwinModel.fit(Calibration.from_dict(json.loads(Path(args.calibration).read_text(encoding="utf-8"))))
+        model = TwinModel.fit(Calibration.load(args.calibration))
         runs = [load_bench(f) for f in args.runs]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin check: error: {exc}", file=sys.stderr)
@@ -1096,7 +1126,7 @@ def _run_twin_report(args: argparse.Namespace) -> int:
     from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities
 
     try:
-        cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+        cals = [Calibration.load(f) for f in args.calibration]
         workload = Workload(
             args.input_len,
             args.output_len,
@@ -1230,7 +1260,7 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
         if args.cmd == "plan":
             from kvscope.twin import Calibration, EngineSpec, TwinModel
 
-            cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+            cals = [Calibration.load(f) for f in args.calibration]
             scen = V.read_scenarios(args.scenarios)
             spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, None)
             say(f"predicting {len(scen)} scenario(s) from {len(cals)} calibration(s)")
@@ -1510,10 +1540,7 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
         print("kvscope headroom: no vLLM server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
     try:
-        models = [
-            TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
-            for f in (args.twin or [])
-        ]
+        models = [TwinModel.fit(Calibration.load(f)) for f in (args.twin or [])]
         points, factor, _desc = _trust(args.validation)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope headroom: error: {exc}", file=sys.stderr)
@@ -1633,7 +1660,7 @@ def _run_profile_cmd(argv: Sequence[str]) -> int:
         from kvscope.twin import Calibration, TwinModel
 
         try:
-            cal = Calibration.from_dict(json.loads(Path(args.twin).read_text(encoding="utf-8")))
+            cal = Calibration.load(args.twin)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f"kvscope profile: error: {exc}", file=sys.stderr)
             return 2
@@ -1695,9 +1722,7 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
         from kvscope.twin import Calibration, EngineSpec, TwinModel
 
         try:
-            models = [
-                TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8")))) for f in args.twin
-            ]
+            models = [TwinModel.fit(Calibration.load(f)) for f in args.twin]
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f"kvscope exporter: --twin: {exc}", file=sys.stderr)
             return 2

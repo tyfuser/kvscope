@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
+from kvscope import net as _net
 from kvscope.headroom import Headroom, LiveWorkload, Sample, infer_workload, read_sample
 
 _NAMES = (
@@ -37,7 +38,7 @@ def promql_selector(selector: str) -> str:
 
 def fetch_json(url: str, timeout: float = 10.0) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": f"kvscope/{__version__}"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+    with _net.urlopen(req, timeout=timeout) as resp:  # nosec B310
         return json.loads(resp.read().decode("utf-8"))
 
 

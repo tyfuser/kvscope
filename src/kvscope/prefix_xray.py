@@ -393,12 +393,14 @@ class ServerTokenizer:
         import urllib.error
         import urllib.request
 
+        from kvscope import net as _net
+
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(
             self.base + path, data=data, method=method, headers={"Content-Type": "application/json"}
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
+            with _net.urlopen(req, timeout=self.timeout) as resp:  # nosec B310
                 return json.loads(resp.read().decode("utf-8"))  # type: ignore[no-any-return]
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:300]

@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
+from kvscope import net as _net
 from kvscope.tune import TUNE_FLAGS, TuneConfig, TuneReport, Workload, run_tune
 
 DEFAULT_PORTS = {"vllm": 8000, "sglang": 30000}
@@ -172,7 +173,7 @@ class ServerProcess:
             if self.proc is not None and self.proc.poll() is not None:
                 raise LaunchError(f"server exited with code {self.proc.returncode}:\n{_log_tail(self.log_path)}")
             try:
-                with urllib.request.urlopen(self.url + "/v1/models", timeout=2) as resp:
+                with _net.urlopen(self.url + "/v1/models", timeout=2) as resp:
                     if resp.status == 200:
                         return time.monotonic() - start
             except (urllib.error.URLError, OSError, ValueError):

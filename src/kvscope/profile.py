@@ -35,6 +35,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from kvscope import net as _net
+
 CATEGORIES = ("gemm", "attention", "comm", "sampling", "other")
 
 _RULES: Sequence[Tuple[str, "re.Pattern[str]"]] = (
@@ -181,7 +183,7 @@ def _post(url: str, body: Optional[dict] = None, timeout: float = 120.0) -> int:
     data = json.dumps(body or {}).encode()
     req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+        with _net.urlopen(req, timeout=timeout) as resp:  # nosec B310
             return resp.status
     except urllib.error.HTTPError as exc:
         return exc.code

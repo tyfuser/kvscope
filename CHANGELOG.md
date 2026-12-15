@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+
+- `twin predict` simulated with settings that no validation round used (3 seeds, 2000
+  requests), so it disagreed with `plan`, `report` and `advise` on the same inputs (8.48 vs
+  8.55 req/s on the demo). Every command now predicts with the validated settings.
+- Requests to the server under test no longer go through HTTP_PROXY / HTTPS_PROXY. A proxy on
+  the client machine either broke the connection (a 502 from the proxy) or silently added its
+  latency to every TTFT and TPOT measured. Set KVSCOPE_USE_PROXY=1 to go through one.
 - **`twin calibrate` now measures the context cost at batch 128 even when 2048-token prompts
   don't fit**; it shortens them instead of skipping the point. The cost of reading cached
   KV falls with batch (Llama-3-8B: 105 us per 1000 tokens at batch 32, 71-75 at 128), and
@@ -15,6 +22,14 @@ All notable changes to this project are documented here. The format follows
   **4.2% / +0.1%**, pre-registered with new calibrations (docs/validation/profile).
 
 ### Added
+
+- `twin predict` says what limits capacity (KV memory, batch cap, decode speed, prefill
+  queueing), why, and what to run next; `--json` has `limited_by` and `why`.
+- Errors that say what to do: a missing or wrong calibration file (a tune report, a plan) and
+  an unreachable server (refused, timed out, not resolving, 404, auth, cut by a VPN).
+- `twin advise` and `--tp` use the TP link measured on A800 by default instead of
+  placeholders; the TP row is marked experimental (it called one of three measured cases the
+  wrong way).
 - **Prefix caching in the twin.** Prompts that share leading text hit vLLM's prefix cache.
   The twin skips their prefill and shares their KV blocks by reference; unreferenced entries
   stay cached in the free pool and are evicted least recently used first, as in vLLM v1.
