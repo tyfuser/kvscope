@@ -217,86 +217,130 @@ def diagnose(
 _CSS = """
 *{box-sizing:border-box}
 .viz-root{color-scheme:light;
---bg:#f7f7f5;--surface-1:#ffffff;--surface-2:#f3f3f1;--border:#e6e6e3;--border-strong:#d4d4d0;
---text-primary:#191919;--text-secondary:#666666;--text-tertiary:#8f8f8f;
---grid:#ececea;--axis:#c9c9c5;--s1:#257de0;--s2:#f47230;--s3:#00b894;
---gain:#257de0;--loss:#ec4647;--zero:#c9c9c5;--band:rgba(37,125,224,.08);--accent:#257de0;
---tip-bg:#191919;--tip-fg:#f5f5f5;--shadow:0 1px 2px rgba(0,0,0,.04),0 1px 1px rgba(0,0,0,.02);
---crit:#dc3c3d;--good:#0aac23;
+--bg:#f2f2f7;--surface-1:#ffffff;--surface-2:#f2f2f7;--fill:rgba(118,118,128,.12);--sep:rgba(60,60,67,.14);
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.62);--text-tertiary:rgba(60,60,67,.42);
+--grid:rgba(60,60,67,.09);--axis:rgba(60,60,67,.3);--s1:#007aff;--s2:#f08300;--s3:#af52de;--s4:#24a148;
+--gain:#007aff;--loss:#ff3b30;--zero:rgba(60,60,67,.3);--band:rgba(0,122,255,.08);--accent:#007aff;
+--green:#34c759;--orange:#ff9500;--red:#ff3b30;--indigo:#5856d6;--teal:#30b0c7;
+--bar:rgba(249,249,249,.78);--tip-bg:rgba(30,30,32,.92);--tip-fg:#fff;
+--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.10);--crit:#ff3b30;--good:#34c759;--seg-on:#ffffff;--q0:#e8f1fd;--qi0:#000;--q1:#cce3fd;--qi1:#000;--q2:#b6d5f8;--qi2:#000;--q3:#9dc8f7;--qi3:#000;--q4:#84b9f3;--qi4:#000;--q5:#6aabf1;--qi5:#000;--q6:#519ced;--qi6:#000;--q7:#338ced;--qi7:#fff;--q8:#257de0;--qi8:#fff;--q9:#2370cd;--qi9:#fff;--q10:#1b64be;--qi10:#fff;--q11:#1757ac;--qi11:#fff;--q12:#0f4a96;--qi12:#fff;
 margin:0;background:var(--bg);color:var(--text-primary);
-font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
--webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv11" 1}
+font:15px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+letter-spacing:-.01em;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
---bg:#111111;--surface-1:#191919;--surface-2:#202020;--border:#2a2a2a;--border-strong:#3a3a3a;
---text-primary:#efefef;--text-secondary:#9c9c9c;--text-tertiary:#777777;--grid:#262626;--axis:#444444;
---s1:#338ced;--s2:#e76624;--s3:#00a888;--gain:#338ced;--loss:#eb6263;--zero:#4a4a4a;
---band:rgba(51,140,237,.12);--accent:#338ced;--tip-bg:#efefef;--tip-fg:#191919;--shadow:none}}
-.page{max-width:1120px;margin:0 auto;padding:28px 28px 56px}
-.topbar{display:flex;align-items:center;gap:10px;color:var(--text-secondary);font-size:12.5px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text-primary);font-size:13px}
+--bg:#000000;--surface-1:#1c1c1e;--surface-2:#2c2c2e;--fill:rgba(118,118,128,.24);--sep:rgba(84,84,88,.6);
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-tertiary:rgba(235,235,245,.36);
+--grid:rgba(235,235,245,.08);--axis:rgba(235,235,245,.28);--s1:#0a84ff;--s2:#d97f00;--s3:#bf5af2;--s4:#2db04f;
+--gain:#0a84ff;--loss:#ff453a;--zero:rgba(235,235,245,.3);--band:rgba(10,132,255,.14);--accent:#0a84ff;
+--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--indigo:#5e5ce6;--teal:#40c8e0;
+--bar:rgba(22,22,24,.72);--tip-bg:rgba(58,58,60,.94);--shadow:none;--crit:#ff453a;--good:#30d158;--seg-on:#636366;--q0:#16263a;--qi0:rgba(255,255,255,.72);--q1:#1a304a;--qi1:rgba(255,255,255,.72);--q2:#1f3b5b;--qi2:rgba(255,255,255,.72);--q3:#23456b;--qi3:rgba(255,255,255,.72);--q4:#27507c;--qi4:rgba(255,255,255,.72);--q5:#2c5a8c;--qi5:rgba(255,255,255,.72);--q6:#30649c;--qi6:#fff;--q7:#346fad;--qi7:#fff;--q8:#3979bd;--qi8:#fff;--q9:#3d84ce;--qi9:#fff;--q10:#418ede;--qi10:#00122a;--q11:#4699ef;--qi11:#00122a;--q12:#4aa3ff;--qi12:#00122a}}
+:root[data-theme=dark] .viz-root{color-scheme:dark;
+--bg:#000000;--surface-1:#1c1c1e;--surface-2:#2c2c2e;--fill:rgba(118,118,128,.24);--sep:rgba(84,84,88,.6);
+--text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-tertiary:rgba(235,235,245,.36);
+--grid:rgba(235,235,245,.08);--axis:rgba(235,235,245,.28);--s1:#0a84ff;--s2:#d97f00;--s3:#bf5af2;--s4:#2db04f;
+--gain:#0a84ff;--loss:#ff453a;--zero:rgba(235,235,245,.3);--band:rgba(10,132,255,.14);--accent:#0a84ff;
+--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--indigo:#5e5ce6;--teal:#40c8e0;
+--bar:rgba(22,22,24,.72);--tip-bg:rgba(58,58,60,.94);--shadow:none;--crit:#ff453a;--good:#30d158;--seg-on:#636366;--q0:#16263a;--qi0:rgba(255,255,255,.72);--q1:#1a304a;--qi1:rgba(255,255,255,.72);--q2:#1f3b5b;--qi2:rgba(255,255,255,.72);--q3:#23456b;--qi3:rgba(255,255,255,.72);--q4:#27507c;--qi4:rgba(255,255,255,.72);--q5:#2c5a8c;--qi5:rgba(255,255,255,.72);--q6:#30649c;--qi6:#fff;--q7:#346fad;--qi7:#fff;--q8:#3979bd;--qi8:#fff;--q9:#3d84ce;--qi9:#fff;--q10:#418ede;--qi10:#00122a;--q11:#4699ef;--qi11:#00122a;--q12:#4aa3ff;--qi12:#00122a}
+.num,.value,.big,.stat .v{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);
+-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+.nav .in{max-width:1080px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-secondary)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text-primary);font-size:15px;letter-spacing:-.02em}
 .brand svg{display:block}
-.pill{border:1px solid var(--border-strong);border-radius:999px;padding:1px 9px;font-size:11.5px;
-color:var(--text-secondary);background:var(--surface-1)}
-.pill.warn{border-color:transparent;background:var(--surface-2)}
 .grow{flex:1}
-h1{font-size:26px;letter-spacing:-.02em;font-weight:650;margin:22px 0 10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;gap:6px;align-items:baseline;background:var(--surface-1);border:1px solid var(--border);
-border-radius:7px;padding:3px 9px;font-size:12.5px}
-.chip b{font-weight:500;color:var(--text-tertiary);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
-.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
-.kpi{padding:16px 18px 15px}
-.kpi .label{font-size:11.5px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
-.kpi .value{font-size:30px;font-weight:650;letter-spacing:-.02em;margin-top:6px;line-height:1.1;white-space:nowrap}
-.kpi .value small{font-size:14px;font-weight:500;color:var(--text-secondary);letter-spacing:0;margin-left:3px}
-.kpi .value.text{font-size:21px;padding-top:6px}
-.kpi .foot{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.theme{border:0;background:var(--fill);color:var(--text-primary);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:999px;padding:3px 10px;font-size:12px;
+color:var(--text-secondary);white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange)}
+.page{max-width:1080px;margin:0 auto;padding:8px 24px 64px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--accent);margin:26px 0 0;letter-spacing:0}
+h1{font-size:34px;line-height:1.12;letter-spacing:-.035em;font-weight:700;margin:2px 0 18px;overflow-wrap:anywhere}
+.section{font-size:13px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.02em;margin:30px 16px 7px;font-weight:400}
+.card{background:var(--surface-1);border-radius:18px;box-shadow:var(--shadow)}
+.list{padding:0 0 0 16px;overflow:hidden}
+.list .row{display:flex;gap:16px;justify-content:space-between;align-items:baseline;padding:11px 16px 11px 0;
+border-bottom:.5px solid var(--sep);font-size:15px}
+.list .row:last-child{border-bottom:0}
+.list .row .k{color:var(--text-primary);white-space:nowrap}
+.list .row .v{color:var(--text-secondary);text-align:right;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.kpi{padding:16px 18px 17px;display:flex;flex-direction:column;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.kpi:nth-child(2){animation-delay:.04s}.kpi:nth-child(3){animation-delay:.08s}.kpi:nth-child(4){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kpi{animation:none}}
+.kpi .label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text-secondary)}
+.kpi .label i{width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:700}
+.kpi .value{font-size:36px;font-weight:700;letter-spacing:-.03em;margin-top:10px;line-height:1.05;white-space:nowrap}
+.kpi .value small{font-size:15px;font-weight:600;color:var(--text-secondary);letter-spacing:0;margin-left:4px}
+.kpi .value.text{font-size:24px;white-space:normal;letter-spacing:-.025em;padding-top:4px}
+.kpi .foot{font-size:13px;color:var(--text-secondary);margin-top:auto;padding-top:8px}
 .neg{color:var(--loss)}.pos{color:var(--gain)}
-.grid2{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-top:12px}
-.panel{padding:18px 20px 16px;margin-top:12px}
-.try{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-.ctl{display:grid;grid-template-columns:110px 1fr 74px;align-items:center;gap:10px;margin:8px 0;font-size:12.5px;color:var(--text-secondary)}
-.ctl output,.ctl b{color:var(--text-primary);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
-.ctl input[type=range]{width:100%;accent-color:var(--accent)}
-.ctl input[type=number]{width:70px;padding:3px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface-2);color:var(--text-primary)}
-.big{font-size:30px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.big small{font-size:13px;color:var(--text-secondary);font-weight:500;margin-left:4px}
-.sub{font-size:12.5px;color:var(--text-secondary);margin-top:2px}
-.grid2 .panel{margin-top:0}
-.panel h2{font-size:14.5px;font-weight:600;margin:0;letter-spacing:-.005em}
-.panel .desc{font-size:12.5px;color:var(--text-secondary);margin:3px 0 14px}
-.diag{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:start;font-size:13.5px}
-.diag .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:7px}
-.diag .dot.caution{background:var(--crit)}
+.grid2{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+.panel{padding:18px 20px 18px}
+.panel h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.02em}
+.panel .desc{font-size:13px;color:var(--text-secondary);margin:3px 0 16px;line-height:1.45}
+.try{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.try>div{background:var(--surface-2);border-radius:14px;padding:14px 16px 16px}
+.ctl{margin:4px 0 14px;font-size:13px;color:var(--text-secondary)}
+.ctl .t{display:flex;justify-content:space-between;margin-bottom:7px}
+.ctl output{color:var(--text-primary);font-weight:600;font-variant-numeric:tabular-nums}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--text-primary);
+padding:5px 4px;border-radius:7px;cursor:pointer;transition:background .2s,box-shadow .2s}
+.seg button[aria-pressed=true]{background:var(--seg-on);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--fill) var(--p,50%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--fill)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;
+margin-top:-11px;box-shadow:0 3px 8px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.06)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.16)}
+input[type=number]{width:84px;padding:5px 9px;border:0;border-radius:9px;background:var(--fill);color:var(--text-primary);
+font:inherit;font-size:15px;text-align:right}
+input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.big{font-size:40px;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+.big small{font-size:15px;color:var(--text-secondary);font-weight:600;margin-left:5px;letter-spacing:0}
+.sub{font-size:13px;color:var(--text-secondary);margin-top:4px}
+.diag{display:grid;grid-template-columns:auto 1fr;gap:12px 12px;align-items:start;font-size:15px}
+.diag .dot{width:22px;height:22px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;
+font-size:12px;font-weight:700;margin-top:1px}
+.diag .dot::before{content:"i"}
+.diag .dot.caution{background:var(--orange)}.diag .dot.caution::before{content:"!"}
 svg{display:block;overflow:visible}
-svg text{fill:var(--text-primary);font-size:12px;font-family:inherit}
-svg .muted{fill:var(--text-secondary)}svg .faint{fill:var(--text-tertiary);font-size:11px}
-svg .grp{fill:var(--text-tertiary);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
-.hit:hover .bar{filter:brightness(1.08)}.hit:hover .rowbg{fill:var(--surface-2)}
-.cell:hover rect.c{stroke:var(--text-primary);stroke-width:1.5}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);align-items:center;flex-wrap:wrap}
-.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-.scale{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-secondary);margin-top:10px}
-.scale .bar{height:8px;width:160px;border-radius:4px}
-.valwrap{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:24px;align-items:start}
+svg text{fill:var(--text-primary);font-size:12.5px;font-family:inherit}
+svg .muted{fill:var(--text-secondary)}svg .faint{fill:var(--text-tertiary);font-size:11.5px}
+svg .grp{fill:var(--text-secondary);font-size:11.5px;letter-spacing:.02em;text-transform:uppercase;font-weight:600}
+.hit:hover .bar{filter:brightness(1.08)}.hit:hover .rowbg{fill:var(--fill)}
+.cell rect.c{transition:transform .15s}.cell:hover rect.c{stroke:var(--text-primary);stroke-width:1.5}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--text-secondary);align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:12px;flex-wrap:wrap}
+.scale .bar{height:6px;width:140px;border-radius:3px}
+.valwrap{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:28px;align-items:start}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.stat{background:var(--surface-2);border-radius:9px;padding:10px 12px}
-.stat .v{font-size:20px;font-weight:650}.stat .l{font-size:11.5px;color:var(--text-secondary)}
-table{border-collapse:collapse;width:100%;font-size:12.5px}
-th{font-weight:500;color:var(--text-tertiary);text-align:left;font-size:11px;text-transform:uppercase;
-letter-spacing:.04em;padding:0 8px 6px 0;border-bottom:1px solid var(--border)}
-td{padding:6px 8px 6px 0;border-bottom:1px solid var(--border);vertical-align:top}
+.stat{background:var(--surface-2);border-radius:14px;padding:12px 14px}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.03em}.stat .l{font-size:12px;color:var(--text-secondary)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:600;color:var(--text-secondary);text-align:left;font-size:12px;padding:0 8px 7px 0;border-bottom:.5px solid var(--sep)}
+td{padding:8px 8px 8px 0;border-bottom:.5px solid var(--sep);vertical-align:top}
+tr:last-child td{border-bottom:0}
 td:first-child,td.num{white-space:nowrap}
-td.num,th.num{text-align:right}
-td .sw{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
-code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:5px}
-.foot{color:var(--text-tertiary);font-size:12px;margin-top:22px;line-height:1.6}
-#tip{position:fixed;pointer-events:none;background:var(--tip-bg);color:var(--tip-fg);padding:7px 10px;
-border-radius:8px;font-size:12px;line-height:1.45;opacity:0;transition:opacity .1s;max-width:300px;z-index:9;
-box-shadow:0 4px 16px rgba(0,0,0,.18)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+code{font:12.5px ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;background:var(--fill);padding:1px 6px;border-radius:6px}
+.note{color:var(--text-tertiary);font-size:12.5px;margin:30px 16px 0;line-height:1.6}
+#tip{position:fixed;pointer-events:none;background:var(--tip-bg);color:var(--tip-fg);padding:8px 11px;
+border-radius:12px;font-size:12.5px;line-height:1.45;opacity:0;transition:opacity .12s;max-width:300px;z-index:9;
+backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.22)}
 #tip b{font-weight:600}
-@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.valwrap,.try{grid-template-columns:1fr}}
+.grid2>*,.valwrap>*,.try>*,.kpis>*{min-width:0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:820px){.grid2,.valwrap,.try{grid-template-columns:1fr}.page,.nav .in{padding-left:16px;padding-right:16px}
+h1{font-size:30px}.kpi .value{font-size:32px}.nav .ver{display:none}}
+@media (max-width:600px){.scroll>svg{min-width:640px}}
+@media (max-width:480px){.nav .badge .more{display:none}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .value{font-size:26px}
+.kpi .value.text{font-size:18px}.kpi .value small{font-size:12px}.list .row{flex-direction:column;gap:2px}.list .row .v{text-align:left}}
 """
 
 _JS = """
@@ -304,18 +348,22 @@ const D=JSON.parse(document.getElementById('kvscope-data').textContent);
 const $=id=>document.getElementById(id);
 function fmt(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
 function slo(){const g=D.slo_grid;if(!g||!$('s-ttft'))return;const i=+$('s-ttft').value,j=+$('s-tpot').value;
- const c=g.capacity[i][j],base=D.capacity.median;$('s-ttft-v').textContent=fmt(g.ttft_s[i],2).replace(/\\.?0+$/,'')+' s';
- $('s-tpot-v').textContent=fmt(g.tpot_s[j]*1000,0)+' ms';$('s-cap').textContent=fmt(c,2);
- const ch=base?c/base-1:0;$('s-ch').textContent=(ch>=0?'+':'−')+fmt(Math.abs(ch)*100,0)+'% vs your SLOs';
+ const c=g.capacity[i][j],base=D.capacity.median;$('s-cap').textContent=fmt(c,2);
+ const ch=base?c/base-1:0;$('s-ch').textContent=Math.abs(ch)<0.005?'same as your SLOs':(ch>0?'+':'−')+fmt(Math.abs(ch)*100,0)+'% vs your SLOs';
  $('s-ch').className=ch>0.005?'pos':ch<-0.005?'neg':'';}
 function plan(){if(!$('p-peak'))return;const cap=D.capacity.median,iv=D.interval_80,peak=+$('p-peak').value,
  h=+$('p-head').value/100,cost=+$('p-cost').value;$('p-peak-v').textContent=fmt(peak,0)+' req/s';
  $('p-head-v').textContent=fmt(h*100,0)+'%';const r=cap>0?Math.ceil(peak/(cap*(1-h))):0;
  const rl=iv?Math.ceil(peak/(iv[0]*(1-h))):r;$('p-rep').textContent=r;
- $('p-low').textContent=rl>r?'up to '+rl+' if capacity is at the low end of its 80% interval':'covers the 80% interval too';
+ $('p-low').textContent=rl>r?'up to '+rl+' at the low end of the 80% interval':'covers the 80% interval';
  const tok=cap*D.output_len*3600;$('p-usd').textContent=cost>0&&tok>0?'$'+fmt(cost/tok*1e6,3):'—';}
-['s-ttft','s-tpot'].forEach(id=>$(id)&&$(id).addEventListener('input',slo));
+document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+ g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$(g.dataset.for).value=b.dataset.i;slo();})));
+function prog(el){el.style.setProperty('--p',(el.value-el.min)/(el.max-el.min)*100+'%')}
+document.querySelectorAll('input[type=range]').forEach(el=>{prog(el);el.addEventListener('input',()=>prog(el))});
 ['p-peak','p-head','p-cost'].forEach(id=>$(id)&&$(id).addEventListener('input',plan));slo();plan();
+$('theme').addEventListener('click',()=>{const r=document.documentElement,
+ dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'});
 const tip=document.getElementById('tip');
 document.querySelectorAll('[data-tip]').forEach(el=>{
  el.addEventListener('mousemove',e=>{const [h,...r]=el.dataset.tip.split('|');
@@ -350,30 +398,38 @@ def _pct(x: float) -> str:
     return s.replace("-", "−")
 
 
+def _seg(id_: str, labels: Sequence[str], value: int, name: str) -> str:
+    btn = "".join(
+        f"<button type='button' data-i='{k}' aria-pressed='{str(k == value).lower()}'>{_e(t)}</button>"
+        for k, t in enumerate(labels)
+    )
+    return f"<div class='seg' role='group' aria-label='{_e(name)}' data-for='{id_}'>{btn}</div><input type='hidden' id='{id_}' value='{value}'>"
+
+
 def _try_panel(data: Dict[str, object], med: float) -> str:
     g = data.get("slo_grid")
     if not g:
         return ""
     i0, j0 = TTFT_MULT.index(1.0), TPOT_MULT.index(1.0)
     peak = max(1, round(med * 10))
+    ttft = [f"{_f(x):g} s" for x in g["ttft_s"]]  # type: ignore[index]
+    tpot = [f"{_f(x) * 1000:.0f} ms" for x in g["tpot_s"]]  # type: ignore[index]
     return (
-        "<div class='card panel'><h2>Try it</h2><p class='desc'>Other SLOs (each point simulated), and what a peak "
-        "load needs. Everything updates as you drag.</p><div class='try'><div>"
-        f"<div class='ctl'><span>TTFT SLO</span><input id='s-ttft' type='range' min='0' max='{len(TTFT_MULT) - 1}' "
-        f"step='1' value='{i0}' aria-label='TTFT SLO'><output id='s-ttft-v'></output></div>"
-        f"<div class='ctl'><span>TPOT SLO</span><input id='s-tpot' type='range' min='0' max='{len(TPOT_MULT) - 1}' "
-        f"step='1' value='{j0}' aria-label='TPOT SLO'><output id='s-tpot-v'></output></div>"
-        "<div class='big'><span id='s-cap'></span><small>req/s sustainable</small></div>"
+        "<div class='card panel'><h2>Try it</h2><p class='desc'>Other SLOs, each point simulated, and what a peak load "
+        "needs. Everything updates as you change it.</p><div class='try'><div>"
+        f"<div class='ctl'><div class='t'><span>TTFT SLO</span></div>{_seg('s-ttft', ttft, i0, 'TTFT SLO')}</div>"
+        f"<div class='ctl'><div class='t'><span>TPOT SLO</span></div>{_seg('s-tpot', tpot, j0, 'TPOT SLO')}</div>"
+        "<div class='big num'><span id='s-cap'></span><small>req/s</small></div>"
         "<div class='sub'><span id='s-ch'></span></div></div><div>"
-        f"<div class='ctl'><span>Peak load</span><input id='p-peak' type='range' min='1' max='{max(10, peak * 5)}' "
-        f"step='1' value='{peak}' aria-label='Peak request rate'><output id='p-peak-v'></output></div>"
-        "<div class='ctl'><span>Headroom</span><input id='p-head' type='range' min='0' max='50' step='5' value='10' "
-        "aria-label='Headroom percent'><output id='p-head-v'></output></div>"
-        "<div class='ctl'><span>GPU $/hour</span><span></span><input id='p-cost' type='number' min='0' step='0.1' "
-        "value='2' aria-label='Price of one GPU-hour'></div>"
-        "<div class='big'><span id='p-rep'></span><small>replicas</small> "
-        "<span id='p-usd' style='margin-left:18px'></span><small>per 1M output tokens</small></div>"
-        "<div class='sub' id='p-low'></div></div></div></div>"
+        f"<div class='ctl'><div class='t'><span>Peak load</span><output id='p-peak-v'></output></div>"
+        f"<input id='p-peak' type='range' min='1' max='{max(10, peak * 5)}' step='1' value='{peak}' "
+        "aria-label='Peak request rate'></div>"
+        "<div class='ctl'><div class='t'><span>Headroom</span><output id='p-head-v'></output></div>"
+        "<input id='p-head' type='range' min='0' max='50' step='5' value='10' aria-label='Headroom percent'></div>"
+        "<div class='ctl'><div class='t' style='align-items:center'><span>GPU $ per hour</span>"
+        "<input id='p-cost' type='number' min='0' step='0.1' value='2' aria-label='Price of one GPU-hour'></div></div>"
+        "<div class='big num'><span id='p-rep'></span><small>replicas</small></div>"
+        "<div class='sub'><span id='p-usd'></span> per 1M output tokens · <span id='p-low'></span></div></div></div></div>"
     )
 
 
@@ -434,8 +490,9 @@ def _knob_chart(knobs: List[Dict[str, object]], cap: float) -> str:
 
 
 def _ramp(t: float) -> Tuple[str, str]:
+    """Fill and ink of a heatmap cell: CSS variables, so dark mode gets its own ramp."""
     i = max(0, min(len(_SEQ) - 1, int(round(t * (len(_SEQ) - 1)))))
-    return _SEQ[i], ("#191919" if i < 7 else "#ffffff")
+    return f"var(--q{i})", f"var(--qi{i})"
 
 
 def _heatmap(heat: List[Dict[str, float]], spec: Dict[str, float], best: Dict[str, float]) -> str:
@@ -475,7 +532,7 @@ def _heatmap(heat: List[Dict[str, float]], spec: Dict[str, float], best: Dict[st
                "--max-num-batched-tokens</text>")  # fmt: skip
     out.append(f'<text x="10" y="{top + ch * len(SEQS_GRID) / 2}" text-anchor="middle" class="faint" '
                f'transform="rotate(-90 10 {top + ch * len(SEQS_GRID) / 2})">--max-num-seqs</text></svg>')  # fmt: skip
-    grad = ",".join(_SEQ)
+    grad = ",".join(f"var(--q{k})" for k in range(len(_SEQ)))
     out.append(f'<div class="scale"><span>{lo:.2f}</span><span class="bar" style="background:linear-gradient(90deg,{grad})">'
                f'</span><span>{hi:.2f} req/s</span><span style="margin-left:auto">'
                '<span style="display:inline-block;width:14px;height:10px;border:1.5px dashed var(--text-primary);'
@@ -530,7 +587,7 @@ def _burst_chart(burst: List[Dict[str, float]]) -> str:
     return "".join(out)
 
 
-_MODEL_COLOR = {"7B": "var(--s1)", "1.5B": "var(--s2)", "0.5B": "var(--s3)"}
+_MODEL_COLOR = {"7B": "var(--s1)", "1.5B": "var(--s2)", "0.5B": "var(--s3)", "Llama-3-8B": "var(--s4)"}
 
 
 def _validation_chart(points: List[Dict[str, object]]) -> str:
@@ -628,9 +685,9 @@ def render_html(data: Dict[str, object]) -> str:
                     "Confirm with <code>kvscope tune</code> before switching.")  # type: ignore[index]  # fmt: skip
 
     chips = [
-        ("workload", data["workload"]),
+        ("Workload", data["workload"]),
         ("SLO", f"TTFT ≤ {slo['ttft_s']:g}s · TPOT ≤ {slo['tpot_s'] * 1000:g}ms · {slo['target']:.0%} of requests"),  # type: ignore[index]
-        ("engine", f"max-num-seqs {spec['max_num_seqs']} · max-num-batched-tokens {spec['max_num_batched_tokens']}"),  # type: ignore[index]
+        ("Engine", f"max-num-seqs {spec['max_num_seqs']} · max-num-batched-tokens {spec['max_num_batched_tokens']}"),  # type: ignore[index]
         ("KV cache", f"{_f(spec['kv_tokens']):,.0f} tokens"),  # type: ignore[index]
     ]
     diag_rows = "".join(
@@ -644,59 +701,76 @@ def render_html(data: Dict[str, object]) -> str:
         for p in val
     )
     blob = json.dumps(data).replace("</", "<\\/")  # safe inside <script>
+    seen = list(dict.fromkeys(str(p["model"]) for p in val))
+    legend = "".join(f"<span><i style='background:{_MODEL_COLOR.get(m, 'var(--s1)')}'></i>{_e(m)}</span>" for m in seen)
+    setup = "".join(
+        f"<div class='row'><span class='k'>{_e(k)}</span><span class='v'>{_e(v)}</span></div>" for k, v in chips
+    )
+
+    def kpi(icon: str, color: str, label: str, value: str, foot: str, text: bool = False) -> str:
+        return (f"<div class='card kpi'><div class='label'><i style='background:var(--{color})'>{icon}</i>{label}</div>"
+                f"<div class='value{' text' if text else ''}'>{value}</div><div class='foot'>{foot}</div></div>")  # fmt: skip
+
     parts = [
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>",
-        "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+        "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>",
+        "<meta name='color-scheme' content='light dark'>",
         f"<title>{_e(data['model'])} · kvscope twin report</title><style>{_CSS}</style></head>",
-        "<body class='viz-root'><div id='tip'></div><div class='page'>",
-        f"<div class='topbar'><span class='brand'>{_LOGO}kvscope</span><span class='pill'>twin report</span>"
-        f"<span class='grow'></span><span class='pill warn'>Simulated · confirm with <code>kvscope tune</code></span>"
-        f"<span>v{_e(data['kvscope_version'])}</span></div>",
+        "<body class='viz-root'><div id='tip'></div>",
+        f"<div class='nav'><div class='in'><span class='brand'>{_LOGO}kvscope</span><span class='grow'></span>"
+        f"<span class='badge'>Simulated<span class='more'> · confirm with <code>kvscope tune</code></span></span>"
+        f"<span class='ver'>v{_e(data['kvscope_version'])}</span>"
+        "<button class='theme' id='theme' type='button' aria-label='Switch light or dark'>◐</button></div></div><div class='page'>",
+        "<div class='eyebrow'>Twin report</div>",
         f"<h1>{_e(data['model'])}</h1>",
-        "<div class='chips'>"
-        + "".join(f"<span class='chip'><b>{_e(k)}</b>{_e(v)}</span>" for k, v in chips)
-        + "</div>",
         "<div class='kpis'>",
-        f"<div class='card kpi'><div class='label'>Sustainable rate</div><div class='value'>{med:.2f}<small>req/s</small></div>"
-        f"<div class='foot'>{_e(rng)}</div></div>",
-        f"<div class='card kpi'><div class='label'>Bottleneck</div><div class='value text'>{_e(bn_label)}</div>"
-        f"<div class='foot'>{_e(bn_foot)}</div></div>",
-        f"<div class='card kpi'><div class='label'>Best config</div><div class='value{' text' if is_cur or gain < MIN_CLEAR_GAIN else ''}'>"
-        f"{best_value}</div><div class='foot'>{best_foot}</div></div>",
-        f"<div class='card kpi'><div class='label'>Bursty traffic (CV {_f(worst['cv']):g})</div>"
-        f"<div class='value'><span class='{'neg' if loss < -0.005 else ''}'>{_pct(loss)}</span></div>"
-        f"<div class='foot'>at most; {_f(worst['capacity']):.2f} req/s vs Poisson</div></div>",
+        kpi("↗", "accent", "Sustainable rate", f"{med:.2f}<small>req/s</small>", _e(rng)),
+        kpi("◎", "indigo", "Bottleneck", _e(bn_label), _e(bn_foot), True),
+        kpi("★", "green", "Best config", best_value, best_foot, is_cur or gain < MIN_CLEAR_GAIN),
+        kpi(
+            "≈",
+            "orange",
+            f"Bursty traffic · CV {_f(worst['cv']):g}",
+            f"<span class='{'neg' if loss < -0.005 else ''}'>{_pct(loss)}</span>",
+            f"at most; {_f(worst['capacity']):.2f} req/s vs Poisson",
+        ),
         "</div>",
+        "<div class='section'>Setup</div>",
+        f"<div class='card list'>{setup}</div>",
+        "<div class='section'>Why</div>",
         "<div class='card panel'><h2>What limits it</h2><p class='desc'>Simulated at the predicted capacity and 15% above it.</p>"
         f"<div class='diag'>{diag_rows}</div></div>",
+        "<div class='section'>What to change</div>",
         "<div class='card panel'><h2>What each knob is worth</h2>"
         f"<p class='desc'>Predicted change in sustainable rate, one change at a time, from {med:.2f} req/s.</p>"
-        f"{_knob_chart(knobs, med)}</div>",
+        f"<div class='scroll'>{_knob_chart(knobs, med)}</div></div>",
+        "<div style='height:14px'></div>" if data.get("slo_grid") else "",
         _try_panel(data, med),
-        "<div class='grid2'>",
+        "<div style='height:14px'></div><div class='grid2'>",
         "<div class='card panel'><h2>Batch cap × token budget</h2>"
         f"<p class='desc'>Predicted req/s for {len(SEQS_GRID) * len(MBT_GRID)} configs, none of them started. {best_txt}</p>"
-        f"{_heatmap(data['heatmap'], spec, best)}</div>",  # type: ignore[arg-type]
+        f"<div class='scroll'>{_heatmap(data['heatmap'], spec, best)}</div></div>",  # type: ignore[arg-type]
         "<div class='card panel'><h2>Bursty traffic</h2><p class='desc'>Same mean rate, burstier arrivals. Production LLM "
         "traffic has inter-arrival CV of 2–4. Read this as an upper bound: measured on A800s, bursts "
         "cost less than the twin predicts (7B 1024/256 at CV 3: −54% predicted, −37% measured; three "
         "other scenarios lost 0–2% where it predicted 9–29%).</p>"
         f"{_burst_chart(burst)}</div>",
         "</div>",
+        "<div class='section'>Trust</div>",
         "<div class='card panel'><h2>How far to trust it</h2><p class='desc'>Predictions committed before measuring, "
         f"then measured: {_e(str(data.get('trust', '')))}. They set the 80% interval above"
         f"{_e(corr_txt)}.</p>"
         "<div class='valwrap'><div>"
-        "<div class='legend'><span><i style='background:var(--s1)'></i>7B</span><span><i style='background:var(--s2)'></i>1.5B"
-        "</span><span><i style='background:var(--s3)'></i>0.5B</span><span>shaded: within ±15%</span></div>"
+        f"<div class='legend'>{legend}<span>shaded: within ±15%</span></div>"
         f"{_validation_chart(val)}</div><div>"
         f"<div class='stats'><div class='stat'><div class='v'>{statistics.mean(errs):.1%}</div><div class='l'>mean absolute error</div></div>"
         f"<div class='stat'><div class='v'>{within}/{len(val)}</div><div class='l'>within ±15%</div></div></div>"
         "<table><tr><th>key</th><th>scenario</th><th class='num'>pred.</th><th class='num'>meas.</th><th class='num'>err</th></tr>"
         f"{vrows}</table></div></div></div>",
-        "<p class='foot'>Every number on this page except the held-out points is a simulation of this server by the kvscope twin, "
-        "calibrated in about two minutes through the server's API and /metrics. 0.5B models run CPU-paced near capacity, "
-        "where the twin under-predicts by 8–25%. Three earlier held-out sets missed their bar; all four are in docs/validation.</p>",
+        "<p class='note'>Every number on this page except the validation points is a simulation of this server by the "
+        "kvscope twin, calibrated in a few minutes through the server's API and /metrics. Against Vidur on Llama-3-8B, "
+        "pre-registered: 10.0% vs 13.0% mean error. All pre-registered checks, including the ones that failed, are in "
+        "docs/validation.</p>",
         f"<script type='application/json' id='kvscope-data'>{blob}</script>",
         f"<script>{_JS}</script></div></body></html>",
     ]

@@ -115,6 +115,32 @@ def test_exporter_serves_derived_metrics():
     assert 'kvscope_status{status="IDLE"} 1' in body and "kvscope_kv_cache_usage" in body
 
 
+def test_exporter_serves_the_live_page_and_its_state():
+    import json
+    import time
+    import urllib.request
+
+    from kvscope.exporter import Exporter, serve
+
+    eng = FakeEngine(cap=4)
+    srv, url = start_fake(eng)
+    ex = Exporter(url, interval=0.05)
+    out = serve(ex, "127.0.0.1", 0)
+    base = f"http://127.0.0.1:{out.server_address[1]}"
+    try:
+        time.sleep(0.3)
+        page = urllib.request.urlopen(base + "/", timeout=5).read().decode()
+        state = json.loads(urllib.request.urlopen(base + "/api/state", timeout=5).read())
+    finally:
+        ex.stop.set()
+        out.shutdown()
+        srv.shutdown()
+    assert "<title>kvscope live</title>" in page and "api/state" in page
+    assert state["up"] is True and state["twin"] is False and state["headroom"] is None
+    assert state["snapshot"]["status"] == "IDLE"
+    assert len(state["history"]) >= 2 and "kv" in state["history"][-1]
+
+
 def test_control_run_separates_a_trap_from_an_overload():
     from kvscope.agent import judge_with_control
 
