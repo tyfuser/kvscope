@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 600" width="640" height="600" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Predicted vs measured capacity</title>
+<rect width="640" height="600" fill="#ffffff"/>
+<text x="70.0" y="26.0" font-size="15" fill="#191919" text-anchor="start" font-weight="600" >Predicted vs measured SLO capacity, all 106 pre-registered points</text>
+<text x="70.0" y="44.0" font-size="12" fill="#666666" text-anchor="start" font-weight="normal" >req/s, log axes; shaded band: prediction within ±15% of the measurement</text>
+<clipPath id="plot"><rect x="70" y="64" width="546" height="426"/></clipPath>
+<polygon clip-path="url(#plot)" points="70.0,502.1 616.0,76.1 616.0,53.6 70.0,479.6" fill="#257de0" fill-opacity="0.12"/>
+<line x1="70.0" y1="64" x2="70.0" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="490.0" x2="616" y2="490.0" stroke="#e6e6e6"/>
+<text x="70.0" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >1</text>
+<text x="62.0" y="494.0" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >1</text>
+<line x1="136.4" y1="64" x2="136.4" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="438.2" x2="616" y2="438.2" stroke="#e6e6e6"/>
+<text x="136.4" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >2</text>
+<text x="62.0" y="442.2" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >2</text>
+<line x1="224.1" y1="64" x2="224.1" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="369.8" x2="616" y2="369.8" stroke="#e6e6e6"/>
+<text x="224.1" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >5</text>
+<text x="62.0" y="373.8" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >5</text>
+<line x1="290.4" y1="64" x2="290.4" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="318.0" x2="616" y2="318.0" stroke="#e6e6e6"/>
+<text x="290.4" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >10</text>
+<text x="62.0" y="322.0" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >10</text>
+<line x1="356.8" y1="64" x2="356.8" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="266.3" x2="616" y2="266.3" stroke="#e6e6e6"/>
+<text x="356.8" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >20</text>
+<text x="62.0" y="270.3" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >20</text>
+<line x1="444.5" y1="64" x2="444.5" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="197.8" x2="616" y2="197.8" stroke="#e6e6e6"/>
+<text x="444.5" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >50</text>
+<text x="62.0" y="201.8" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >50</text>
+<line x1="510.8" y1="64" x2="510.8" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="146.1" x2="616" y2="146.1" stroke="#e6e6e6"/>
+<text x="510.8" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >100</text>
+<text x="62.0" y="150.1" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >100</text>
+<line x1="577.2" y1="64" x2="577.2" y2="490" stroke="#e6e6e6"/>
+<line x1="70" y1="94.3" x2="616" y2="94.3" stroke="#e6e6e6"/>
+<text x="577.2" y="508.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >200</text>
+<text x="62.0" y="98.3" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >200</text>
+<line clip-path="url(#plot)" x1="70.0" y1="490.0" x2="616.0" y2="64.0" stroke="#b3b3b3" stroke-dasharray="4 3"/>
+<rect x="70" y="64" width="546" height="426" fill="none" stroke="#b3b3b3"/>
+<text x="343.0" y="530.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal" >measured (tune, mean over seeds of the [last pass, first fail] midpoint)</text>
+<text x="18.0" y="277.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal" transform="rotate(-90 18 277.0)">predicted by the twin</text>
+<circle cx="180.1" cy="398.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>K: predicted 3.39, measured 3.16 (+7%)</title></circle>
+<circle cx="216.5" cy="354.5" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>L: predicted 6.14, measured 4.62 (+33%)</title></circle>
+<circle cx="245.9" cy="344.7" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>M: predicted 7.00, measured 6.28 (+11%)</title></circle>
+<circle cx="147.2" cy="431.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>N: predicted 2.18, measured 2.24 (-3%)</title></circle>
+<circle cx="385.5" cy="225.3" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>O: predicted 34.63, measured 27.01 (+28%)</title></circle>
+<circle cx="492.5" cy="161.1" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>P: predicted 81.78, measured 82.56 (-1%)</title></circle>
+<circle cx="590.5" cy="78.0" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>Q: predicted 248.68, measured 229.81 (+8%)</title></circle>
+<circle cx="375.5" cy="233.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R: predicted 30.88, measured 24.32 (+27%)</title></circle>
+<circle cx="303.0" cy="294.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>S: predicted 13.72, measured 11.41 (+20%)</title></circle>
+<circle cx="375.1" cy="244.0" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>T: predicted 26.93, measured 24.21 (+11%)</title></circle>
+<circle cx="328.7" cy="291.9" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U: predicted 14.18, measured 14.92 (-5%)</title></circle>
+<circle cx="144.2" cy="438.2" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V: predicted 2.00, measured 2.17 (-8%)</title></circle>
+<circle cx="235.8" cy="359.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>W: predicted 5.75, measured 5.65 (+2%)</title></circle>
+<circle cx="405.1" cy="210.7" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>X: predicted 42.06, measured 33.13 (+27%)</title></circle>
+<circle cx="355.1" cy="255.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>Y: predicted 23.13, measured 19.66 (+18%)</title></circle>
+<circle cx="351.3" cy="274.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>Z: predicted 17.84, measured 18.88 (-6%)</title></circle>
+<circle cx="461.1" cy="169.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>AA: predicted 72.73, measured 59.49 (+22%)</title></circle>
+<circle cx="290.7" cy="286.0" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>AB: predicted 15.35, measured 10.03 (+53%)</title></circle>
+<circle cx="396.6" cy="237.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>AC: predicted 29.45, measured 30.33 (-3%)</title></circle>
+<circle cx="138.2" cy="456.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>AD: predicted 1.56, measured 2.04 (-24%)</title></circle>
+<circle cx="296.6" cy="308.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BA: predicted 11.32, measured 10.67 (+6%)</title></circle>
+<circle cx="213.3" cy="379.9" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BB: predicted 4.37, measured 4.47 (-2%)</title></circle>
+<circle cx="491.3" cy="159.6" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BC: predicted 83.42, measured 81.54 (+2%)</title></circle>
+<circle cx="420.3" cy="206.3" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BD: predicted 44.64, measured 38.85 (+15%)</title></circle>
+<circle cx="398.5" cy="215.1" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BE: predicted 39.67, measured 30.93 (+28%)</title></circle>
+<circle cx="552.5" cy="123.6" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BF: predicted 134.99, measured 154.61 (-13%)</title></circle>
+<circle cx="462.6" cy="163.0" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BG: predicted 79.67, measured 60.44 (+32%)</title></circle>
+<circle cx="375.3" cy="228.3" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BH: predicted 33.26, measured 24.28 (+37%)</title></circle>
+<circle cx="339.9" cy="279.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BI: predicted 16.77, measured 16.77 (+0%)</title></circle>
+<circle cx="277.1" cy="319.3" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BJ: predicted 9.83, measured 8.70 (+13%)</title></circle>
+<circle cx="271.0" cy="332.0" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BK: predicted 8.29, measured 8.16 (+2%)</title></circle>
+<circle cx="266.8" cy="340.9" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BL: predicted 7.36, measured 7.81 (-6%)</title></circle>
+<circle cx="452.7" cy="212.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BM: predicted 41.12, measured 54.51 (-25%)</title></circle>
+<circle cx="365.3" cy="266.1" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BN: predicted 20.04, measured 21.86 (-8%)</title></circle>
+<circle cx="510.5" cy="160.7" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BO: predicted 82.17, measured 99.67 (-18%)</title></circle>
+<circle cx="224.8" cy="379.2" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BP: predicted 4.41, measured 5.04 (-12%)</title></circle>
+<circle cx="501.1" cy="151.8" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BQ: predicted 92.63, measured 90.36 (+3%)</title></circle>
+<circle cx="339.2" cy="284.9" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BR: predicted 15.58, measured 16.65 (-6%)</title></circle>
+<circle cx="366.8" cy="254.4" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BS: predicted 23.43, measured 22.21 (+5%)</title></circle>
+<circle cx="344.5" cy="272.2" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>BT: predicted 18.48, measured 17.59 (+5%)</title></circle>
+<polygon points="544.7,118.9 549.6,127.9 539.7,127.9" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PA x1: predicted 133.72, measured 142.44 (-6%)</title></polygon>
+<polygon points="562.5,108.5 567.5,117.5 557.6,117.5" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PA x2: predicted 153.72, measured 171.64 (-10%)</title></polygon>
+<polygon points="545.6,108.5 550.5,117.5 540.6,117.5" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PA x4: predicted 153.72, measured 143.74 (+7%)</title></polygon>
+<polygon points="517.5,125.6 522.5,134.6 512.6,134.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PB x1: predicted 122.32, measured 107.22 (+14%)</title></polygon>
+<polygon points="518.5,125.6 523.5,134.6 513.6,134.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PB x2: predicted 122.32, measured 108.37 (+13%)</title></polygon>
+<polygon points="518.9,125.6 523.9,134.6 514.0,134.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PB x4: predicted 122.32, measured 108.83 (+12%)</title></polygon>
+<polygon points="475.6,179.0 480.5,188.0 470.6,188.0" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PC x1: predicted 59.83, measured 69.20 (-14%)</title></polygon>
+<polygon points="469.8,179.2 474.8,188.2 464.9,188.2" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PC x2: predicted 59.68, measured 65.14 (-8%)</title></polygon>
+<polygon points="466.7,179.2 471.7,188.2 461.8,188.2" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PC x4: predicted 59.68, measured 63.08 (-5%)</title></polygon>
+<polygon points="494.1,159.2 499.0,168.2 489.1,168.2" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PD x1: predicted 78.03, measured 83.96 (-7%)</title></polygon>
+<polygon points="523.4,154.0 528.3,163.0 518.4,163.0" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PD x2: predicted 83.66, measured 114.01 (-27%)</title></polygon>
+<polygon points="515.6,154.0 520.5,163.0 510.6,163.0" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PD x4: predicted 83.66, measured 105.09 (-20%)</title></polygon>
+<polygon points="522.8,120.9 527.7,129.9 517.8,129.9" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PE x1: predicted 130.32, measured 113.29 (+15%)</title></polygon>
+<polygon points="530.4,119.4 535.3,128.4 525.4,128.4" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PE x2: predicted 132.87, measured 122.66 (+8%)</title></polygon>
+<polygon points="527.4,119.4 532.3,128.4 522.4,128.4" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PE x4: predicted 132.87, measured 118.85 (+12%)</title></polygon>
+<polygon points="374.7,244.1 379.6,253.1 369.7,253.1" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PF x1: predicted 25.02, measured 24.12 (+4%)</title></polygon>
+<polygon points="375.1,244.1 380.1,253.1 370.2,253.1" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PF x2: predicted 25.02, measured 24.23 (+3%)</title></polygon>
+<polygon points="372.9,244.1 377.8,253.1 367.9,253.1" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>PF x4: predicted 25.02, measured 23.67 (+6%)</title></polygon>
+<polygon points="257.6,337.0 262.6,346.0 252.7,346.0" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U1 CV1: predicted 7.22, measured 7.10 (+2%)</title></polygon>
+<polygon points="258.3,343.4 263.3,352.4 253.4,352.4" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U1 CV2: predicted 6.62, measured 7.15 (-7%)</title></polygon>
+<polygon points="212.9,394.3 217.9,403.3 208.0,403.3" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U1 CV3: predicted 3.35, measured 4.45 (-25%)</title></polygon>
+<polygon points="267.0,326.6 272.0,335.6 262.1,335.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U2 CV1: predicted 8.29, measured 7.83 (+6%)</title></polygon>
+<polygon points="271.8,328.1 276.7,337.1 266.8,337.1" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U2 CV2: predicted 8.13, measured 8.23 (-1%)</title></polygon>
+<polygon points="264.8,333.6 269.7,342.6 259.8,342.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U2 CV3: predicted 7.55, measured 7.65 (-1%)</title></polygon>
+<polygon points="497.8,146.4 502.8,155.4 492.9,155.4" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U3 CV1: predicted 92.63, measured 87.29 (+6%)</title></polygon>
+<polygon points="501.2,147.4 506.2,156.4 496.3,156.4" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U3 CV2: predicted 91.37, measured 90.44 (+1%)</title></polygon>
+<polygon points="496.5,156.2 501.5,165.2 491.6,165.2" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U3 CV3: predicted 81.18, measured 86.13 (-6%)</title></polygon>
+<polygon points="333.7,279.5 338.6,288.5 328.7,288.5" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U4 CV1: predicted 15.58, measured 15.71 (-1%)</title></polygon>
+<polygon points="341.5,300.2 346.5,309.2 336.6,309.2" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U4 CV2: predicted 11.81, measured 17.06 (-31%)</title></polygon>
+<polygon points="337.7,304.7 342.6,313.7 332.7,313.7" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>U4 CV3: predicted 11.12, measured 16.38 (-32%)</title></polygon>
+<polygon points="254.8,333.0 259.7,342.0 249.8,342.0" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>K1: predicted 7.61, measured 6.89 (+10%)</title></polygon>
+<polygon points="310.5,296.9 315.5,305.9 305.6,305.9" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>K2: predicted 12.35, measured 12.34 (+0%)</title></polygon>
+<polygon points="261.3,326.6 266.3,335.6 256.4,335.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>K3: predicted 8.29, measured 7.38 (+12%)</title></polygon>
+<polygon points="253.9,337.0 258.9,346.0 249.0,346.0" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>K4: predicted 7.22, measured 6.83 (+6%)</title></polygon>
+<rect x="223.6" y="360.5" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V1: predicted 5.33, measured 5.22 (+2%)</title></rect>
+<rect x="299.6" y="310.7" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V2: predicted 10.39, measured 11.54 (-10%)</title></rect>
+<rect x="174.6" y="401.4" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V3: predicted 3.08, measured 3.13 (-1%)</title></rect>
+<rect x="263.2" y="347.6" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V4: predicted 6.34, measured 7.89 (-20%)</title></rect>
+<rect x="131.9" y="445.4" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V5: predicted 1.71, measured 2.00 (-15%)</title></rect>
+<rect x="218.5" y="370.9" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V6: predicted 4.64, measured 4.94 (-6%)</title></rect>
+<rect x="205.6" y="383.3" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V7: predicted 3.93, measured 4.32 (-9%)</title></rect>
+<rect x="249.4" y="355.6" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>V8: predicted 5.70, measured 6.83 (-17%)</title></rect>
+<rect x="354.0" y="265.8" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C1: predicted 18.94, measured 20.36 (-7%)</title></rect>
+<rect x="291.4" y="321.8" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C2: predicted 8.95, measured 10.59 (-16%)</title></rect>
+<rect x="273.5" y="328.0" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C3: predicted 8.24, measured 8.78 (-6%)</title></rect>
+<rect x="240.5" y="353.0" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C4: predicted 5.89, measured 6.22 (-5%)</title></rect>
+<rect x="537.9" y="120.6" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C5: predicted 132.47, measured 139.02 (-5%)</title></rect>
+<rect x="438.3" y="198.8" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C6: predicted 46.44, measured 49.14 (-6%)</title></rect>
+<rect x="547.5" y="107.9" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C7: predicted 156.82, measured 153.75 (+2%)</title></rect>
+<rect x="442.1" y="198.8" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>C8: predicted 46.44, measured 51.10 (-9%)</title></rect>
+<rect x="184.3" y="406.4" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R1: predicted 2.88, measured 3.46 (-17%)</title></rect>
+<rect x="209.3" y="385.1" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R2: predicted 3.84, measured 4.49 (-15%)</title></rect>
+<rect x="205.4" y="398.0" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R3: predicted 3.23, measured 4.31 (-25%)</title></rect>
+<rect x="288.4" y="310.3" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R4: predicted 10.45, measured 10.27 (+2%)</title></rect>
+<rect x="87.6" y="479.6" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R5: predicted 1.08, measured 1.26 (-14%)</title></rect>
+<rect x="224.3" y="369.3" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R6: predicted 4.74, measured 5.25 (-10%)</title></rect>
+<rect x="184.3" y="392.6" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R7: predicted 3.47, measured 3.46 (+0%)</title></rect>
+<rect x="271.8" y="324.9" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R8: predicted 8.58, measured 8.63 (-1%)</title></rect>
+<rect x="184.3" y="393.5" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R1: predicted 3.43, measured 3.46 (-1%)</title></rect>
+<rect x="209.3" y="382.9" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R2: predicted 3.95, measured 4.49 (-12%)</title></rect>
+<rect x="205.4" y="378.1" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R3: predicted 4.21, measured 4.31 (-2%)</title></rect>
+<rect x="288.4" y="308.4" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R4: predicted 10.71, measured 10.27 (+4%)</title></rect>
+<rect x="87.6" y="478.7" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R5: predicted 1.09, measured 1.26 (-13%)</title></rect>
+<rect x="224.3" y="360.0" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R6: predicted 5.37, measured 5.25 (+2%)</title></rect>
+<rect x="184.3" y="392.4" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R7: predicted 3.48, measured 3.46 (+1%)</title></rect>
+<rect x="271.8" y="324.0" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>R8: predicted 8.70, measured 8.63 (+1%)</title></rect>
+<circle cx="70.0" cy="550.0" r="4.5" fill="#257de0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>Qwen2.5 held-out sets 1-4 (26/40 within 15%)</title></circle><text x="80.0" y="554.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >Qwen2.5 held-out sets 1-4 (26/40 within 15%)</text>
+<polygon points="70.0,562.6 75.0,571.6 65.0,571.6" fill="#f47230" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>Qwen2.5 API servers, bursts, knobs (28/34 within 15%)</title></polygon><text x="80.0" y="572.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >Qwen2.5 API servers, bursts, knobs (28/34 within 15%)</text>
+<rect x="65.5" y="581.5" width="9.0" height="9.0" rx="1.5" fill="#00b894" fill-opacity="0.85" stroke="#ffffff" stroke-width="1.5"><title>Llama-3-8B: Vidur, confirm, rematch, ctx table (27/32 within 15%)</title></rect><text x="80.0" y="590.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >Llama-3-8B: Vidur, confirm, rematch, ctx table (27/32 within 15%)</text>
+</svg>

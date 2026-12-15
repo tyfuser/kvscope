@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Mean error by round</title>
+<rect width="720" height="400" fill="#ffffff"/>
+<text x="56.0" y="26.0" font-size="15" fill="#191919" text-anchor="start" font-weight="600" >Mean absolute error of each pre-registered round, in order</text>
+<text x="56.0" y="44.0" font-size="12" fill="#666666" text-anchor="start" font-weight="normal" >dashed: the 10% bar the held-out sets were held to; ✓/✗ = the round's own pre-registered verdict</text>
+<line x1="56" y1="304.0" x2="700" y2="304.0" stroke="#b3b3b3"/>
+<text x="48.0" y="308.0" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >0%</text>
+<line x1="56" y1="245.5" x2="700" y2="245.5" stroke="#e6e6e6"/>
+<text x="48.0" y="249.5" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >5%</text>
+<line x1="56" y1="187.0" x2="700" y2="187.0" stroke="#e6e6e6"/>
+<text x="48.0" y="191.0" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >10%</text>
+<line x1="56" y1="128.5" x2="700" y2="128.5" stroke="#e6e6e6"/>
+<text x="48.0" y="132.5" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >15%</text>
+<line x1="56" y1="70.0" x2="700" y2="70.0" stroke="#e6e6e6"/>
+<text x="48.0" y="74.0" font-size="11" fill="#666666" text-anchor="end" font-weight="normal" >20%</text>
+<line x1="56" y1="187.0" x2="700" y2="187.0" stroke="#666666" stroke-dasharray="5 4"/>
+<rect x="73.0" y="128.3" width="24.6" height="175.7" rx="3" fill="#257de0"><title>held-out 1 (12-09): 15.0% — bar: &lt;=10% and &gt;=8/10 within 15%</title></rect>
+<text x="85.3" y="123.3" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >15.0</text>
+<text x="85.3" y="320.0" font-size="13" fill="#ec4647" text-anchor="middle" font-weight="600" >✗</text>
+<text x="85.3" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >held-out 1</text>
+<text x="85.3" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-09</text>
+<rect x="131.5" y="109.3" width="24.6" height="194.7" rx="3" fill="#257de0"><title>held-out 2 (12-09): 16.6% — bar: &lt;=10% and &gt;=8/10 within 15%</title></rect>
+<text x="143.8" y="104.3" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >16.6</text>
+<text x="143.8" y="320.0" font-size="13" fill="#ec4647" text-anchor="middle" font-weight="600" >✗</text>
+<text x="143.8" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >held-out 2</text>
+<text x="143.8" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-09</text>
+<rect x="190.1" y="130.5" width="24.6" height="173.5" rx="3" fill="#257de0"><title>held-out 3 (12-09): 14.8% — bar: &lt;=10% and &gt;=8/10 within 15%</title></rect>
+<text x="202.4" y="125.5" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >14.8</text>
+<text x="202.4" y="320.0" font-size="13" fill="#ec4647" text-anchor="middle" font-weight="600" >✗</text>
+<text x="202.4" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >held-out 3</text>
+<text x="202.4" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-09</text>
+<rect x="248.6" y="198.9" width="24.6" height="105.1" rx="3" fill="#257de0"><title>held-out 4 (12-10): 9.0% — first set to pass</title></rect>
+<text x="260.9" y="193.9" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >9.0</text>
+<text x="260.9" y="320.0" font-size="13" fill="#008a17" text-anchor="middle" font-weight="600" >✓</text>
+<text x="260.9" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >held-out 4</text>
+<text x="260.9" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-10</text>
+<rect x="307.2" y="179.1" width="24.6" height="124.9" rx="3" fill="#257de0"><title>API
+servers (12-10): 10.7% — bar: &lt;=10% and &gt;=15/18; direction bar failed on PD</title></rect>
+<text x="319.5" y="174.1" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >10.7</text>
+<text x="319.5" y="320.0" font-size="13" fill="#ec4647" text-anchor="middle" font-weight="600" >✗</text>
+<text x="319.5" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >API</text>
+<text x="319.5" y="349.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >servers</text>
+<text x="319.5" y="362.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-10</text>
+<rect x="365.7" y="151.4" width="24.6" height="152.6" rx="3" fill="#257de0"><title>bursts
+(CV 2, 3) (12-14): 13.0% — MAE bar passed; 2 of 3 bars failed</title></rect>
+<text x="378.0" y="146.4" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >13.0</text>
+<text x="378.0" y="320.0" font-size="13" fill="#ec4647" text-anchor="middle" font-weight="600" >✗</text>
+<text x="378.0" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >bursts</text>
+<text x="378.0" y="349.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >(CV 2, 3)</text>
+<text x="378.0" y="362.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-14</text>
+<rect x="424.3" y="220.4" width="24.6" height="83.6" rx="3" fill="#257de0"><title>knobs
+(K1-K4) (12-14): 7.1% — both bars failed on K3</title></rect>
+<text x="436.5" y="215.4" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >7.1</text>
+<text x="436.5" y="320.0" font-size="13" fill="#ec4647" text-anchor="middle" font-weight="600" >✗</text>
+<text x="436.5" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >knobs</text>
+<text x="436.5" y="349.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >(K1-K4)</text>
+<text x="436.5" y="362.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-14</text>
+<rect x="468.5" y="187.4" width="24.6" height="116.6" rx="3" fill="#257de0"><title>vs Vidur (12-14): 10.0% — kvscope MAE no worse than Vidur's</title></rect>
+<text x="480.8" y="182.4" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >10.0</text>
+<rect x="497.1" y="152.0" width="24.6" height="152.0" rx="3" fill="#f47230"><title>Vidur, same scenarios: 13.0%</title></rect>
+<text x="509.4" y="147.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >13.0</text>
+<text x="495.1" y="320.0" font-size="13" fill="#008a17" text-anchor="middle" font-weight="600" >✓</text>
+<text x="495.1" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >vs Vidur</text>
+<text x="495.1" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-14</text>
+<rect x="541.3" y="223.1" width="24.6" height="80.9" rx="3" fill="#257de0"><title>confirm
+no arrival (12-15): 6.9% — decision rule held; adopted</title></rect>
+<text x="553.6" y="218.1" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >6.9</text>
+<text x="553.6" y="320.0" font-size="13" fill="#008a17" text-anchor="middle" font-weight="600" >✓</text>
+<text x="553.6" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >confirm</text>
+<text x="553.6" y="349.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >no arrival</text>
+<text x="553.6" y="362.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-15</text>
+<rect x="585.6" y="182.9" width="24.6" height="121.1" rx="3" fill="#257de0"><title>rematch (12-15): 10.3% — MAE won; intervals 3/8</title></rect>
+<text x="597.9" y="177.9" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >10.3</text>
+<rect x="614.2" y="112.3" width="24.6" height="191.7" rx="3" fill="#f47230"><title>Vidur, same scenarios: 16.4%</title></rect>
+<text x="626.5" y="107.3" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >16.4</text>
+<text x="612.2" y="320.0" font-size="13" fill="#008a17" text-anchor="middle" font-weight="600" >✓</text>
+<text x="612.2" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >rematch</text>
+<text x="612.2" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-15</text>
+<rect x="658.4" y="251.0" width="24.6" height="53.0" rx="3" fill="#257de0"><title>ctx table (12-15): 4.5% — adopted (4.5% vs 5.6% flat)</title></rect>
+<text x="670.7" y="246.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >4.5</text>
+<text x="670.7" y="320.0" font-size="13" fill="#008a17" text-anchor="middle" font-weight="600" >✓</text>
+<text x="670.7" y="336.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="normal" >ctx table</text>
+<text x="670.7" y="349.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" >12-15</text>
+<rect x="56" y="376" width="12" height="10" rx="2" fill="#257de0"/>
+<text x="74.0" y="386.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >kvscope twin</text>
+<rect x="176" y="376" width="12" height="10" rx="2" fill="#f47230"/>
+<text x="194.0" y="386.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >Vidur on the same scenarios</text>
+</svg>
