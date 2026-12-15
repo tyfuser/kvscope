@@ -16,7 +16,9 @@ All notable changes to this project are documented here. The format follows
 - **`twin report` redesigned**:
   - iOS-style grouped lists and segmented controls for the SLO choices;
   - a dark-mode heatmap ramp and a light/dark toggle;
-  - a phone layout that no longer overflows.
+  - a phone layout that no longer overflows;
+  - headline numbers as widget tiles over a wallpaper band (one tinted, two solid, one frosted glass);
+  - line icons, with each panel's explanation behind an info button and each tile's detail on tap.
 
 ## [0.7.0] - 2026-12-15
 

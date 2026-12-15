@@ -1220,7 +1220,9 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
         spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens)
         capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot)
     srv = serve(Exporter(url, args.interval, capacity, args.window), args.host, args.port)
-    print(f"kvscope exporter: {url} -> http://{args.host}:{args.port}/metrics", file=sys.stderr)
+    shown = "localhost" if args.host in ("0.0.0.0", "::") else args.host  # nosec B104
+    print(f"kvscope exporter: {url}\n  live page   http://{shown}:{args.port}/\n  Prometheus  http://{shown}:{args.port}/metrics",
+          file=sys.stderr)  # fmt: skip
     try:
         threading.Event().wait()
     except KeyboardInterrupt:

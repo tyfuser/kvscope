@@ -12,7 +12,7 @@ No dependencies and no build step: one HTML string, served as is.
 
 from __future__ import annotations
 
-from kvscope.report import _CSS, _LOGO
+from kvscope.report import _CSS, _LOGO, _icon
 
 _LIVE_CSS = """
 .kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -31,7 +31,7 @@ _LIVE_CSS = """
 .fact .l{font-size:12px;color:var(--text-secondary);margin-top:2px}
 .w{padding:14px 16px 10px;display:flex;flex-direction:column;min-height:150px}
 .w .label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text-secondary)}
-.w .label i{width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:700}
+.w .label .ic{width:20px;height:20px;color:var(--lc)}
 .w .value{font:700 30px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;letter-spacing:-.03em;margin-top:8px}
 .w .value small{font-size:14px;font-weight:600;color:var(--text-secondary);margin-left:4px;letter-spacing:0}
 .w svg{margin-top:auto;width:100%;height:44px}
@@ -121,7 +121,7 @@ tick();
 def _widget(icon: str, color: str, label: str, value_id: str, unit: str, spark_id: str = "", sub_id: str = "") -> str:
     sub = f"<div class='sub' id='{sub_id}'></div>" if sub_id else ""
     sp = f"<svg id='{spark_id}' aria-hidden='true'></svg>" if spark_id else ""
-    return (f"<div class='card w'><div class='label'><i style='background:var(--{color})'>{icon}</i>{label}</div>"
+    return (f"<div class='card w'><div class='label' style='--lc:var(--{color})'>{_icon(icon)}{label}</div>"
             f"<div class='value'><span id='{value_id}'>—</span><small>{unit}</small></div>{sub}{sp}</div>")  # fmt: skip
 
 
@@ -147,12 +147,12 @@ PAGE = (
     "<div class='fact'><div class='v' id='f-cap'>—</div><div class='l'>req/s the SLOs sustain</div></div>"
     "<div class='fact'><div class='v' id='f-iv'>—</div><div class='l'>80% interval</div></div></div></div></div>"
     "<div class='section'>Right now</div><div class='kpis six'>"
-    + _widget("↗", "accent", "Request rate", "f-rate2", "req/s", "s-rate", "w-mix")
-    + _widget("▦", "s3", "KV cache", "w-kv", "used", "s-kv")
-    + _widget("▶", "green", "Running", "w-run", "requests", "s-run")
-    + _widget("…", "orange", "Waiting", "w-wait", "requests", "s-wait")
-    + _widget("⟲", "teal", "Prefix hits", "w-hit", "of tokens", "s-hit")
-    + _widget("✓", "indigo", "SLOs met", "w-ttft", "TTFT", "", "w-slo")
+    + _widget("gauge", "accent", "Request rate", "f-rate2", "req/s", "s-rate", "w-mix")
+    + _widget("cache", "s3", "KV cache", "w-kv", "used", "s-kv")
+    + _widget("play", "green", "Running", "w-run", "requests", "s-run")
+    + _widget("queue", "orange", "Waiting", "w-wait", "requests", "s-wait")
+    + _widget("loop", "teal", "Prefix hits", "w-hit", "of tokens", "s-hit")
+    + _widget("check", "indigo", "SLOs met", "w-ttft", "TTFT", "", "w-slo")
     + "</div><div class='section'>Findings</div><div class='card list findings' id='findings'></div>"
     "<p class='note'>Headroom compares the live request rate with the rate this traffic sustains under your SLOs, "
     "simulated by the kvscope twin from your calibrations. Prometheus metrics: <code>/metrics</code>. "

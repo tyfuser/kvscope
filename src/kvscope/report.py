@@ -17,6 +17,7 @@ import dataclasses
 import html
 import json
 import math
+import re
 import statistics
 import time
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -303,10 +304,10 @@ input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var
 .big small{font-size:15px;color:var(--text-secondary);font-weight:600;margin-left:5px;letter-spacing:0}
 .sub{font-size:13px;color:var(--text-secondary);margin-top:4px}
 .diag{display:grid;grid-template-columns:auto 1fr;gap:12px 12px;align-items:start;font-size:15px}
-.diag .dot{width:22px;height:22px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;
-font-size:12px;font-weight:700;margin-top:1px}
-.diag .dot::before{content:"i"}
-.diag .dot.caution{background:var(--orange)}.diag .dot.caution::before{content:"!"}
+.diag .dot{width:8px;height:8px;margin:8px 7px 0;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;
+font-size:0;margin-top:8px}
+.diag .dot::before{content:""}
+.diag .dot.caution{background:var(--orange)}.diag .dot.caution::before{content:""}
 svg{display:block;overflow:visible}
 svg text{fill:var(--text-primary);font-size:12.5px;font-family:inherit}
 svg .muted{fill:var(--text-secondary)}svg .faint{fill:var(--text-tertiary);font-size:11.5px}
@@ -341,6 +342,75 @@ h1{font-size:30px}.kpi .value{font-size:32px}.nav .ver{display:none}}
 @media (max-width:600px){.scroll>svg{min-width:640px}}
 @media (max-width:480px){.nav .badge .more{display:none}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .value{font-size:26px}
 .kpi .value.text{font-size:18px}.kpi .value small{font-size:12px}.list .row{flex-direction:column;gap:2px}.list .row .v{text-align:left}}
+
+/* ---- materials, after macOS widgets: a vivid wallpaper only behind the hero; one tinted tile, frosted
+   glass tiles on the wallpaper, solid cards for data. Depth comes from material contrast, not added gloss. ---- */
+.viz-root{--wall-a:#e0479e;--wall-b:#8e6cf0;--wall-c:#f4a3c4;--wall-d:#5b8df5;--wall-base:#d9c8ee;
+--tile-glass:rgba(255,255,255,.42);--tile-rim:rgba(255,255,255,.55);--card-shadow:0 .5px 1px rgba(0,0,0,.05),0 2px 10px -4px rgba(0,0,0,.06);
+--tint-a:#1d56d6;--tint-b:#4b8bef;--h1-on-wall:#1c1030;--wall-ink:rgba(28,16,48,.62)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{--wall-a:#8c1c63;--wall-b:#3d2a8f;
+--wall-c:#6b2a55;--wall-d:#1f3f8f;--wall-base:#1b1430;--tile-glass:rgba(30,30,36,.42);--tile-rim:rgba(255,255,255,.14);
+--card-shadow:none;--tint-a:#0e3a96;--tint-b:#2a64c8;--h1-on-wall:#fff;--wall-ink:rgba(255,255,255,.7)}}
+:root[data-theme=dark] .viz-root{--wall-a:#8c1c63;--wall-b:#3d2a8f;--wall-c:#6b2a55;--wall-d:#1f3f8f;--wall-base:#1b1430;
+--tile-glass:rgba(30,30,36,.42);--tile-rim:rgba(255,255,255,.14);--card-shadow:none;--tint-a:#0e3a96;--tint-b:#2a64c8;
+--h1-on-wall:#fff;--wall-ink:rgba(255,255,255,.7)}
+.viz-root{position:relative;isolation:isolate;min-height:100vh}
+.viz-root::before{content:"";position:absolute;left:0;right:0;top:0;height:640px;z-index:-1;pointer-events:none;
+background:radial-gradient(60% 90% at 6% 0%,var(--wall-a),transparent 62%),radial-gradient(55% 80% at 96% 8%,var(--wall-b),transparent 64%),
+radial-gradient(50% 70% at 62% 70%,var(--wall-c),transparent 66%),radial-gradient(45% 60% at 28% 92%,var(--wall-d),transparent 70%),var(--wall-base);
+-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+.eyebrow{color:var(--wall-ink)}h1{color:var(--h1-on-wall)}
+.nav{background:var(--tile-glass);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);
+border-bottom:.5px solid var(--tile-rim)}
+.badge,.theme,.status{background:var(--tile-glass)}
+.card{border-radius:24px;box-shadow:var(--card-shadow)}
+/* hero tiles: big squares, one number each */
+.kpis.hero-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.hero-tiles .kpi{aspect-ratio:1;padding:20px 22px;border-radius:28px;background:var(--tile-glass);box-shadow:inset 0 0 0 1px var(--tile-rim);
+-webkit-backdrop-filter:blur(40px) saturate(160%);backdrop-filter:blur(40px) saturate(160%)}
+.hero-tiles .kpi.tint{background:linear-gradient(180deg,var(--tint-a),var(--tint-b));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#fff}
+.hero-tiles .kpi.solid{background:var(--surface-1);box-shadow:none}
+.hero-tiles .kpi .label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--lc,var(--text-secondary))}
+.hero-tiles .kpi .value{font-size:52px;font-weight:500;letter-spacing:-.04em;margin-top:6px}
+.hero-tiles .kpi .value.text{font-size:26px;font-weight:600;line-height:1.15}
+.hero-tiles .kpi .value small{font-size:17px;font-weight:500}
+.hero-tiles .kpi .foot{font-size:14px;line-height:1.35;color:var(--text-secondary)}
+.hero-tiles .kpi.tint .label,.hero-tiles .kpi.tint .foot,.hero-tiles .kpi.tint .value small{color:rgba(255,255,255,.82)}
+@media (max-width:980px){.hero-tiles .kpi .value{font-size:42px}.hero-tiles .kpi .value.text{font-size:21px}}
+@media (max-width:820px){.kpis.hero-tiles{grid-template-columns:1fr 1fr;gap:12px}.hero-tiles .kpi{aspect-ratio:auto;min-height:170px;padding:16px;border-radius:24px}
+.hero-tiles .kpi .value{font-size:36px}.hero-tiles .kpi .value.text{font-size:19px}.hero-tiles .kpi .foot{font-size:12.5px}}
+.seg button[aria-pressed=true]{box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+/* icons, disclosure, and finish */
+.ic,.pi{width:20px;height:20px;flex:none;display:block}
+.ph{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.ph .pi{color:var(--accent);width:22px;height:22px}
+.ph h2{flex:1}
+.infob{border:0;background:transparent;color:var(--text-tertiary);padding:4px;margin:-4px;border-radius:50%;cursor:pointer;
+transition:color .2s,background .2s}
+.infob:hover{color:var(--accent)}.infob[aria-expanded=true]{color:var(--accent);background:var(--fill)}
+.panel .desc{margin:-4px 0 16px;padding:12px 14px;border-radius:14px;background:var(--surface-2);animation:drop .25s ease both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.hero-tiles .kpi{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.hero-tiles .kpi:active{transform:scale(.98)}
+.hero-tiles .kpi .label{display:flex;align-items:center;gap:7px}
+.hero-tiles .kpi .label .ic{width:22px;height:22px;color:var(--lc,currentColor)}
+.hero-tiles .kpi .hint{position:absolute;top:18px;right:18px;color:var(--text-tertiary);opacity:.8}
+.hero-tiles .kpi.tint .hint{color:rgba(255,255,255,.7)}
+.hero-tiles .kpi[aria-expanded] .foot{opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.hero-tiles .kpi[aria-expanded=true] .foot{opacity:1;transform:none}
+/* finish: tinted lift shadows that pick up the wallpaper, a top-left light on the tinted tile, a fine grain on the wallpaper */
+.hero-tiles .kpi.solid{box-shadow:0 1px 1px rgba(40,10,70,.04),0 18px 36px -20px rgba(70,20,110,.35)}
+.hero-tiles .kpi.tint{background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.24),transparent 55%),linear-gradient(170deg,var(--tint-a),var(--tint-b));
+box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12),0 20px 40px -20px rgba(29,86,214,.6)}
+.hero-tiles .kpi.glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px var(--tile-rim),0 18px 36px -22px rgba(70,20,110,.3)}
+:root[data-theme=dark] .hero-tiles .kpi.solid,:root[data-theme=dark] .hero-tiles .kpi.glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px var(--tile-rim),0 18px 40px -18px rgba(0,0,0,.7)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .hero-tiles .kpi.solid,:root:where(:not([data-theme="light"])) .hero-tiles .kpi.glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px var(--tile-rim),0 18px 40px -18px rgba(0,0,0,.7)}}
+.viz-root::after{content:"";position:absolute;left:0;right:0;top:0;height:640px;z-index:-1;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+.card.panel{box-shadow:0 .5px 1px rgba(0,0,0,.04),0 10px 30px -18px rgba(40,30,80,.18)}
+@media (prefers-reduced-motion:reduce){.panel .desc{animation:none}.hero-tiles .kpi,.hero-tiles .kpi .foot{transition:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hero-tiles .kpi,.nav{background:var(--surface-1)}}
 """
 
 _JS = """
@@ -634,6 +704,56 @@ _LOGO = (
 )
 
 
+# Line icons drawn for kvscope on a 24-unit grid (stroke 1.8, round joins), coloured by currentColor.
+_ICONS = {
+    "gauge": '<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4.2-4.6"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/>',
+    "funnel": '<path d="M4 5h16l-6.2 7.4V18l-3.6 2v-7.6z"/>',
+    "sliders": '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    "wave": '<path d="M3 12h3l2.2-6 3.6 12 3.2-9 2 3H21"/>',
+    "server": '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+    "bolt": '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+    "dial": '<circle cx="12" cy="12" r="8"/><path d="M12 12V7M12 12l3.5 2"/>',
+    "grid": '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+    "seal": '<path d="M12 3l7 3v5.5c0 4.3-3 7.6-7 9.5-4-1.9-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/>',
+    "cache": '<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/>',
+    "play": '<path d="M8 5.5v13l10.5-6.5z"/>',
+    "queue": '<path d="M5 7h14M5 12h14M5 17h9"/>',
+    "loop": '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4.5h-4.5"/>',
+    "check": '<circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.7 2.7L16.2 9.4"/>',
+}
+
+
+def _icon(name: str, cls: str = "ic") -> str:
+    return (f"<svg class='{cls}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' "
+            f"stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>{_ICONS[name]}</svg>")  # fmt: skip
+
+
+_PANEL_ICON = {"What limits it": "bolt", "What each knob is worth": "dial", "Try it": "sliders",
+               "Batch cap × token budget": "grid", "Bursty traffic": "wave", "How far to trust it": "seal"}  # fmt: skip
+
+
+def _disclose(page: str) -> str:
+    """Put each panel's explanation behind an info button next to its title."""
+
+    def rep(m: "re.Match[str]") -> str:
+        title, desc = m.group(1), m.group(2)
+        return (f"<div class='ph'>{_icon(_PANEL_ICON.get(title, 'info'), 'pi')}<h2>{title}</h2>"
+                f"<button class='infob' type='button' aria-expanded='false' aria-label='About this'>{_icon('info')}</button></div>"
+                f"<p class='desc' hidden>{desc}</p>")  # fmt: skip
+
+    return re.sub(r"<h2>(.*?)</h2><p class='desc'>(.*?)</p>", rep, page, flags=re.S)
+
+
+_DISCLOSE_JS = """
+document.addEventListener('click',e=>{const b=e.target.closest('.infob');if(b){const d=b.parentElement.nextElementSibling;
+ const o=d.hidden;d.hidden=!o;b.setAttribute('aria-expanded',o);return}
+ const t=e.target.closest('.kpi[aria-expanded]');if(t)t.setAttribute('aria-expanded',t.getAttribute('aria-expanded')!=='true')});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.kpi[aria-expanded]');
+ if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
+"""
+
+
 def render_html(data: Dict[str, object]) -> str:
     cap = data["capacity"]  # type: ignore[index]
     slo = data["slo"]  # type: ignore[index]
@@ -707,8 +827,12 @@ def render_html(data: Dict[str, object]) -> str:
         f"<div class='row'><span class='k'>{_e(k)}</span><span class='v'>{_e(v)}</span></div>" for k, v in chips
     )
 
-    def kpi(icon: str, color: str, label: str, value: str, foot: str, text: bool = False) -> str:
-        return (f"<div class='card kpi'><div class='label'><i style='background:var(--{color})'>{icon}</i>{label}</div>"
+    def kpi(
+        kind: str, icon: str, lc: str, label: str, value: str, foot: str, text: bool = False, tap: bool = True
+    ) -> str:
+        more = " role='button' tabindex='0' aria-expanded='false'" if tap else ""
+        hint = _icon("info", "ic hint") if tap else ""
+        return (f"<div class='kpi {kind}' style='--lc:{lc}'{more}>{hint}<div class='label'>{_icon(icon)}{label}</div>"
                 f"<div class='value{' text' if text else ''}'>{value}</div><div class='foot'>{foot}</div></div>")  # fmt: skip
 
     parts = [
@@ -723,16 +847,17 @@ def render_html(data: Dict[str, object]) -> str:
         "<button class='theme' id='theme' type='button' aria-label='Switch light or dark'>◐</button></div></div><div class='page'>",
         "<div class='eyebrow'>Twin report</div>",
         f"<h1>{_e(data['model'])}</h1>",
-        "<div class='kpis'>",
-        kpi("↗", "accent", "Sustainable rate", f"{med:.2f}<small>req/s</small>", _e(rng)),
-        kpi("◎", "indigo", "Bottleneck", _e(bn_label), _e(bn_foot), True),
-        kpi("★", "green", "Best config", best_value, best_foot, is_cur or gain < MIN_CLEAR_GAIN),
+        "<div class='kpis hero-tiles'>",
+        kpi("tint", "gauge", "#fff", "Sustainable rate", f"{med:.2f}<small>req/s</small>", _e(rng), tap=False),
+        kpi("solid", "funnel", "var(--indigo)", "Bottleneck", _e(bn_label), _e(bn_foot), True),
+        kpi("solid", "sliders", "var(--green)", "Best config", best_value, best_foot, is_cur or gain < MIN_CLEAR_GAIN),
         kpi(
-            "≈",
-            "orange",
-            f"Bursty traffic · CV {_f(worst['cv']):g}",
+            "glass",
+            "wave",
+            "var(--wall-ink)",
+            "Bursty traffic",
             f"<span class='{'neg' if loss < -0.005 else ''}'>{_pct(loss)}</span>",
-            f"at most; {_f(worst['capacity']):.2f} req/s vs Poisson",
+            f"at inter-arrival CV {_f(worst['cv']):g}: {_f(worst['capacity']):.2f} req/s vs Poisson",
         ),
         "</div>",
         "<div class='section'>Setup</div>",
@@ -772,6 +897,6 @@ def render_html(data: Dict[str, object]) -> str:
         "pre-registered: 10.0% vs 13.0% mean error. All pre-registered checks, including the ones that failed, are in "
         "docs/validation.</p>",
         f"<script type='application/json' id='kvscope-data'>{blob}</script>",
-        f"<script>{_JS}</script></div></body></html>",
+        f"<script>{_JS}{_DISCLOSE_JS}</script></div></body></html>",
     ]
-    return "".join(parts)
+    return _disclose("".join(parts))
