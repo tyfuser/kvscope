@@ -1,0 +1,7 @@
+global: {scrape_interval: 5s}
+scrape_configs:
+  - job_name: vllm
+    static_configs:
+      - {targets: ["localhost:8101"], labels: {pod: "vllm-r0"}}
+      - {targets: ["localhost:8102"], labels: {pod: "vllm-r1"}}
+      - {targets: ["localhost:8103"], labels: {pod: "vllm-r2"}}

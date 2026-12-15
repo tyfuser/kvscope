@@ -1,0 +1,35 @@
+16:39:57
+# HELP kvscope_up 1 if the last Prometheus query succeeded.
+# TYPE kvscope_up gauge
+kvscope_up 1
+# HELP kvscope_fleet_replicas Replicas with vLLM series in the window.
+# TYPE kvscope_fleet_replicas gauge
+kvscope_fleet_replicas 3
+# HELP kvscope_fleet_request_rate Arrivals per second, all replicas.
+# TYPE kvscope_fleet_request_rate gauge
+kvscope_fleet_request_rate 12.4708
+# HELP kvscope_fleet_capacity_req_per_s Twin: req/s the fleet sustains under the SLOs.
+# TYPE kvscope_fleet_capacity_req_per_s gauge
+kvscope_fleet_capacity_req_per_s 26.4343
+# HELP kvscope_fleet_capacity_low_req_per_s Low end of the capacity's 80% interval.
+# TYPE kvscope_fleet_capacity_low_req_per_s gauge
+kvscope_fleet_capacity_low_req_per_s 22.658
+# HELP kvscope_fleet_headroom 1 - fleet rate / fleet capacity. Alert below 0.2.
+# TYPE kvscope_fleet_headroom gauge
+kvscope_fleet_headroom 0.528234
+# HELP kvscope_fleet_replicas_needed Replicas this traffic needs, keeping the configured spare share. Scale on this (KEDA threshold 1).
+# TYPE kvscope_fleet_replicas_needed gauge
+kvscope_fleet_replicas_needed 2
+# HELP kvscope_fleet_replicas_needed_high Replicas needed if capacity is at its interval's low end.
+# TYPE kvscope_fleet_replicas_needed_high gauge
+kvscope_fleet_replicas_needed_high 3
+# HELP kvscope_replica_request_rate Arrivals per second, per replica.
+# TYPE kvscope_replica_request_rate gauge
+kvscope_replica_request_rate{replica="vllm-r0"} 3.05833
+kvscope_replica_request_rate{replica="vllm-r1"} 7.45833
+kvscope_replica_request_rate{replica="vllm-r2"} 1.95417
+# HELP kvscope_replica_headroom 1 - rate / capacity, per replica.
+# TYPE kvscope_replica_headroom gauge
+kvscope_replica_headroom{replica="vllm-r0"} 0.655351
+kvscope_replica_headroom{replica="vllm-r1"} 0.141421
+kvscope_replica_headroom{replica="vllm-r2"} 0.779781

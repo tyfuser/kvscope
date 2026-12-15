@@ -44,10 +44,12 @@ EXP=$!
 sleep 330
 python3 -m kvscope headroom --prometheus http://localhost:9391 --selector 'job="vllm"' --by pod --window 240 \
   --step 5 --twin $CALS $SLO --json > $D/fleet.json 2> $D/fleet.err &
+P=($!)
 for g in 0 1 2; do
   python3 -m kvscope headroom http://localhost:$((8101+g)) --window 60 --twin $CALS $SLO --json > $D/direct$g.json 2>&1 &
+  P+=($!)
 done
-wait
+wait "${P[@]}"  # not the exporter, which runs until killed
 python3 -m kvscope headroom --prometheus http://localhost:9391 --selector 'job="vllm"' --by pod --window 240 \
   --step 5 --twin $CALS $SLO > $D/fleet.txt 2>&1
 curl -s localhost:9411/metrics > $D/exporter_metrics.txt; kill $EXP

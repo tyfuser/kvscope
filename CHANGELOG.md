@@ -24,8 +24,9 @@ All notable changes to this project are documented here. The format follows
   reports each replica's headroom, the fleet's headroom, and how many replicas the traffic
   needs with a spare share (`--keep`, 0.2), and flags a replica that is near capacity while
   the fleet is not. `kvscope exporter --prometheus` exports the same numbers, including
-  `kvscope_fleet_replicas_needed` for KEDA (docs/grafana/keda-fleet.yaml). Tested against
-  recorded query_range answers, not yet against a live cluster.
+  `kvscope_fleet_replicas_needed` for KEDA (docs/grafana/keda-fleet.yaml). Checked end to end
+  with Prometheus v3.5 over three vLLM replicas on A800s, all six pre-registered criteria
+  passed (docs/validation/fleet); not yet run on a Kubernetes cluster.
 - **`twin predict`, `report` and `plan` take `--trace`** (Mooncake JSONL, BurstGPT CSV), as
   `tune` already did: the twin replays the trace's own arrival gaps, scaled to each rate it
   tries, with each request's own prompt and output length. Not yet validated against a

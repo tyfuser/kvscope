@@ -267,7 +267,7 @@ OK: room to grow.
   - vllm-7b-1 is near capacity while the fleet is not: the load is unevenly spread (router, session affinity, or one slow replica)
 ```
 
-<sub>Example output on made-up traffic. Fleet mode is tested against recorded Prometheus answers, not yet against a live cluster.</sub>
+<sub>Example output on made-up traffic. Checked end to end with a real Prometheus over three vLLM replicas on A800s ([results](docs/validation/fleet/README.md)): rates within 2%, the fleet logic as predicted. Not yet run on a Kubernetes cluster.</sub>
 
 `kvscope exporter --prometheus …` exports the same numbers, including
 `kvscope_fleet_replicas_needed`, so one process can drive KEDA for the whole Deployment

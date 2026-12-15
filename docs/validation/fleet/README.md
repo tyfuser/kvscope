@@ -41,6 +41,32 @@ F1-F3 test the plumbing: reading counters through Prometheus instead of directly
 fleet logic. F6 tests the exporter. F5 tests the `vllm bench serve` parser on real output. None of the five tests
 the twin's accuracy; that has its own rounds.
 
-## Result
+## Result (2026-12-15, 16:32-16:40): all six pass
 
-Not run yet.
+Raw outputs are in [data/](data/). The `vllm bench serve` result files themselves (13 MB) are
+not committed; their logs are.
+
+| | measured | criterion | |
+|---|---|---|---|
+| F1 rate | vllm-r0 2.98 vs 3.03 sent, vllm-r1 7.56 vs 7.49, vllm-r2 1.95 vs 1.98 (max error 1.8%) | within 10% | pass |
+| F2 lengths | 768.0 / 96.0 on every replica | within 3% | pass |
+| F3 vs plain `headroom` | capacity 8.87 / 8.69 / 8.69 vs 8.87 / 8.87 / 8.87 (max 2.1%; the gap is the arrival CV, read as 1.1 from 5 s steps and 1.0 from 1 s samples) | within 10% | pass |
+| F4 logic | vllm-r1 TIGHT, vllm-r0 and vllm-r2 OK; fleet OK at +52%; 2 replicas needed (3 at the interval's low end); the note names vllm-r1 | as predicted | pass |
+| F5 `twin check` | measured attainment 100% / 96.9% / 100%, equal to a hand count from the same files; the twin said 100% / 98.9% / 100%; pass/fail agreement 3 of 3 | parser correct | pass |
+| F6 exporter | `kvscope_up 1`, `kvscope_fleet_replicas_needed 2`, fleet headroom 0.528 vs 0.524 | within 0.05 | pass, with a deviation (below) |
+
+The `twin check` table also shows where the twin is weaker. At 7.5 req/s it puts the p90 TTFT
+at 166 ms; the measured value is 201 ms. TPOT p90 is close: 25 vs 27 ms.
+
+**What went wrong on the way:**
+- **The first attempt (16:17) is discarded.** The script was started twice by mistake, 17 s
+  apart, and the two copies' containers collided. Nothing from it is used; it is kept on the
+  server as `fleet.bad`.
+- **The exporter's /metrics was read about 40 s late (F6 deviation).** In the valid run, the
+  script's `wait` also waited for the exporter, which never exits. The exporter's /metrics
+  was therefore read by hand at 16:39:57, about 40 s after the planned moment. Its estimate is
+  refreshed every 30 s, so it was computed within the load or within seconds of its end. The
+  script now waits for the specific processes.
+- **`fleet.txt` is not used for scoring.** The human-readable fleet output in `fleet.txt` was
+  produced after the load ended, so its 240 s window is partly idle and its rates are lower.
+  F1-F4 are scored on `fleet.json`, taken at 330 s as planned.
