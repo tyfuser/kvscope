@@ -30,7 +30,21 @@ per scenario started like its arm's calibrations ([run_truth.sh](run_truth.sh)).
 
 ## Predictions
 
-Not made yet (after the calibrations, before any truth).
+From each arm's three calibrations ([cal/](cal/)), committed before any truth (req/s):
+
+| scenario | workload | arm a (defaults) | arm b (--generation-config vllm) |
+|---|---|---|---|
+| R1 | 512 in / 1024 out tokens (lognormal) | 4.95 | 5.03 |
+| R2 | 2048 in / 128 out tokens (fixed) | 4.72 | 4.88 |
+| R3 | 1024 in / 512 out tokens (lognormal), bursty arrivals (CV 2) | 5.60 | 6.14 |
+| R4 | 384 in / 192 out tokens (lognormal) | 13.80 | 14.74 |
+| R5 | 6144 in / 256 out tokens (fixed) | 1.44 | 1.42 |
+| R6 | 256 in / 768 out tokens (lognormal) | 7.67 | 7.90 |
+| R7 | 1536 in / 384 out tokens (lognormal) | 4.75 | 4.92 |
+| R8 | 768 in / 96 out tokens (fixed) | 10.36 | 10.47 |
+
+Plan files (sha256, first 12): plan_a 5d70e8729ebd, plan_b 0149db8d8a73. The calibrations
+differ little: decode at batch 256 took 24.7 ms (a) and 24.0 ms (b) in the first pair.
 
 ## Result
 
