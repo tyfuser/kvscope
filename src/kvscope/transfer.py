@@ -24,8 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-# Dense BF16 tensor TFLOP/s, HBM TB/s, memory GB, from vendor datasheets. Only the A800 has
-# been checked against measurements in this repository.
+# Dense BF16 tensor TFLOP/s, memory TB/s, memory GB, from vendor datasheets. Checked against
+# measurements in this repository: A800 and RTX 5090 (docs/validation/rtx5090).
 GPUS: Dict[str, Tuple[float, float, float]] = {
     "A800": (312.0, 2.039, 80.0),
     "A100": (312.0, 2.039, 80.0),  # 80 GB SXM
@@ -38,10 +38,16 @@ GPUS: Dict[str, Tuple[float, float, float]] = {
     "L40S": (362.0, 0.864, 48.0),
     "A10": (125.0, 0.6, 24.0),
     "B200": (2250.0, 8.0, 180.0),
-    # GeForce: dense BF16 tensor rate with FP32 accumulate (what PyTorch matmuls use) is half
-    # the FP16-accumulate datasheet figure.
-    "RTX5090": (104.8, 1.792, 32.0),
-    "RTX4090": (82.6, 1.008, 24.0),
+    # Dense BF16 tensor rate with FP32 accumulate (what PyTorch matmuls use), from the RTX
+    # Blackwell architecture whitepaper, appendix A. (Until 2026-12-16 these two held the
+    # non-tensor FP32 rate, half of it; the RTX 5090 round showed the error.)
+    "RTX5090": (209.5, 1.792, 32.0),
+    "RTX4090": (165.2, 1.008, 24.0),
+    # Workstation cards: FP32 accumulate runs at the full rate. RTX PRO 5000 Blackwell: 2064
+    # FP4 AI TOPS (sparse) / 8, as for the RTX PRO 6000 in the RTX Blackwell PRO whitepaper;
+    # 1.344 TB/s (384-bit, 28 Gbps). RTX 5880 Ada: 1108.4 FP8 TFLOPS (sparse) / 4; 960 GB/s.
+    "RTXPRO5000": (258.0, 1.344, 72.0),
+    "RTX5880ADA": (277.1, 0.96, 48.0),
 }
 BW_EFFICIENCY = 0.88  # decode weight reads, A800 fit (see module docstring)
 _DTYPE_BYTES = {"bfloat16": 2, "float16": 2, "float32": 4, "float8": 1, "fp8": 1, "int8": 1}
