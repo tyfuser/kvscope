@@ -7,8 +7,8 @@ From a set of them:
 - `interval(pred)` is a split-conformal interval: with n points, the k-th smallest absolute
   log error, k = ceil((n + 1) * coverage), scales the prediction up and down. If a new
   scenario is like the validated ones (exchangeable), it falls inside with probability at
-  least `coverage`. Built-in points are Qwen2.5 on one A800 with vLLM 0.32; on other
-  hardware, run `kvscope validate` and pass its file, so the points are your own.
+  least `coverage`. Built-in points are Qwen2.5 and Llama-3-8B on A800 and RTX 5090
+  with vLLM 0.32; elsewhere, run `kvscope validate` and pass its file, so the points are your own.
 - `correction(points)` is the median log error: the twin's systematic bias on a server. It
   is applied only to a user's own points (at least MIN_FOR_CORRECTION of them), so the twin
   corrects itself from what `kvscope validate` measured there.
@@ -52,6 +52,7 @@ RM = "Vidur rematch (2026-12-15)"
 CX = "calibrate fix H3b (2026-12-15)"
 TP = "TP=2 own calibrations (2026-12-15)"
 PX = "prefix caching (2026-12-15)"
+G5 = "RTX 5090 (2026-12-16)"
 # Every check of the twin as it now is, predicted before measuring: the confirmation of the
 # last model change (no arrival cost), and the earlier 7B checks, whose calibrations fitted
 # an arrival cost of about 0, so that change leaves their predictions as they were; and the
@@ -99,6 +100,22 @@ BUILTIN: Tuple[ValidationPoint, ...] = (
     _p("P2", PX, "Llama-3-8B", "1024/256 lognormal, 512-token prefix x 1", 7.56, 7.50),
     _p("P3", PX, "Llama-3-8B", "4096/256, 3072-token prefix x 16", 3.27, 4.18),
     _p("P4", PX, "Llama-3-8B", "768/96, 256-token prefix x 64", 11.42, 12.09),
+    _p("L3R1", G5, "Llama-3-8B", "RTX 5090, rematch R1", 3.00, 3.12),
+    _p("L3R2", G5, "Llama-3-8B", "RTX 5090, rematch R2", 3.68, 3.73),
+    _p("L3R3", G5, "Llama-3-8B", "RTX 5090, rematch R3", 3.78, 4.82),
+    _p("L3R4", G5, "Llama-3-8B", "RTX 5090, rematch R4", 12.62, 11.61),
+    _p("L3R5", G5, "Llama-3-8B", "RTX 5090, rematch R5", 1.03, 1.13),
+    _p("L3R6", G5, "Llama-3-8B", "RTX 5090, rematch R6", 5.79, 6.23),
+    _p("L3R7", G5, "Llama-3-8B", "RTX 5090, rematch R7", 3.60, 3.35),
+    _p("L3R8", G5, "Llama-3-8B", "RTX 5090, rematch R8", 8.91, 8.53),
+    _p("Q7R2", G5, "Qwen2.5-7B", "RTX 5090, rematch R2", 4.59, 4.10),
+    _p("Q7R4", G5, "Qwen2.5-7B", "RTX 5090, rematch R4", 16.03, 13.71),
+    _p("Q7R6", G5, "Qwen2.5-7B", "RTX 5090, rematch R6", 8.55, 8.09),
+    _p("Q7R8", G5, "Qwen2.5-7B", "RTX 5090, rematch R8", 10.64, 10.09),
+    _p("Q15R1", G5, "Qwen2.5-1.5B", "RTX 5090, rematch R1", 13.81, 13.43),
+    _p("Q15R3", G5, "Qwen2.5-1.5B", "RTX 5090, rematch R3", 18.60, 17.32),
+    _p("Q15R5", G5, "Qwen2.5-1.5B", "RTX 5090, rematch R5", 5.80, 5.35),
+    _p("Q15R7", G5, "Qwen2.5-1.5B", "RTX 5090, rematch R7", 16.85, 14.66),
 )
 
 

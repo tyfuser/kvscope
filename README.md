@@ -67,7 +67,7 @@ the server, and uses only the Python standard library.
 
 Every number here was **pre-registered**: predictions committed to this repository before the
 scenarios were measured, then scored as they stood, failures included. One table, used
-everywhere: all 40 checks of the twin as it now is, on a server calibrated directly.
+everywhere: all 56 checks of the twin as it now is, on a server calibrated directly.
 
 | round (2026-12) | scenarios | mean error | worst |
 |---|---|---|---|
@@ -79,10 +79,11 @@ everywhere: all 40 checks of the twin as it now is, on a server calibrated direc
 | after the calibration fix (Llama-3-8B) | 8 | 4.2% | 12.5% |
 | tensor parallel, TP=2 (Llama-3-8B) | 4 | 4.6% | 7.5% |
 | shared-prefix workloads (Llama-3-8B) | 4 | 10.6% | 21.7% |
-| **all** | **40** | **6.9%** (median 5.6%) | 36 of 40 within 15% |
+| **RTX 5090**, second machine (Llama-3-8B, Qwen2.5-7B/1.5B) | 16 | 8.5% | 21.5% |
+| **all** | **56** | **7.4%** (median 5.8%) | 50 of 56 within 15% |
 
-- **The 80% interval** is built from these 40 points. In a time-ordered backtest (each round's
-  interval built only from earlier rounds) it held 75% of the truths, not 80%
+- **The 80% interval** is built from these 56 points. In a time-ordered backtest (each round's
+  interval built only from earlier rounds) it held 77% of the truths, not 80%
   ([intervals](docs/validation/intervals/README.md)). The twin under-predicts more often than
   it over-predicts.
 - **Against [Vidur](https://github.com/microsoft/vidur)**, on the same 16 Llama-3-8B scenarios:
@@ -94,8 +95,10 @@ everywhere: all 40 checks of the twin as it now is, on a server calibrated direc
   carrying a calibration to another TP size (13-16%, and the wrong call on TP2 vs two
   replicas); bursty-traffic losses (predicted -54%, measured -37%). Those features are marked
   experimental.
-- **Tested setup:** A800, vLLM 0.32, Qwen2.5-0.5B/1.5B/7B and Llama-3-8B, synthetic length
-  distributions. A round on RTX 5090 (Blackwell) is next. Elsewhere, `kvscope twin check` and
+- **Tested setup:** A800 and RTX 5090 (each calibrated on itself), vLLM 0.32,
+  Qwen2.5-0.5B/1.5B/7B and Llama-3-8B, synthetic length distributions. Carrying an A800
+  calibration to the 5090 (`--gpu`) failed: 58% too low
+  ([rtx5090](docs/validation/rtx5090/README.md)). Elsewhere, `kvscope twin check` and
   `kvscope validate` run the same kind of check on your server.
 
 Everything, with the scripts that score it, is in [docs/validation/](docs/validation/).
@@ -512,8 +515,8 @@ The dashboard, `tune` and `prefix-xray` run against both engines. `autotune`, th
 
 ## Limits
 
-- **The twin has only been tested in one setup:** A800 GPUs, vLLM 0.32, a single GPU per
-  server, synthetic length distributions, and the models Qwen2.5-0.5B/1.5B/7B and
+- **The twin has been tested in two setups:** A800 and RTX 5090, vLLM 0.32, a single GPU per
+  server (plus TP=2 on A800), synthetic length distributions, and the models Qwen2.5-0.5B/1.5B/7B and
   Llama-3-8B. On anything else, check it with `validate` before trusting it.
 - **Calibration needs an otherwise idle server;** `twin calibrate` waits for one and refuses
   a busy one. One calibration varies by about 2%; sessions on different GPUs and hours varied

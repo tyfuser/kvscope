@@ -5,7 +5,7 @@ An outside review pointed at three rounds where the twin's 80% interval missed: 
 record instead of the worst rounds.
 
 **Data.** [points.json](points.json): every pre-registered check of the twin as it now is,
-40 points in 8 rounds, in time order. Transfer predictions (`--tp`, `--gpu`) are left out:
+56 points in 9 rounds, in time order (the RTX 5090 round added 2026-12-16). Transfer predictions (`--tp`, `--gpu`) are left out:
 they are experimental and not covered by the interval.
 
 **Backtest.** [backtest.py](backtest.py) builds each round's interval only from the rounds
@@ -28,6 +28,10 @@ TP=2 calibrated directly 4/4, prefix caching 2/4.
   +0.04). The twin is conservative more often than not.
 - No method is clearly better on 32 points; choosing the best of three on these same points
   would fit the noise. kvscope keeps method A, now built from all 40 points (about +-14%).
+
+**Update, RTX 5090 round.** Predicted with the 40-point interval, it held 13 of 16 truths.
+All rounds: method A 37 of 48 (77%), B 38 of 48 (79%). Built from all 56 points, A stays at
++-14.3%.
 
 **What changed.** The built-in points behind every interval went from 24 to 40, failed
 rounds included, and the output says how many. Documentation says "80% nominal, 75% in a

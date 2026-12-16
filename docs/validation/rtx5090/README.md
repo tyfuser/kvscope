@@ -73,6 +73,65 @@ The A800 transfer predicts 2-3x less than the 5090's own calibrations, mostly be
 datasheet compute figure makes prefill three times slower than on the A800. It is left as
 written.
 
-## Result
+## Result (2026-12-16)
 
-Not run yet.
+**G1, G2 and G3 pass; G4 fails.** Scored from the committed plans with
+`kvscope validate score` (req/s, error = predicted / measured - 1):
+
+| model | scenario | predicted | measured | error | inside 80% | from A800 | error |
+|---|---|---|---|---|---|---|---|
+| l3 | R1 | 3.00 | 3.12 | -3.9% | yes | 1.83 | -41.5% |
+| l3 | R2 | 3.68 | 3.73 | -1.5% | yes | 1.22 | -67.3% |
+| l3 | R3 | 3.78 | 4.82 | -21.5% | no | 1.58 | -67.1% |
+| l3 | R4 | 12.62 | 11.61 | +8.7% | yes | 4.44 | -61.8% |
+| l3 | R5 | 1.03 | 1.13 | -9.0% | yes | 0.34 | -70.0% |
+| l3 | R6 | 5.79 | 6.23 | -7.1% | yes | 2.84 | -54.3% |
+| l3 | R7 | 3.60 | 3.35 | +7.2% | yes | 1.48 | -55.8% |
+| l3 | R8 | 8.91 | 8.53 | +4.5% | yes | 2.12 | -75.2% |
+| q7 | R2 | 4.59 | 4.10 | +11.9% | yes | 1.42 | -65.4% |
+| q7 | R4 | 16.03 | 13.71 | +16.9% | no | 5.65 | -58.8% |
+| q7 | R6 | 8.55 | 8.09 | +5.7% | yes | 4.00 | -50.5% |
+| q7 | R8 | 10.64 | 10.09 | +5.4% | yes | 2.57 | -74.5% |
+| q15 | R1 | 13.81 | 13.43 | +2.8% | yes | 9.20 | -31.5% |
+| q15 | R3 | 18.60 | 17.32 | +7.4% | yes | 8.78 | -49.3% |
+| q15 | R5 | 5.80 | 5.35 | +8.3% | yes | 2.13 | -60.1% |
+| q15 | R7 | 16.85 | 14.66 | +14.9% | no | 8.43 | -42.5% |
+
+- **G1 passes:** mean absolute error 8.5% over 16 (bias +3.2%; 14 of 16 within 15%).
+- **G2 passes:** 13 of 16 inside the 80% interval (81%).
+- **G3 passes:** Llama-3-8B 7.9% (bias -2.8%), Qwen2.5-7B 10.0% (+10.0%), Qwen2.5-1.5B
+  8.4% (+8.4%). Both Qwen models are over-predicted on all 8 of their scenarios, Llama-3-8B
+  is not. Not explained yet.
+- **G4 fails:** the A800 -> 5090 transfer is off by 57.9% (all 16 too low). `--gpu` stays
+  experimental. The cause is visible in the calibrations: the transfer used the datasheet's
+  104.8 TFLOPS (BF16 with FP32 accumulate), so it made prefill three times slower than on the
+  A800, but the 5090 calibrations measure prefill at 0.88x the A800's speed (Llama-3-8B, 2056
+  tokens: 162 ms vs 143 ms, about 200 TFLOPS achieved) and batch-1 decode slightly faster
+  (10.0 vs 10.9 ms). Measured capacities of Llama-3-8B on the two GPUs are within 15% of each
+  other on all 8 scenarios. The datasheet figure is not changed here: a new figure needs its
+  own pre-registered check. The RTX 4090 figure in `transfer.py` may have the same problem.
+
+**What went wrong in the measurement, and was redone unchanged.**
+- l3 R2: its server ran out of GPU memory at start-up because the previous server on the same
+  GPU had not released it yet ([runs/run_l3_R2_oom.log](runs/run_l3_R2_oom.log)). Rerun with
+  [run_truth_redo.sh](run_truth_redo.sh).
+- q15 R1: its server stalled; 7 of 8 probe requests timed out at concurrency 1 while the
+  engine reported nothing running, so it measured 0 req/s
+  ([runs/run_q15_R1_stall.log](runs/run_q15_R1_stall.log)). Rerun with
+  [run_truth_redo2.sh](run_truth_redo2.sh).
+
+**Load during measurement.** The truths were measured six at a time
+([runs/load.log](runs/load.log)). The machine owner's render jobs (Blender, on the CPU) started at 13:26, part-way through, and ran on and off: the load average rose from 4 to 36,
+and to 45 during the redos. The calibrations were taken on an idle host. Split by time,
+the six scenarios finished before 13:26 (l3 R4/R7, q7 R2/R4/R6, q15 R3) have a mean error of
+9.6% (bias +9.6%), the ten measured alongside the render jobs 7.9% (bias -0.7%). So the load
+did not cause the Qwen over-prediction. A planned post-hoc check, re-measuring q7 R4 and
+q15 R7 on an idle host ([run_truth_iso.sh](run_truth_iso.sh)), could not run: the render
+jobs had by then taken GPU 0 and the server failed to start. It is not part of the score.
+
+**What changes (as pre-registered).** G1 and G2 hold, so the README's accuracy table gains
+this round, and the tested setup names both GPUs. The 16 points join the built-in set
+(`validation.BUILTIN`, now 56) from which the 80% interval is built; with them it stays at
++-14.3%. In the time-ordered backtest
+([intervals](../intervals/README.md)) this round, scored with the interval it was predicted
+with, held 13 of 16; all rounds together 37 of 48 (77%).

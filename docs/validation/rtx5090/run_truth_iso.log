@@ -1,0 +1,6 @@
+iso start 14:31:02
+14:41:04 q7 R4 done load 66.60 55.50 41.03
+rtx5090/run_truth_iso.sh: line 17: kill: (2751068) - No such process
+14:51:10 q15 R7 done load 49.75 53.97 48.15
+rtx5090/run_truth_iso.sh: line 17: kill: (2809502) - No such process
+ISO-DONE 14:51:15

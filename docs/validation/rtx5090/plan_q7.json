@@ -2,7 +2,7 @@
  "kind": "kvscope-validation-plan",
  "version": 1,
  "kvscope_version": "0.7.0",
- "created": "2026-12-15T20:56:36-0800",
+ "created": "2026-12-15T22:58:35-0800",
  "calibrations": [
   {
    "file": "q7cal1.json",

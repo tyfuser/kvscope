@@ -1,0 +1,29 @@
+R6 seed 1: 256 in / 768 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.12 req/s,       99 tok/s
+  concurrency    2:   0.28 req/s,      183 tok/s
+  concurrency    4:   0.41 req/s,      317 tok/s
+  concurrency    8:   0.63 req/s,      532 tok/s
+  concurrency   16:   1.18 req/s,      908 tok/s
+  concurrency   32:   2.07 req/s,    1,686 tok/s
+  concurrency   64:   3.38 req/s,    2,544 tok/s
+  concurrency  128:   4.63 req/s,    3,557 tok/s
+  concurrency  256:   4.45 req/s,    3,505 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     1.39 req/s: attainment  100%, goodput   1.39 req/s (passed after 23s)
+     2.32 req/s: attainment  100%, goodput   2.32 req/s (passed after 40s)
+     3.24 req/s: attainment  100%, goodput   3.24 req/s (passed after 50s)
+     3.94 req/s: attainment  100%, goodput   3.94 req/s (passed after 49s)
+     4.63 req/s: attainment  100%, goodput   4.63 req/s (passed after 61s)
+     5.33 req/s: attainment  100%, goodput   5.33 req/s (passed after 65s)
+     6.93 req/s: attainment    2%, goodput   0.14 req/s (undecided after 90s)
+     6.13 req/s: attainment  100%, goodput   6.13 req/s (passed after 76s)
+     6.53 req/s: attainment  100%, goodput   6.53 req/s (passed after 62s)
+  confirming 6.53 req/s with a 87s minimum window
+     6.53 req/s: attainment   23%, goodput   1.50 req/s (undecided after 90s)
+  confirming 6.13 req/s with a 90s minimum window
+     6.13 req/s: attainment   97%, goodput   5.92 req/s (undecided after 90s)
+  narrowing 6.13-6.53 req/s with a 90s minimum window
+     6.33 req/s: attainment   20%, goodput   1.26 req/s (undecided after 90s)
+  sustains 6.13 req/s -> /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/l3/R6_s1.json
+measured -> /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/l3; now: kvscope validate score /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/plan_l3.json /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/l3

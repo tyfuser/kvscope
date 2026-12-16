@@ -1,0 +1,19 @@
+start 12:57:43
+13:06:20 l3 R4 done load 3.84 4.11 5.26
+13:14:39 q7 R2 done load 9.97 9.14 7.55
+13:18:00 l3 R7 done load 9.37 9.28 7.92
+13:19:23 q15 R3 done load 15.33 10.81 8.54
+13:24:58 q7 R4 done load 9.15 11.03 9.47
+13:26:28 q7 R6 done load 10.52 11.30 9.74
+13:27:57 q15 R5 done load 13.96 12.18 10.19
+13:30:36 l3 R8 done load 20.58 16.77 12.31
+13:30:41 l3 R5 done load 20.45 16.81 12.35
+13:34:32 l3 R1 done load 15.22 15.60 12.84
+13:35:21 q7 R8 done load 13.87 15.21 12.85
+13:44:40 l3 R2 done load 26.57 21.96 18.40
+rtx5090/run_truth.sh: line 16: kill: (2513234) - No such process
+13:49:47 q15 R7 done load 27.78 27.44 22.06
+14:06:40 l3 R6 done load 22.34 36.23 32.86
+14:12:13 q15 R1 done load 11.16 20.02 26.51
+14:13:14 l3 R3 done load 6.69 17.16 25.12
+TRUTH-DONE 14:13:21

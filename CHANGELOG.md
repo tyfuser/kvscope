@@ -112,10 +112,15 @@ All notable changes to this project are documented here. The format follows
   `twin link`, `twin --gpu / --tp / --from-tp / --link / --trace`, `headroom` and `exporter
   --online`, `agent`, `proxy`, `mcp`. Help leads with the core: calibrate, predict, report,
   check, tune. `compare` is listed under `tune --baseline`.
-- **Intervals from all 40 pre-registered checks** (was 24), failed rounds included. A
+- **Intervals from all pre-registered checks** (40, was 24; 56 with the RTX 5090 round), failed rounds included. A
   time-ordered backtest puts their real coverage at 75% for a nominal 80%
   (docs/validation/intervals).
 - README rewritten around calibrate -> predict -> check, with one accuracy table.
+- **Validated on a second machine, RTX 5090** (pre-registered, docs/validation/rtx5090):
+  16 scenarios over Llama-3-8B, Qwen2.5-7B and Qwen2.5-1.5B, 8.5% mean error, 13 of 16
+  inside the 80% interval. The points join the built-in set (56 now; interval still +-14.3%).
+  Carrying A800 calibrations there with `--gpu` failed (58% too low; the datasheet compute
+  figure is about half what the 5090 achieves), so `--gpu` stays experimental.
 
 - `tune` and `validate run` now confirm the answer with windows of at least 150 arrivals
   (`--confirm-requests 150`; 0 turns it off). Pre-registered in docs/validation/window: on a

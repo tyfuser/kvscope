@@ -320,6 +320,123 @@
      "measured": 12.086500000000001
     }
    ]
+  },
+  {
+   "source": "RTX 5090 (2026-12-16)",
+   "points": [
+    {
+     "key": "L3R1",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R1",
+     "predicted": 2.999763947796793,
+     "measured": 3.1225
+    },
+    {
+     "key": "L3R2",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R2",
+     "predicted": 3.6758673356822364,
+     "measured": 3.73
+    },
+    {
+     "key": "L3R3",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R3",
+     "predicted": 3.7799048986850474,
+     "measured": 4.817
+    },
+    {
+     "key": "L3R4",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R4",
+     "predicted": 12.619744146453986,
+     "measured": 11.614
+    },
+    {
+     "key": "L3R5",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R5",
+     "predicted": 1.0258148987581839,
+     "measured": 1.1275
+    },
+    {
+     "key": "L3R6",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R6",
+     "predicted": 5.787090399901016,
+     "measured": 6.228
+    },
+    {
+     "key": "L3R7",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R7",
+     "predicted": 3.595159669629334,
+     "measured": 3.3535
+    },
+    {
+     "key": "L3R8",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R8",
+     "predicted": 8.907723957315994,
+     "measured": 8.526
+    },
+    {
+     "key": "Q7R2",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R2",
+     "predicted": 4.585490326712467,
+     "measured": 4.0975
+    },
+    {
+     "key": "Q7R4",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R4",
+     "predicted": 16.027858507880335,
+     "measured": 13.712
+    },
+    {
+     "key": "Q7R6",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R6",
+     "predicted": 8.545827213272478,
+     "measured": 8.0875
+    },
+    {
+     "key": "Q7R8",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R8",
+     "predicted": 10.640862508398648,
+     "measured": 10.091999999999999
+    },
+    {
+     "key": "Q15R1",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R1",
+     "predicted": 13.808604419251594,
+     "measured": 13.4345
+    },
+    {
+     "key": "Q15R3",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R3",
+     "predicted": 18.601611536914838,
+     "measured": 17.320999999999998
+    },
+    {
+     "key": "Q15R5",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R5",
+     "predicted": 5.79508644480067,
+     "measured": 5.35
+    },
+    {
+     "key": "Q15R7",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R7",
+     "predicted": 16.851220658640557,
+     "measured": 14.665
+    }
+   ]
   }
  ]
 }
