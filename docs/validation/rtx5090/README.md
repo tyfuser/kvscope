@@ -120,6 +120,14 @@ written.
   ([runs/run_q15_R1_stall.log](runs/run_q15_R1_stall.log)). Rerun with
   [run_truth_redo2.sh](run_truth_redo2.sh).
 
+**A mismatch in the plan hashes, explained.** `plan_q7.json` as committed hashes to
+7e1860aec6f9, not the 3b4dd6cd5293 listed above. A second run of `make_plans.py` rewrote it
+between hashing and committing; it changed only the `created` time (20:56:36 -0800). The
+predictions are the same: the file's own `predictions_sha256` (22ca75522647) covers them, and
+they equal the table above. The commit (20:56:36 -0800) precedes the first truth measurement
+(12:57:43 +0800 = 20:57:43 -0800, [run_truth.log](run_truth.log)). The other five plan files
+hash as listed.
+
 **Load during measurement.** The truths were measured six at a time
 ([runs/load.log](runs/load.log)). The machine owner's render jobs (Blender, on the CPU) started at 13:26, part-way through, and ran on and off: the load average rose from 4 to 36,
 and to 45 during the redos. The calibrations were taken on an idle host. Split by time,
