@@ -32,8 +32,12 @@ calibrations per model (A800, RTX 5090):
 - **m1**, `transfer` with datasheet roofline ratios (what `--gpu` does);
 - **m2**, speed as on the source, the target's memory (only the KV cache size changes).
 
-**Stage 2, later:** three calibrations per model on each target; the twin's own predictions
-committed before any truth is measured (as in the RTX 5090 round).
+**Stage 2, unattended** ([night.sh](night.sh), from 03:00 +0800 on 2026-12-17, once the host
+has been idle for 10 minutes): three calibrations per model on each target; the twin's own
+predictions written on the host by [make_own_plans.py](make_own_plans.py) and their sha256
+logged before any truth is measured (they are committed here afterwards, with that log); then
+the 16 truths. The hosts are shared with another benchmark: every server start waits until it
+is not running, and the log records load and its processes for each step.
 
 **Criteria, fixed now.** Per target GPU, over its 16 scenarios:
 - **T1.** m1 from the RTX 5090 (the nearer source: same generation for the PRO 5000, GDDR
