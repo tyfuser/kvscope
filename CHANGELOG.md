@@ -107,6 +107,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Fewer, clearer commands.** Features that are unvalidated or failed their own test run
+  only with `--experimental`, and say why and where the evidence is: `twin advise`,
+  `twin link`, `twin --gpu / --tp / --from-tp / --link / --trace`, `headroom` and `exporter
+  --online`, `agent`, `proxy`, `mcp`. Help leads with the core: calibrate, predict, report,
+  check, tune. `compare` is listed under `tune --baseline`.
+- **Intervals from all 40 pre-registered checks** (was 24), failed rounds included. A
+  time-ordered backtest puts their real coverage at 75% for a nominal 80%
+  (docs/validation/intervals).
+- README rewritten around calibrate -> predict -> check, with one accuracy table.
+
 - `tune` and `validate run` now confirm the answer with windows of at least 150 arrivals
   (`--confirm-requests 150`; 0 turns it off). Pre-registered in docs/validation/window: on a
   KV-bound, heavy-tailed workload it removes lucky high passes (1.76 → 1.62 req/s against a

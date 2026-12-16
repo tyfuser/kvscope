@@ -1,7 +1,7 @@
 <h1 align="center">kvscope</h1>
 
 <p align="center">
-  Capacity planning and debugging for vLLM and SGLang servers.
+  Predict a vLLM server's capacity under your latency SLOs, and what limits it, from a 2-minute calibration.
 </p>
 
 <p align="center">
@@ -11,85 +11,94 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
-## The problem
+## In one minute
 
-You serve a model with vLLM. Sooner or later someone asks how many requests per second
-this GPU can take before latency gets bad. The follow-up questions come right after:
-- why not more?
-- which flag would help?
-- what happens if prompts get twice as long?
-- what if we switch to a bigger model?
-- how many GPUs do we need for next month's peak?
+Calibrate a vLLM server once (about 2 minutes, on an idle replica). After that, kvscope
+answers "how many requests per second, under my latency SLOs, and what limits it?" for
+workloads and flags you haven't run, in about 5 seconds each, without touching the GPU:
 
-The usual way to answer is a load test:
-1. Pick a rate, run `vllm bench serve`, and look at p90 latency.
-2. Try another rate.
-3. Restart with different flags and do it again.
+```console
+$ kvscope twin predict cal.json --input-len 1024 --output-len 256 --slo-ttft 2 --slo-tpot 0.1
+  max-num-seqs  1024  max-num-batched-tokens   8192:     8.55 req/s  80% interval 7.48-9.77
+limited by: total token throughput (the server is saturated)
+  15% more traffic and the running batch grows from ~88 to ~457 ... Looser SLOs buy little here
+```
 
-Each question costs an hour or more of GPU time, and the answers are noisier than they
-look. Run the same 7B server twice and you can get 6.6 req/s one time and 8.4 the next.
+On real GPUs, with the predictions committed before anything was measured: halving the
+prompts was predicted to add 71% capacity and measured at +74%; more KV memory was predicted
+to add nothing and measured at nothing ([knobs](docs/validation/knobs-results.md)).
 
-Monitoring doesn't help much either. `nvidia-smi` shows 90% memory whether the server is
-fine or thrashing, because the engine reserves its KV cache at startup.
+Check it on your own server, with no GPU time, against `vllm bench serve` runs you already
+have: `kvscope twin check cal.json bench-*.json`.
 
-kvscope is a command-line tool for these questions. It does three things:
+Try it without a GPU:
 
-1. **Measure.** `tune` finds the highest request rate a server sustains while your latency
-   SLOs hold, and names what stops it from going higher: KV memory, the batch cap, prefill or
-   decode.
-2. **Predict.** `twin` calibrates a server in about two minutes, then simulates vLLM's
-   scheduler to predict that same number:
-   - for workloads you haven't run;
-   - for flags you haven't tried;
-   - for bursty traffic.
+```bash
+uvx kvscope twin predict --demo --input-len 1024 --output-len 256
+uvx kvscope twin report --demo --input-len 1024 --output-len 256 --out report.html
+```
 
-   A what-if takes seconds instead of a load test.
-3. **Watch.** In production, `headroom` reads the server's `/metrics` and tells you how much
-   more of today's traffic fits before the SLOs break, with no load test. The same numbers go
-   to a live page and to Prometheus.
+## Why
 
-kvscope talks to the server through its OpenAI API and its Prometheus `/metrics`. Nothing
-gets installed on the server, and kvscope itself uses only the Python standard library.
+Someone asks how many requests per second this GPU takes before latency gets bad, then:
+why not more, which flag would help, what if prompts double, how many GPUs for next month's
+peak. The usual answer is a load test per question: an hour or more of GPU time each, and
+noisier than it looks (the same 7B server measured 6.6 req/s one time and 8.4 the next).
+
+kvscope does three things:
+
+1. **Predict** (`twin`): calibrate once, then simulate vLLM v1's scheduler (chunked
+   prefill, the batch cap, KV blocks and preemption, prefix caching, the API server as its own
+   CPU queue) to predict SLO capacity, what limits it, and what each knob is worth.
+2. **Measure** (`tune`): find the highest rate the server itself sustains under your SLOs,
+   with open-loop arrivals, latency counted from the scheduled send time, and long
+   confirmation windows, and name the bottleneck from the scheduler's metrics.
+3. **Check** (`twin check`, `validate`): score the twin against measurements on your hardware.
+
+It talks to the server through its OpenAI API and Prometheus `/metrics`, installs nothing on
+the server, and uses only the Python standard library.
 
 <p align="center">
   <a href="docs/examples/twin-report-7b.html"><img src="docs/img/twin-report.png" alt="kvscope twin report for Qwen2.5-7B on an A800" width="860"></a>
   <br><sub><code>kvscope twin report</code> for Qwen2.5-7B on one A800: what it sustains, what limits it, what each flag is worth. <a href="docs/examples/twin-report-7b.html">The page</a> is a single HTML file.</sub>
 </p>
 
-## Does the prediction hold up?
+## How accurate is it?
 
-A simulator is only useful if its numbers are right. So every accuracy claim below was
-**pre-registered**:
-1. The predictions were committed to this repository before the scenarios were measured.
-2. The scenarios were then measured on real GPUs.
-3. The predictions were scored as they stood, failures included.
+Every number here was **pre-registered**: predictions committed to this repository before the
+scenarios were measured, then scored as they stood, failures included. One table, used
+everywhere: all 40 checks of the twin as it now is, on a server calibrated directly.
 
-- **Against [Vidur](https://github.com/microsoft/vidur)** (Microsoft's LLM inference
-  simulator): two rounds of eight scenarios each, on Llama-3-8B.
+| round (2026-12) | scenarios | mean error | worst |
+|---|---|---|---|
+| held-out set 4 (Qwen2.5-7B) | 2 | 3.7% | 5.8% |
+| bursty traffic, CV 1 (7B) | 2 | 3.8% | 5.9% |
+| knob changes (7B) | 4 | 7.1% | 12.3% |
+| four models, 0.5B to 8B | 8 | 6.9% | 15.5% |
+| Vidur rematch (Llama-3-8B) | 8 | 10.4% | 25.1% |
+| after the calibration fix (Llama-3-8B) | 8 | 4.2% | 12.5% |
+| tensor parallel, TP=2 (Llama-3-8B) | 4 | 4.6% | 7.5% |
+| shared-prefix workloads (Llama-3-8B) | 4 | 10.6% | 21.7% |
+| **all** | **40** | **6.9%** (median 5.6%) | 36 of 40 within 15% |
 
-  | | kvscope | Vidur |
-  |---|---|---|
-  | Mean error, round 1 | **10.0%** | 13.0% |
-  | Mean error, round 2 | **10.3%** | 16.4% |
-  | Closer to the measurement | 12 of 16 scenarios | the other 4 |
-  | Time per prediction | about 5 seconds | about 5 minutes |
+- **The 80% interval** is built from these 40 points. In a time-ordered backtest (each round's
+  interval built only from earlier rounds) it held 75% of the truths, not 80%
+  ([intervals](docs/validation/intervals/README.md)). The twin under-predicts more often than
+  it over-predicts.
+- **Against [Vidur](https://github.com/microsoft/vidur)**, on the same 16 Llama-3-8B scenarios:
+  10.0% vs 13.0% and 10.3% vs 16.4% mean error. Caveat: kvscope was calibrated on the A800,
+  Vidur used its shipped A100 profiles; Vidur was closer on 4 of the 16.
+- **The ground truth itself is noisy:** repeated `tune` runs of one server differ by 3-10%,
+  so errors much below that cannot be told apart.
+- **What failed:** three early held-out sets (15-17% error) before their causes were fixed;
+  carrying a calibration to another TP size (13-16%, and the wrong call on TP2 vs two
+  replicas); bursty-traffic losses (predicted -54%, measured -37%). Those features are marked
+  experimental.
+- **Tested setup:** A800, vLLM 0.32, Qwen2.5-0.5B/1.5B/7B and Llama-3-8B, synthetic length
+  distributions. A round on RTX 5090 (Blackwell) is next. Elsewhere, `kvscope twin check` and
+  `kvscope validate` run the same kind of check on your server.
 
-  Vidur needs no calibration, but it relies on GPU profiles it ships; here its A100 profiles
-  stood in for the A800, which has the same compute and memory bandwidth.
-- **The 24 checks behind the default confidence interval:** mean error 7.6%, and 21 of 24
-  within 15%.
-- **What hasn't worked:**
-  - In round 2, kvscope's 80% intervals covered only 3 of the 8 scenarios. The calibration
-    session behind those predictions ran about 10% low on everything. Calibrations of the
-    same server taken later that day scored 4.5%. How much calibration sessions drift is
-    being measured now ([drift](docs/validation/drift/README.md)).
-  - Three earlier held-out sets missed, at 15-17% mean error, before the causes were found
-    and fixed.
-
-All of it is in [docs/validation/](docs/validation/), including the scripts that score it.
-
-The tested setup: A800 GPUs, vLLM 0.32, and the models Qwen2.5-0.5B/1.5B/7B and Llama-3-8B.
-On other hardware, `kvscope validate` runs the same kind of check on your own server.
+Everything, with the scripts that score it, is in [docs/validation/](docs/validation/).
 
 ## Install
 
@@ -97,33 +106,26 @@ On other hardware, `kvscope validate` runs the same kind of check on your own se
 pipx install kvscope        # or: uv tool install kvscope   /   pip install kvscope
 ```
 
-Python 3.9+. To try it without a GPU:
-
-```bash
-uvx kvscope twin report --demo     # the twin's report, from calibrations that ship with kvscope
-uvx kvscope --demo                 # the live dashboard, on a scripted workload
-```
+Python 3.9+.
 
 ## Which command answers what
 
 | Question | Command |
 |---|---|
-| What's happening in my server right now? | `kvscope` (live dashboard) |
-| How many req/s does it sustain under my SLOs, and what limits it? | `kvscope tune` |
-| Same, for workloads and flags I haven't run | `kvscope twin calibrate`, then `twin predict` / `twin report` |
+| How many req/s under my SLOs, what limits it, for workloads and flags I haven't run? | `kvscope twin calibrate`, then `twin predict` / `twin report` |
 | Is the twin right on my server? | `kvscope twin check` (your `vllm bench serve` runs), `kvscope validate` |
-| How many replicas for a peak, at what cost per million tokens? | `kvscope twin plan` |
+| What does the server itself sustain, and why not more? | `kvscope tune` |
 | How much more of today's production traffic fits? | `kvscope headroom`, `kvscope exporter` |
-| How many replicas does the fleet need right now? (Kubernetes) | `kvscope headroom --prometheus`, `kvscope exporter --prometheus` |
-| Find better flags for me | `kvscope autotune -- <your serve command>` |
-| Where does a step's time go: weights, KV cache or CPU? | `kvscope profile` |
-| fp8, TP or a new GPU: which is worth it? | `kvscope twin advise` |
+| Did this upgrade cost capacity? (CI) | `kvscope tune --baseline` |
+| Find better flags for me | `kvscope autotune -- <your serve command>` (slow: 15-45 min) |
 | Is config B really better than A, or is it noise? | `kvscope ab` |
-| Did this upgrade cost capacity? (CI) | `kvscope tune --baseline`, `kvscope compare` |
-| Why is prefix caching not hitting? | `kvscope prefix-xray`, `kvscope proxy` |
-| Does the server recover after a burst of agent sessions? | `kvscope agent` |
+| Where does a step's time go? | `kvscope profile` |
+| Why is prefix caching not hitting? | `kvscope prefix-xray` |
+| What's happening in my server right now? | `kvscope` (live dashboard) |
 
-`kvscope --help` lists them all.
+**Experimental** (they run only with `--experimental`, and say why): `twin advise`
+(fp8 / GPU / TP gains, roofline estimates), `twin --gpu` and `--tp` transfer, `twin --trace`,
+`headroom --online`, `agent`, `proxy`, `mcp`.
 
 ## `tune`: what a server sustains, and why not more
 
@@ -197,8 +199,8 @@ Other ways to use it:
 - `twin predict cal.json --max-num-seqs 32,1024` compares configs from the command line.
 - `twin plan cal.json --peak-rate 120 --gpu-hour-cost 2` turns a peak rate into replicas,
   GPUs and a cost per million output tokens.
-- `--trace` replays a recorded trace (Mooncake JSONL, BurstGPT CSV) instead of synthetic
-  lengths and Poisson arrivals. This is new and not yet checked against a measurement.
+- `--trace --experimental` replays a recorded trace (Mooncake JSONL, BurstGPT CSV) instead
+  of synthetic lengths and Poisson arrivals. Not yet checked against a measurement.
 - With several calibration files, you get a range instead of a single number.
 
 Every number is a prediction with an 80% interval. Confirm the config you pick with
@@ -206,7 +208,7 @@ Every number is a prediction with an 80% interval. Confirm the config you pick w
 
 **Another model or GPU, without calibrating it.** Use `--as-model` to carry a calibration over
 to a model you haven't calibrated: pass its `config.json`, plus the calibrated model's with
-`--from-config`. `--gpu H100` does the same for another GPU. Each part of the step time is
+`--from-config`. `--gpu H100 --experimental` does the same for another GPU (unvalidated). Each part of the step time is
 scaled by how its roofline bound changes:
 - weights read per step;
 - compute per token;
@@ -255,32 +257,21 @@ Checked on live vLLM in two pre-registered rounds
 **Shared prefixes.** With `--prefix-len N --prefix-groups K`, every prompt starts with
 one of K fixed texts of N tokens, like a system prompt. Mooncake traces carry their own prefix
 hashes. The twin models vLLM's prefix cache: hits skip prefill and share KV, and unused
-entries are evicted least recently used first. A 1536-token shared prefix on 2048-token
-prompts roughly doubles Llama-3-8B's predicted capacity. This is pre-registered, not yet
-measured.
+entries are evicted least recently used first. Pre-registered on Llama-3-8B: 10.6% mean
+error, against 43.8% for the same twin without prefix modelling; its intervals held only 2 of
+4 truths, both misses on the longest prefixes ([prefix](docs/validation/prefix/README.md)).
 
-**Tensor parallelism.** `--tp 2 --from-config config.json` predicts the same model at TP=2
-from a TP=1 calibration. It splits the weights, compute and KV heads, and adds the
-all-reduce cost. `kvscope twin link` fits that cost from one model calibrated at TP=1 and
-TP=2 on your cluster. A TP server can also be calibrated directly.
+**Tensor parallelism.** Calibrate the TP server directly: at TP=2 that scored 4.6% mean
+error ([tp](docs/validation/tp/README.md)). Carrying a TP=1 calibration to TP=2
+(`--tp 2 --experimental`) scored 13-16% and called TP2 vs two replicas wrong on one of three
+scenarios, so it is experimental.
 
-**What is worth doing?** `kvscope twin advise` ranks the levers for your workload and SLO,
-per GPU: fp8 weights, fp8 KV cache, TP2 vs two replicas, another GPU.
+**What is worth doing?** `kvscope twin advise --experimental` estimates per-GPU gains from
+fp8 weights, an fp8 KV cache, TP2 vs two replicas and other GPUs, by roofline. None of these
+is checked against measured gains yet, so do not buy hardware on them; confirm with `kvscope ab`.
 
-```
-kvscope twin advise · Meta-Llama-3-8B-Instruct on A800 · 1024 in / 256 out tokens (fixed)
-  now                                            6.08 req/s   (gains are per GPU)
-  move to H100                                  14.49 req/s  +138%
-  fp8 weights + fp8 KV cache                     8.49 req/s   +40%
-  fp8 KV cache (--kv-cache-dtype fp8)            7.31 req/s   +20%
-  fp8 weights (--quantization fp8)               7.15 req/s   +18%
-  TP2 instead of 2 replicas                     11.47 req/s    -6%
-```
-
-These are roofline estimates, not yet checked against measured gains.
-
-**Calibration drift.** With `--online` (and `--watch`), `headroom` keeps correcting the
-twin from live traffic. Each window it compares the live mean TPOT with what the twin
+**Calibration drift.** With `--online --experimental` (and `--watch`), `headroom` keeps
+correcting the twin from live traffic. Each window it compares the live mean TPOT with what the twin
 simulates for the same traffic, and scales its decode cost by the ratio. This is not yet
 validated on a GPU.
 
@@ -397,7 +388,7 @@ Use it for a vLLM upgrade, a quantized model, a flag or a new GPU.
 
 One `tune` of a 7B moves 3-10% between seeds, so a single before/after can't tell you much.
 
-## `compare`: catch capacity regressions in CI
+## `tune --baseline`: catch capacity regressions in CI
 
 ```bash
 kvscope tune http://localhost:8000 --slo-ttft 1 --slo-tpot 0.05 --out baseline.json
@@ -471,7 +462,7 @@ server. If a plan was edited after it was made, it is refused.
 
 Keys: `q` quit, `p` pause, `r` reset, `?` help. For scripts: `kvscope URL --once --json`.
 
-## Prefix caching: `prefix-xray` and `proxy`
+## Prefix caching: `prefix-xray`
 
 A timestamp, a request ID or reordered tool schemas near the top of a prompt turns prefix
 caching off for everything after it. `prefix-xray` compares two prompts with your server's
@@ -487,11 +478,10 @@ $ kvscope prefix-xray prompt_a.json prompt_b.json --url http://localhost:8000
        into the final user turn, or quantize to day/hour buckets).
 ```
 
-The other ways to run the same check:
-- `kvscope proxy` runs it on live `/v1/chat/completions` traffic.
-- `kvscope mcp` exposes it, and the dashboard's diagnosis, to coding agents over MCP.
+`kvscope proxy --experimental` runs it on live `/v1/chat/completions` traffic, and
+`kvscope mcp --experimental` exposes it to coding agents over MCP.
 
-## Agents: does the server recover after a burst?
+## Experimental: does the server recover after a burst of agent sessions?
 
 Agent sessions resend their growing context every turn, and prefix caching keeps that cheap.
 A burst can break this:
@@ -501,8 +491,9 @@ A burst can break this:
    drops.
 
 A Poisson load test never shows this. `kvscope agent` runs steady sessions, then a surge,
-then the steady rate again, and reports RECOVERED or TRAPPED
-([details](docs/validation/agent-trap.md)).
+then the steady rate again, and reports RECOVERED or TRAPPED. Its pre-registered test failed,
+including a TRAPPED verdict on a control run with no surge
+([results](docs/validation/agent-trap-results.md)), so it runs only with `--experimental`.
 
 ## Supported engines and metrics
 
@@ -524,8 +515,11 @@ The dashboard, `tune` and `prefix-xray` run against both engines. `autotune`, th
 - **The twin has only been tested in one setup:** A800 GPUs, vLLM 0.32, a single GPU per
   server, synthetic length distributions, and the models Qwen2.5-0.5B/1.5B/7B and
   Llama-3-8B. On anything else, check it with `validate` before trusting it.
-- **Calibration needs an otherwise idle server.** Calibration sessions can disagree with each
-  other, which is being measured now.
+- **Calibration needs an otherwise idle server;** `twin calibrate` waits for one and refuses
+  a busy one. One calibration varies by about 2%; sessions on different GPUs and hours varied
+  by 1.3% SD ([drift](docs/validation/drift/README.md)), so pass three calibrations.
+- **A new vLLM version or GPU needs a new calibration,** and the twin's accuracy there is
+  unknown until checked: the scheduler changes between releases.
 - **`tune` and `autotune` push the server past capacity.** Run them only against a server you
   own.
 - **kvscope can only show what the engine exports.** For example, no engine exports KV

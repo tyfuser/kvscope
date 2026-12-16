@@ -204,13 +204,13 @@ def diagnose(
         out.append(f"15% more traffic and the running batch grows "
                    f"from ~{at.mean_running:.0f} to ~{over.mean_running:.0f}: the server is at its maximum token "
                    "throughput and extra requests pile up. Looser SLOs buy little here; more throughput does: "
-                   "fp8, a faster GPU, a smaller model or another replica (`kvscope twin advise` ranks them).")  # fmt: skip
+                   "fp8, a faster GPU, a smaller model or another replica.")  # fmt: skip
         key = "throughput"
     elif tpot_miss and not ttft_miss:
         out.append(f"Just above it decode steps get too slow with ~{over.mean_running:.0f} running "
                    f"(p90 TPOT {over.tpot_p90 * 1000:.0f}ms > {slo_tpot * 1000:g}ms): decode compute is the "
                    "limit. Scheduler flags do not move it; fp8 (weights or KV cache), a faster GPU, a smaller model "
-                   "or a looser TPOT SLO do: `kvscope twin advise` ranks them.")  # fmt: skip
+                   "or a looser TPOT SLO do.")  # fmt: skip
         key = "decode_compute"
     elif ttft_miss:
         out.append(f"Just above it the first token comes too late (p90 TTFT {over.ttft_p90:.2f}s > {slo_ttft:g}s): "

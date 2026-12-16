@@ -49,10 +49,15 @@ def _p(key, src, model, sc, pred, meas) -> ValidationPoint:
 H4, BU, KN = "holdout-4 (2026-12-11)", "burst-prereg CV 1 (2026-12-14)", "knobs-prereg (2026-12-14)"
 CF = "arrival-cost confirmation (2026-12-15)"
 RM = "Vidur rematch (2026-12-15)"
+CX = "calibrate fix H3b (2026-12-15)"
+TP = "TP=2 own calibrations (2026-12-15)"
+PX = "prefix caching (2026-12-15)"
 # Every check of the twin as it now is, predicted before measuring: the confirmation of the
 # last model change (no arrival cost), and the earlier 7B checks, whose calibrations fitted
 # an arrival cost of about 0, so that change leaves their predictions as they were; and the
-# Vidur rematch, whose calibrations predate the per-batch context cost and so are scored as is.
+# Vidur rematch, whose calibrations predate the per-batch context cost and so are scored as is;
+# then the calibrate fix, TP=2 calibrated directly and prefix caching. In a time-ordered
+# backtest (docs/validation/intervals) the 80% interval covered 75% of later rounds' points.
 BUILTIN: Tuple[ValidationPoint, ...] = (
     _p("BK", H4, "7B", "512/512 lognormal", 8.29, 8.16),
     _p("BL", H4, "7B", "1024/128, 4096-token budget", 7.36, 7.81),
@@ -78,6 +83,22 @@ BUILTIN: Tuple[ValidationPoint, ...] = (
     _p("R6", RM, "Llama-3-8B", "256/768 lognormal, TTFT 1 s, TPOT 35 ms", 4.74, 5.25),
     _p("R7", RM, "Llama-3-8B", "1536/384 lognormal, TTFT 2 s, TPOT 45 ms", 3.47, 3.46),
     _p("R8", RM, "Llama-3-8B", "768/96, TTFT 0.4 s, TPOT 30 ms", 8.58, 8.63),
+    _p("V1", CX, "Llama-3-8B", "Vidur scenario V1, recalibrated", 5.78, 5.22),
+    _p("V2", CX, "Llama-3-8B", "Vidur scenario V2, recalibrated", 11.49, 11.54),
+    _p("V3", CX, "Llama-3-8B", "Vidur scenario V3, recalibrated", 3.18, 3.13),
+    _p("V4", CX, "Llama-3-8B", "Vidur scenario V4, recalibrated", 7.90, 7.89),
+    _p("V5", CX, "Llama-3-8B", "Vidur scenario V5, recalibrated", 1.75, 2.00),
+    _p("V6", CX, "Llama-3-8B", "Vidur scenario V6, recalibrated", 4.97, 4.94),
+    _p("V7", CX, "Llama-3-8B", "Vidur scenario V7, recalibrated", 4.18, 4.32),
+    _p("V8", CX, "Llama-3-8B", "Vidur scenario V8, recalibrated", 7.11, 6.83),
+    _p("T2", TP, "Llama-3-8B TP2", "rematch R2 at TP=2", 7.71, 8.33),
+    _p("T4", TP, "Llama-3-8B TP2", "rematch R4 at TP=2", 23.20, 23.96),
+    _p("T6", TP, "Llama-3-8B TP2", "rematch R6 at TP=2", 10.06, 9.85),
+    _p("T8", TP, "Llama-3-8B TP2", "rematch R8 at TP=2", 17.97, 19.07),
+    _p("P1", PX, "Llama-3-8B", "2048/128, 1536-token prefix x 4", 8.91, 10.42),
+    _p("P2", PX, "Llama-3-8B", "1024/256 lognormal, 512-token prefix x 1", 7.56, 7.50),
+    _p("P3", PX, "Llama-3-8B", "4096/256, 3072-token prefix x 16", 3.27, 4.18),
+    _p("P4", PX, "Llama-3-8B", "768/96, 256-token prefix x 64", 11.42, 12.09),
 )
 
 

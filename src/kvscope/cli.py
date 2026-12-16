@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 from kvscope import __version__
 from kvscope.live import run_live
@@ -99,34 +99,33 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
 
 _MONITOR_EPILOG = """start here (no GPU needed):
   kvscope twin predict --demo --input-len 1024 --output-len 256   capacity, what limits it, what next
-  kvscope twin advise --demo --input-len 1024 --output-len 256    fp8, another GPU or TP: which pays most
+  kvscope twin report --demo --input-len 1024 --output-len 256 --out r.html   the same as one page
+
+the core: calibrate once, predict any what-if in seconds, check it on your own runs
+  kvscope twin calibrate URL       measure an idle server (~2 min) -> cal.json
+  kvscope twin predict cal.json    max req/s under your SLOs, its limit, configs compared
+  kvscope twin report cal.json     one HTML page: capacity, what each knob is worth, best config
+  kvscope twin check cal.json bench-*.json   score the twin on `vllm bench serve` runs you have
+  kvscope tune [URL]               measure the max load under SLOs on the server itself, and why
+
+more tools
+  kvscope headroom [URL]           how much more of today's traffic a running server takes
+  kvscope exporter URL --twin CAL  live page and Prometheus /metrics with headroom
+  kvscope autotune -- <serve cmd>  search a few flags for the most goodput (slow: 15-45 min)
+  kvscope ab --a CMD --b CMD       is server B better than A beyond run-to-run noise
+  kvscope tune URL --baseline OLD  CI gate: exit 3 if capacity fell (also `kvscope compare OLD NEW`)
+  kvscope profile URL --trace-dir  where a decode step's time goes (torch profiler)
+  kvscope prefix-xray A B [...]    what breaks prefix caching between prompts
+  kvscope validate                 pre-register predictions for your server, then score them
+  kvscope [URL]                    live KV-cache dashboard (this command; --demo to try it)
+
+experimental (unvalidated or failed their own test; need --experimental)
+  kvscope twin advise, twin link, twin --gpu / --tp / --trace, headroom --online, agent, proxy, mcp
 
 watch a server (this command):
   kvscope                          find a vLLM / SGLang server on localhost:8000 or :30000
   kvscope http://gpu-box:8000      watch a remote server
-  kvscope --demo                   scripted replay, no GPU needed
   kvscope URL --once --json        one machine-readable snapshot
-
-other commands:
- predict, no load test
-  kvscope twin calibrate URL       measure a server once (~2 min); then predict, report, plan offline
-  kvscope headroom [URL]           how much more traffic a running server takes under your SLOs
-  kvscope exporter URL --twin CAL  live page at / and Prometheus /metrics, headroom included
-  kvscope headroom --prometheus P  a whole fleet from Prometheus: headroom, replicas needed
-  kvscope twin check CAL RUNS      score the twin on vllm bench serve runs you already have
- measure
-  kvscope tune [URL]               the max load your server sustains under latency SLOs, and why
-  kvscope autotune -- <serve cmd>  the flags that maximise goodput under your SLOs
-  kvscope ab --a CMD --b CMD       is server B better than A, beyond run-to-run noise
-  kvscope agent [URL]              does the server recover after a burst of agent sessions
-  kvscope compare OLD NEW          did capacity regress between two tune reports (CI gate)
-  kvscope profile URL --trace-dir  where a decode step's time goes: GEMM, attention, CPU (torch profiler)
-  kvscope validate                 check the twin on your own server, predictions fixed first
- prefix caching
-  kvscope prefix-xray A B [...]    what breaks prefix caching between prompts
-  kvscope proxy                    run prefix-xray on live /v1/chat/completions traffic
- agents
-  kvscope mcp                      MCP server for coding agents
 """
 
 
@@ -937,7 +936,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         print(f"  {sentence}")
     spread = "; range = spread across calibrations" if len(models) > 1 else ""
     print(f"interval from {trust}{spread}.")
-    print("next: `kvscope twin advise` ranks what would raise it; `kvscope tune` confirms it on the server.")
+    print("next: `kvscope twin report` shows what each knob is worth; `kvscope tune` confirms it on the server.")
     return 0
 
 
@@ -1783,8 +1782,53 @@ def _did_you_mean(word: str) -> Optional[str]:
     return close[0] if close else None
 
 
+# Features that are unvalidated or failed their own validation. They still run, but only with
+# --experimental, so nobody acts on them by accident. Each says why, and where the evidence is.
+_EXPERIMENTAL_CMDS = {
+    "agent": "its pre-registered test failed (docs/validation/agent-trap-results.md): it called a server trapped with no surge",
+    "proxy": "a diagnostic proxy in the request path; prefer `kvscope prefix-xray` on logged prompts",
+    "mcp": "an MCP wrapper around the dashboard and prefix-xray; no validation of its own",
+}
+_EXPERIMENTAL_TWIN = {
+    "advise": "GPU, fp8 and TP gains are roofline estimates, not yet checked against measured gains",
+    "link": "TP link fitting feeds --tp transfer, which failed its test (docs/validation/tp)",
+}
+_EXPERIMENTAL_FLAGS = {
+    "twin": {
+        "--gpu": "carrying a calibration to another GPU is not validated; calibrate on that GPU",
+        "--tp": "carrying a calibration to another TP size is 13-16% off and called TP vs replicas wrong "
+        "(docs/validation/tp); calibrate the TP server directly (4.6%)",
+        "--from-tp": "see --tp",
+        "--link": "see --tp",
+        "--trace": "trace replay in the twin is not validated yet; `kvscope tune --trace` measures it",
+    },
+    "headroom": {"--online": "the live TPOT correction has not been tested on a real server"},
+    "exporter": {"--online": "the live TPOT correction has not been tested on a real server"},
+}
+
+
+def _experimental_gate(args: List[str]) -> Tuple[List[str], Optional[str]]:
+    """(args without --experimental, None) if allowed, else (args, why it is gated)."""
+    on = "--experimental" in args
+    rest = [a for a in args if a != "--experimental"]
+    if on or not rest:
+        return rest, None
+    cmd = rest[0]
+    if cmd in _EXPERIMENTAL_CMDS:
+        return rest, f"`kvscope {cmd}`: {_EXPERIMENTAL_CMDS[cmd]}"
+    if cmd == "twin" and len(rest) > 1 and rest[1] in _EXPERIMENTAL_TWIN:
+        return rest, f"`kvscope twin {rest[1]}`: {_EXPERIMENTAL_TWIN[rest[1]]}"
+    for flag, why in _EXPERIMENTAL_FLAGS.get(cmd, {}).items():
+        if any(a == flag or a.startswith(flag + "=") for a in rest):
+            return rest, f"{flag}: {why}"
+    return rest, None
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    args_list = list(sys.argv[1:] if argv is None else argv)
+    args_list, gated = _experimental_gate(list(sys.argv[1:] if argv is None else argv))
+    if gated:
+        print(f"kvscope: experimental. {gated}.\nAdd --experimental to run it anyway.", file=sys.stderr)
+        return 2
     if args_list:
         if args_list[0] == "autotune":
             return _run_autotune_cmd(args_list[1:])

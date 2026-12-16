@@ -181,9 +181,9 @@ def test_trace_replay_uses_the_traces_gaps_and_lengths(tmp_path, capsys):
 
     c = tmp_path / "cal.json"
     c.write_text(json.dumps(_cal().to_dict()))
-    assert main(["twin", "predict", str(c), "--trace", str(f), "--json"]) == 0
+    assert main(["twin", "predict", str(c), "--trace", str(f), "--json", "--experimental"]) == 0
     assert "trace long.jsonl" in json.loads(capsys.readouterr().out)["workload"]
-    assert main(["twin", "predict", str(c), "--trace", str(tmp_path / "nope.jsonl")]) == 2
+    assert main(["twin", "predict", str(c), "--trace", str(tmp_path / "nope.jsonl"), "--experimental"]) == 2
 
 
 def test_report_page_and_plan(tmp_path, capsys):
@@ -364,3 +364,14 @@ def test_calibrate_waits_for_an_idle_server_and_refuses_a_busy_one(monkeypatch):
         twin.wait_idle("http://x", wait=0.0)
     monkeypatch.setattr(twin, "_running_now", lambda base: None)  # no gauge: taken as idle
     twin.wait_idle("http://x", wait=0.0)
+
+
+def test_experimental_features_need_the_flag(capsys):
+    from kvscope.cli import main
+
+    assert main(["twin", "advise", "--demo"]) == 2
+    assert "experimental" in capsys.readouterr().err
+    assert main(["agent", "http://x"]) == 2
+    assert main(["twin", "predict", "--demo", "--gpu", "H100"]) == 2
+    assert "calibrate on that GPU" in capsys.readouterr().err
+    assert main(["profile", "--trace", "nope.json"]) == 1  # --trace is fine outside the twin

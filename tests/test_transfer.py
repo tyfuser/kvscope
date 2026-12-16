@@ -83,7 +83,7 @@ def test_cli_advise(capsys):
     from kvscope.cli import main
 
     cal = str(Path(__file__).resolve().parents[1] / "docs" / "validation" / "rematch" / "l3cal1.json")
-    rc = main(["twin", "advise", cal, "--from-config", str(CFG / "l3.json"), "--gpus", "H100",
+    rc = main(["twin", "advise", "--experimental", cal, "--from-config", str(CFG / "l3.json"), "--gpus", "H100",
                "--input-len", "256", "--output-len", "64", "--json"])  # fmt: skip
     out = json.loads(capsys.readouterr().out)
     assert rc == 0 and out["baseline"] > 0
