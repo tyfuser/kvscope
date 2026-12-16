@@ -1,6 +1,6 @@
 """`kvscope twin report`: one self-contained HTML page of what the twin knows about a server.
 
-From calibrations of one server (no load beyond the 2-minute calibration) it answers:
+From calibrations of one server (no load beyond a few minutes of calibration) it answers:
 - how many requests per second meet the SLOs, and what limits it (in words);
 - what each knob is worth: more or less KV memory, batch cap, token budget, looser SLOs,
   shorter requests, each as a predicted change in capacity;

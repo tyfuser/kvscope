@@ -550,6 +550,7 @@ def calibrate(
     # Fresh prompts every run: a repeated calibration must not hit the prefix cache.
     rng = random.Random(seed ^ time.time_ns())
     t0 = time.perf_counter()
+    say(f"calibrating {model} at {base}: 7 steps, about 2-4 minutes; keep other traffic off this server")
 
     # warm-up (CUDA graphs, compilation)
     _burst(client, [(_prompt(64, rng), 16) for _ in range(16)])
@@ -562,11 +563,11 @@ def calibrate(
         if d["cpu"] > 0 and d["req"] > 0:
             cal.frontend.append(FrontendSample(**d))
 
-    say("1/4 idle requests")
+    say("1/7 idle requests")
     idle = [client(_prompt(16, rng), 16) for _ in range(5)]
     cal.ttft_idle = statistics.median(r.ttft for r in idle if r.ok)
 
-    say("2/4 decode step vs batch size")
+    say("2/7 decode step vs batch size")
     # Powers of two, plus midpoints from 64 up: capacity near the cliff rests on the upper
     # part of this table, so it gets more points; large batches decode longer so that the
     # window with every stream running is long enough to time.
@@ -583,7 +584,7 @@ def calibrate(
         if p.running_max and p.running_max < 0.75 * b:
             break  # the engine caps the batch below b; larger batches only queue
 
-    say("3/4 decode step vs context")
+    say("3/7 decode step vs context")
     long_len = min(2048, max_prompt)
     for b in (8, 32, 128):
         n = long_len
@@ -600,7 +601,7 @@ def calibrate(
         mark()
         say(f"  batch {b:4d} x {p.prompt_tokens:.0f} tokens: {p.tpot * 1000:7.2f} ms/step")
 
-    say("5/5 mixed steps (decode batch + one prefill)")
+    say("4/7 mixed steps (decode batch + one prefill)")
     for b in (16, 64):
         if b > max_batch:
             break
@@ -623,7 +624,7 @@ def calibrate(
         for p in pts:
             say(f"  batch   32 x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: {p.step * 1000:7.2f} ms")
 
-    say("4/4 prefill time vs prompt length")
+    say("5/7 prefill time vs prompt length")
     n = 128
     while n <= max_prompt:  # up to the longest prompt the server takes (default 16k)
         before = _hist_totals(base, (_PREFILL_HIST, _QUEUE_HIST))
@@ -642,7 +643,7 @@ def calibrate(
         say(f"  {pt:6.0f} tokens: TTFT {cal.prefill[-1].ttft * 1000:7.1f} ms (engine {engine * 1000:6.1f} ms)")
         n *= 2
     if max_batch >= 32:
-        say("arrival cost on a busy engine")
+        say("6/7 arrival cost on a busy engine")
         near = sorted((m.prefill_tokens, m.step - m.base) for m in cal.mixed if m.base > 0 and m.batch == 16)
         est = 0.01
         for (x0, y0), (x1, y1) in zip(near, near[1:]):  # in-step cost of a 512-token prompt
@@ -653,10 +654,16 @@ def calibrate(
             cal.arrival.append(a)
             say(f"  {a.prompt_tokens:.0f}-token prompts at {a.arrivals / a.seconds:.1f}/s: {a.cost * 1000:.2f} ms each")
         last[0] = _counters(base)
-    say("front-end cost per request")
+    say("7/7 front-end cost per request")
+    before = len(cal.frontend)
     for n_in, n_req in ((32, 256), (1024, 128)):
         _burst(client, [(_prompt(n_in, rng), 2) for _ in range(n_req)], 64)
         mark()
+    fe = cal.frontend[before:]
+    if fe and sum(f.req for f in fe) > 0:
+        say(f"  API server: {sum(f.cpu for f in fe) / sum(f.req for f in fe) * 1000:.2f} ms of CPU per request")
+    else:
+        say("  no API-server CPU counter in /metrics: front-end cost left out")
     cal.seconds = time.perf_counter() - t0
     return cal
 

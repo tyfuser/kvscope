@@ -663,7 +663,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
 
 _TWIN_EPILOG = """\
 examples:
-  kvscope twin calibrate http://localhost:8000 --out cal.json      # ~2 minutes, any load-free server
+  kvscope twin calibrate http://localhost:8000 --out cal.json      # 2-4 minutes, any load-free server
   kvscope twin predict cal.json --input-len 2000 --output-len 300 --slo-ttft 1 --slo-tpot 0.05
   kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
   kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
@@ -683,7 +683,7 @@ Confirm a chosen config with `kvscope tune`.
 
 _VALIDATION_HELP = (
     "Scored checks of the twin on this server, from `kvscope validate score`: its intervals, and with "
-    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5 and Llama-3, A800)."
+    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5 and Llama-3, A800 and RTX 5090)."
 )
 
 
@@ -692,7 +692,11 @@ def _trust(path: Optional[str]):
     from kvscope.validation import BUILTIN, correction, load
 
     if not path:
-        return BUILTIN, 1.0, f"{len(BUILTIN)} pre-registered checks on an A800 (Qwen2.5 and Llama-3, vLLM 0.32)"
+        return (
+            BUILTIN,
+            1.0,
+            (f"{len(BUILTIN)} pre-registered checks on A800 and RTX 5090 (Qwen2.5 and Llama-3, vLLM 0.32)"),
+        )
     pts = load(path)
     return pts, correction(pts), f"{len(pts)} checks on this server ({path})"
 
@@ -725,7 +729,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (about 2 minutes).")
+    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (2-4 minutes).")
     c.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
     c.add_argument("--model", help="Model name (default: first from /v1/models).")
     c.add_argument("--out", help="Where to write the calibration (default: twin-<model>.json).")
@@ -812,7 +816,8 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     lk.add_argument("--out", default="link.json", help="Where to write the constants (link.json).")
     ck = sub.add_parser(
         "check",
-        help="Score the twin against `vllm bench serve --save-result --save-detailed` runs you already have.",
+        help="Score the twin against `vllm bench serve --save-result` runs you already have "
+        "(with --save-detailed: SLO attainment and p90s; without: medians).",
     )
     ck.add_argument("calibration", help="Calibration file of the server the runs were made on.")
     ck.add_argument("runs", nargs="+", help="vllm bench serve result JSON files (one per request rate).")

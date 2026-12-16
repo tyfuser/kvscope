@@ -1,7 +1,7 @@
 <h1 align="center">kvscope</h1>
 
 <p align="center">
-  Predict a vLLM server's capacity under your latency SLOs, and what limits it, from a 2-minute calibration.
+  Predict a vLLM server's capacity under your latency SLOs, and what limits it, from a few minutes of calibration.
 </p>
 
 <p align="center">
@@ -13,11 +13,12 @@
 
 ## In one minute
 
-Calibrate a vLLM server once (about 2 minutes, on an idle replica). After that, kvscope
+Calibrate a vLLM server once (2-4 minutes, on an idle replica). After that, kvscope
 answers "how many requests per second, under my latency SLOs, and what limits it?" for
-workloads and flags you haven't run, in about 5 seconds each, without touching the GPU:
+workloads and flags you haven't run, in a few seconds each, without touching the GPU:
 
 ```console
+$ kvscope twin calibrate http://localhost:8000 --out cal.json
 $ kvscope twin predict cal.json --input-len 1024 --output-len 256 --slo-ttft 2 --slo-tpot 0.1
   max-num-seqs  1024  max-num-batched-tokens   8192:     8.55 req/s  80% interval 7.48-9.77
 limited by: total token throughput (the server is saturated)
@@ -28,8 +29,9 @@ On real GPUs, with the predictions committed before anything was measured: halvi
 prompts was predicted to add 71% capacity and measured at +74%; more KV memory was predicted
 to add nothing and measured at nothing ([knobs](docs/validation/knobs-results.md)).
 
-Check it on your own server, with no GPU time, against `vllm bench serve` runs you already
-have: `kvscope twin check cal.json bench-*.json`.
+Check it on your own server, with no GPU time, against `vllm bench serve --save-result`
+runs you already have: `kvscope twin check cal.json bench-*.json` (files saved with
+`--save-detailed` also give SLO attainment and p90s; without it, medians).
 
 Try it without a GPU:
 
@@ -172,7 +174,7 @@ saves everything: settings, percentiles and scheduler samples.
 ## `twin`: predict without a load test
 
 ```bash
-kvscope twin calibrate http://localhost:8000 --out cal.json      # about 2 minutes, on an idle server
+kvscope twin calibrate http://localhost:8000 --out cal.json      # 2-4 minutes, on an idle server
 kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal --slo-ttft 1 --slo-tpot 0.04
 ```
 
@@ -424,17 +426,19 @@ The job fails on a regression and writes the sweep to the job summary. Its outpu
 
 ## `validate`: check the twin on your own hardware
 
-The default intervals come from checks on A800s. If you already have `vllm bench serve` runs
-of your server (saved with `--save-result --save-detailed`), check the twin against them
+The default intervals come from checks on A800 and RTX 5090 GPUs. If you already have `vllm
+bench serve` runs of your server (saved with `--save-result`), check the twin against them
 first. It costs no GPU time:
 
 ```bash
 kvscope twin check cal.json bench-*.json --slo-ttft 1 --slo-tpot 0.05
 ```
 
-For each run it replays the exact requests (arrival times and lengths) in the twin and puts
-the measured and simulated SLO attainment and p90 TTFT/TPOT side by side. With runs on both
-sides of the target, it also compares the measured capacity with the twin's.
+For each run saved with `--save-detailed` it replays the exact requests (arrival times and
+lengths) in the twin and puts the measured and simulated SLO attainment and p90 TTFT/TPOT side
+by side. With runs on both sides of the target, it also compares the measured capacity with
+the twin's. A run saved without `--save-detailed` is compared on median TTFT and TPOT, with
+the twin running the same number of requests at the same rate and the mean lengths.
 
 For a stricter test, run a pre-registered check:
 

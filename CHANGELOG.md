@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **`--gpu` datasheet figures for the RTX 5090 and 4090** were the non-tensor FP32 rate, half
+  the dense BF16 tensor rate (209.5 and 165.2 TFLOPS, RTX Blackwell whitepaper). Added RTX PRO
+  5000 Blackwell and RTX 5880 Ada. `--gpu` stays experimental: with the right figure the
+  A800 -> 5090 transfer is still 27% too low (docs/validation/gpus2).
+- `twin calibrate` numbered its steps 1/4, 2/4, 3/4, 5/5, 4/4 and printed nothing for the last
+  two. It now says up front what it will do and for how long, numbers 1/7 to 7/7, and prints
+  the API server's CPU cost per request. Found by following the README on a fresh machine.
+- Calibration takes 2-4 minutes (196 s for a 7B), not "about 2 minutes" as the docs said.
+
 - `twin predict` simulated with settings that no validation round used (3 seeds, 2000
   requests), so it disagreed with `plan`, `report` and `advise` on the same inputs (8.48 vs
   8.55 req/s on the demo). Every command now predicts with the validated settings.
@@ -22,6 +31,11 @@ All notable changes to this project are documented here. The format follows
   **4.2% / +0.1%**, pre-registered with new calibrations (docs/validation/profile).
 
 ### Added
+
+- **`twin check` reads `vllm bench serve --save-result` files saved without
+  `--save-detailed`**, the usual kind, instead of refusing them. They are compared on median
+  and mean TTFT and TPOT; the twin runs the same number of requests at the same rate and
+  burstiness, at the run's mean lengths.
 
 - `twin predict` says what limits capacity (KV memory, batch cap, saturated throughput,
   decode speed, prefill queueing), why, and what to run next; `--json` has `limited_by` and
