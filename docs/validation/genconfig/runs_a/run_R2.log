@@ -1,0 +1,27 @@
+R2 seed 1: 2048 in / 128 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.68 req/s,       87 tok/s
+  concurrency    2:   1.26 req/s,      161 tok/s
+  concurrency    4:   2.18 req/s,      279 tok/s
+  concurrency    8:   3.37 req/s,      431 tok/s
+  concurrency   16:   4.67 req/s,      598 tok/s
+  concurrency   32:   5.75 req/s,      737 tok/s
+  concurrency   64:   6.31 req/s,      808 tok/s
+  concurrency  128:   6.63 req/s,      848 tok/s
+  concurrency  256:   6.28 req/s,      804 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     1.99 req/s: attainment  100%, goodput   1.99 req/s (passed after 14s)
+     3.31 req/s: attainment  100%, goodput   3.31 req/s (passed after 13s)
+     4.64 req/s: attainment  100%, goodput   4.64 req/s (passed after 14s)
+     5.63 req/s: attainment   40%, goodput   2.23 req/s (failed after 71s)
+     6.63 req/s: attainment   24%, goodput   1.58 req/s (failed after 20s)
+     5.13 req/s: attainment  100%, goodput   5.13 req/s (passed after 14s)
+     5.38 req/s: attainment   83%, goodput   4.47 req/s (undecided after 90s)
+  confirming 5.13 req/s with a 30s minimum window
+     5.13 req/s: attainment   79%, goodput   4.04 req/s (undecided after 90s)
+  confirming 4.64 req/s with a 32s minimum window
+     4.64 req/s: attainment   97%, goodput   4.51 req/s (undecided after 90s)
+  narrowing 4.64-5.13 req/s with a 32s minimum window
+     4.89 req/s: attainment   92%, goodput   4.50 req/s (undecided after 90s)
+  sustains 4.89 req/s -> genconfig/runs_a/R2_s1.json
+measured -> genconfig/runs_a; now: kvscope validate score genconfig/plan_a.json genconfig/runs_a

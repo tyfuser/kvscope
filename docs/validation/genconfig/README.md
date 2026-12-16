@@ -48,4 +48,33 @@ differ little: decode at batch 256 took 24.7 ms (a) and 24.0 ms (b) in the first
 
 ## Result
 
-Not run yet.
+**H1 fails: the cause is ruled out.** Measured 2026-12-16 19:11-21:13 +0800 on the A800, all
+four GPUs mine, load average 1.4-11 (the four servers' own clients). Every server came up and
+every run measured a capacity.
+
+| scenario | a: predicted | a: measured | a: error | b: predicted | b: measured | b: error | measured b / a |
+|---|---|---|---|---|---|---|---|
+| R1 | 4.95 | 4.87 | +1.6% | 5.03 | 4.77 | +5.4% | -2.1% |
+| R2 | 4.72 | 4.89 | -3.3% | 4.88 | 4.63 | +5.3% | -5.3% |
+| R3 | 5.60 | 5.90 | -5.1% | 6.14 | 5.73 | +7.2% | -2.9% |
+| R4 | 13.80 | 13.66 | +1.0% | 14.74 | 14.28 | +3.2% | +4.5% |
+| R5 | 1.44 | 1.52 | -5.2% | 1.42 | 1.72 | -17.6% | +13.5% |
+| R6 | 7.67 | 7.33 | +4.6% | 7.90 | 7.19 | +9.9% | -2.0% |
+| R7 | 4.75 | 4.46 | +6.4% | 4.92 | 4.44 | +10.8% | -0.4% |
+| R8 | 10.36 | 10.40 | -0.4% | 10.47 | 9.52 | +10.0% | -8.6% |
+
+- Mean signed error: a -0.1% (4 of 8 over), b +4.3% (7 of 8 over). b - a = +4.3 points; H1
+  needed -5 or lower.
+- MAE: a 3.5%, b 8.7%. Inside the 80% interval: a 8/8, b 7/8.
+- Measured capacity, b against a: mean -0.4%, and the per-scenario differences (-8.6% to +13.5%)
+  are no larger than run-to-run noise. Turning off Qwen's generation_config defaults does not
+  change what the server sustains, and it does not change the calibration either.
+
+What this means: the sampling defaults are not why Qwen2.5-7B was over-predicted, and on this
+day the over-prediction itself did not show up on the A800 (arm a, the same setup as before:
+-0.1%). The +10% seen on the RTX 5090 is not explained by this; it may belong to that host (its
+Qwen runs overlapped the owner's render jobs) and will be looked at again in the two-GPU round.
+Nothing in kvscope changes.
+
+These 16 points are not added to the built-in set: arm a repeats an earlier scenario set under
+the same setup, and arm b is a different server configuration.
