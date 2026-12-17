@@ -137,57 +137,63 @@ match the committed files (PRO 5000: l3 ebe467ee5f5b, q7 e54fe826e8ab, q15 3808d
 
 | target | method | MAE | bias | per model (L3 / Q7 / Q1.5) | inside 80% |
 |---|---|---|---|---|---|
-| RTX PRO 5000 | own calibrations (stage 2) | 13.5% | +3.1% | 8.5% / 14.2% / 22.7% | 7/16 |
-| RTX PRO 5000 | m1 from 5090 (`--gpu`, T1) | 16.5% | +14.1% | 11.5% / 29.5% / 13.5% | |
-| RTX PRO 5000 | m2 from 5090 (T2) | 28.6% | +28.6% | 27.7% / 39.7% / 19.1% | |
-| RTX PRO 5000 | m0 from 5090 | 25.3% | +25.1% | 21.2% / 39.7% / 19.1% | |
-| RTX PRO 5000 | m1 from A800 | 23.6% | -23.6% | 30.9% / 19.2% / 13.6% | |
-| RTX PRO 5000 | m0 from A800 | 25.1% | +25.1% | 20.9% / 32.3% / 26.5% | |
-| RTX PRO 5000 | m2 from A800 | 25.1% | +25.1% | 20.9% / 32.3% / 26.5% | |
-| RTX 5880 Ada | own calibrations (stage 2) | 12.2% | +6.9% | 10.0% / 14.6% / 14.3% | 12/16 |
-| RTX 5880 Ada | m1 from 5090 (`--gpu`, T1) | 72.5% | +72.3% | 61.3% / 111.2% / 56.4% | |
-| RTX 5880 Ada | m2 from 5090 (T2) | 201.8% | +201.8% | 215.4% / 279.0% / 97.4% | |
-| RTX 5880 Ada | m0 from 5090 | 194.9% | +194.9% | 201.6% / 279.0% / 97.4% | |
-| RTX 5880 Ada | m1 from A800 | 32.2% | +18.0% | 32.1% / 40.6% / 23.9% | |
-| RTX 5880 Ada | m0 from A800 | 189.9% | +189.9% | 196.7% / 259.2% / 107.0% | |
-| RTX 5880 Ada | m2 from A800 | 189.9% | +189.9% | 196.7% / 259.2% / 107.0% | |
+| RTX PRO 5000 | own calibrations (stage 2) | 13.5% | +0.7% | 9.4% / 14.0% / 21.0% | 7/16 |
+| RTX PRO 5000 | m1 from 5090 (`--gpu`, T1) | 14.4% | +11.4% | 10.2% / 26.0% / 11.0% | |
+| RTX PRO 5000 | m2 from 5090 (T2) | 25.5% | +25.5% | 24.7% / 36.0% / 16.5% | |
+| RTX PRO 5000 | m0 from 5090 | 22.7% | +22.1% | 19.1% / 36.0% / 16.5% | |
+| RTX PRO 5000 | m1 from A800 | 25.5% | -25.5% | 32.5% / 21.3% / 15.5% | |
+| RTX PRO 5000 | m0 from A800 | 22.4% | +22.1% | 18.0% / 28.8% / 24.6% | |
+| RTX PRO 5000 | m2 from A800 | 22.4% | +22.1% | 18.0% / 28.8% / 24.6% | |
+| RTX 5880 Ada | own calibrations (stage 2) | 10.5% | +3.3% | 8.9% / 10.5% / 13.5% | 11/16 |
+| RTX 5880 Ada | m1 from 5090 (`--gpu`, T1) | 67.1% | +66.4% | 56.2% / 103.4% / 52.8% | |
+| RTX 5880 Ada | m2 from 5090 (T2) | 190.7% | +190.7% | 202.3% / 265.1% / 92.9% | |
+| RTX 5880 Ada | m0 from 5090 | 183.9% | +183.9% | 188.7% / 265.1% / 92.9% | |
+| RTX 5880 Ada | m1 from A800 | 30.2% | +14.0% | 30.6% / 37.8% / 22.0% | |
+| RTX 5880 Ada | m0 from A800 | 179.4% | +179.4% | 184.6% / 246.0% / 102.3% | |
+| RTX 5880 Ada | m2 from A800 | 179.4% | +179.4% | 184.6% / 246.0% / 102.3% | |
 
 | criterion | RTX PRO 5000 | RTX 5880 Ada |
 |---|---|---|
-| T1, m1 from 5090 ≤ 15% | 16.5%, **fail** | 72.5%, **fail** |
-| T2, m2 from 5090 ≤ 15% | 28.6%, **fail** | 201.8%, **fail** |
-| G1, own MAE ≤ 10% | 13.5%, **fail** | 12.2%, **fail** |
-| G2, ≥ 12/16 inside | 7/16, **fail** | 12/16, pass |
-| G3, each model ≤ 15% | Q1.5 22.7%, **fail** | 10.0 / 14.6 / 14.3%, pass |
+| T1, m1 from 5090 ≤ 15% | 14.4%, pass | 67.1%, **fail** |
+| T2, m2 from 5090 ≤ 15% | 25.5%, **fail** | 190.7%, **fail** |
+| G1, own MAE ≤ 10% | 13.5%, **fail** | 10.5%, **fail** |
+| G2, ≥ 12/16 inside | 7/16, **fail** | 11/16, **fail** |
+| G3, each model ≤ 15% | 9.4% / 14.0% / 21.0%, **fail** | 8.9% / 10.5% / 13.5%, pass |
 
 Per scenario (req/s measured; error of the own prediction and of `--gpu` from the 5090):
 
 | scenario | PRO 5000 measured | own | m1 | 5880 measured | own | m1 |
 |---|---|---|---|---|---|---|
-| l3 R1 | 3.04 | -13.7% | -13.1% | 1.60 | -8.1% | -0.5% |
-| l3 R2 | 3.18 | -10.1% | +15.6% | 1.35 | -6.0% | +115.1% |
-| l3 R3 | 3.80 | -13.2% | -1.6% | 1.74 | -6.3% | +48.3% |
-| l3 R4 | 9.00 | -2.8% | +4.8% | 2.35 | +22.7% | +39.0% |
-| l3 R5 | 0.89 | -14.5% | +14.5% | 0.40 | -9.6% | +98.6% |
-| l3 R6 | 4.64 | -4.7% | -4.3% | 2.59 | -7.8% | -1.5% |
-| l3 R7 | 2.81 | -3.4% | +16.7% | 1.19 | +12.1% | +87.7% |
-| l3 R8 | 6.18 | +5.3% | +21.1% | 2.12 | +7.2% | +99.4% |
-| q7 R2 | 4.01 | -14.3% | +19.7% | 1.40 | +6.9% | +177.3% |
-| q7 R4 | 9.95 | +20.5% | +30.8% | 3.71 | +11.6% | +65.6% |
-| q7 R6 | 6.76 | -4.7% | +20.4% | 2.60 | +18.4% | +51.7% |
-| q7 R8 | 6.78 | +17.2% | +46.9% | 2.50 | +21.6% | +150.3% |
-| q15 R1 | 11.51 | +23.7% | +10.0% | 7.83 | +13.9% | +30.4% |
-| q15 R3 | 15.67 | +37.3% | +15.2% | 10.28 | -4.8% | +47.0% |
-| q15 R5 | 5.46 | -1.1% | +4.8% | 2.41 | +26.5% | +102.3% |
-| q15 R7 | 12.79 | +28.8% | +24.0% | 8.76 | +11.8% | +45.9% |
+| l3 R1 | 3.09 | -15.3% | -14.7% | 1.63 | -9.9% | -2.5% |
+| l3 R2 | 3.22 | -11.3% | +14.1% | 1.38 | -7.9% | +110.8% |
+| l3 R3 | 3.87 | -14.7% | -3.3% | 1.78 | -8.3% | +45.1% |
+| l3 R4 | 9.23 | -5.2% | +2.2% | 2.51 | +14.5% | +29.7% |
+| l3 R5 | 0.92 | -16.7% | +11.6% | 0.42 | -13.1% | +91.0% |
+| l3 R6 | 4.72 | -6.4% | -6.0% | 2.64 | -9.5% | -3.3% |
+| l3 R7 | 2.87 | -5.4% | +14.2% | 1.24 | +8.0% | +80.7% |
+| l3 R8 | 6.49 | +0.3% | +15.3% | 2.27 | +0.1% | +86.1% |
+| q7 R2 | 4.10 | -16.3% | +16.9% | 1.46 | +2.3% | +165.3% |
+| q7 R4 | 10.21 | +17.6% | +27.5% | 3.89 | +6.3% | +57.7% |
+| q7 R6 | 6.99 | -7.9% | +16.4% | 2.65 | +15.9% | +48.4% |
+| q7 R8 | 6.95 | +14.3% | +43.3% | 2.58 | +17.7% | +142.2% |
+| q15 R1 | 11.91 | +19.5% | +6.2% | 7.97 | +12.0% | +28.1% |
+| q15 R3 | 15.95 | +34.9% | +13.2% | 10.66 | -8.2% | +41.7% |
+| q15 R5 | 5.56 | -2.9% | +2.9% | 2.47 | +23.7% | +97.9% |
+| q15 R7 | 13.02 | +26.5% | +21.8% | 8.91 | +10.0% | +43.5% |
+
+*Correction, 2026-12-17:* the first version of this result (44b21cb) took a run's highest
+passing rate as the truth. kvscope's truth, as `validate score` and every earlier round use it,
+is the midpoint of that rate and the lowest higher rate that failed. Rescored with it, the
+PRO 5000's T1 moves from 16.5% (fail) to 14.4% (pass), and the 5880's own MAE from 12.2% to
+10.5% and its intervals from 12/16 to 11/16 (G2 now fails). The tables above are the corrected ones.
 
 **What this means.**
 
-- **`--gpu` fails again, and stays experimental.** Neither branch of "What changes" applies:
-  T2 failed worse than T1, so the expectation written above (m2 beats m1) was wrong. On these
-  two cards the datasheet ratio did better than assuming the source's speed, the reverse of the
-  RTX 5090. One method that wins on one GPU and loses on the next is not something to size
-  hardware with.
+- **`--gpu` passes on the PRO 5000 (14.4%) and fails on the 5880 (67.1%), so it stays
+  experimental:** T1 needed both. T2 failed worse than T1 on both, so the expectation written
+  above (m2 beats m1) was wrong: on these cards the datasheet ratio did better than assuming
+  the source's speed, the reverse of the RTX 5090. A method that wins on one GPU and loses on
+  the next is not something to size hardware with.
 - **Why, from the calibrations.** Memory bandwidth from the datasheet holds up: Llama-3-8B
   decode at batch 1 takes 13.2 ms on the PRO 5000 (16 GB of weights: 1.21 TB/s, datasheet 1.344)
   and 17.0 ms on the 5880 (0.94 TB/s, datasheet 0.96). Compute does not: a 2056-token prefill
@@ -197,9 +203,10 @@ Per scenario (req/s measured; error of the own prediction and of `--gpu` from th
   low-precision peaks, are not what vLLM gets. A transfer that takes bandwidth from the
   datasheet and compute from a measurement would need a short prefill probe on the target, which
   is most of a calibration.
-- **The twin on its own calibrations misses its bar on both cards** (12-14% MAE, against
-  8.5% on the RTX 5090 and 7.4% on the 56 built-in points). On the 5880 it over-predicts
-  everything but Llama (+7% bias, intervals 12/16); on the PRO 5000 it is low on Llama-3-8B
-  (-7% on average) and high on Qwen2.5-1.5B (+22%, 3 of 4 above +20%), the small-model,
-  high-rate regime. Neither card is added to the
-  README's tested setups; the README states this round's result in its limits.
+- **The twin on its own calibrations misses its bar on both cards** (13.5% and 10.5% MAE,
+  against 8.5% on the RTX 5090 and 7.4% on the 56 built-in points). On the PRO 5000 it is low
+  on Llama-3-8B (-9% on average) and high on Qwen2.5-1.5B (+20%, 3 of 4 above +19%), where the
+  server ran 400-866 sequences at once, far past the 256 the calibration measures. On the 5880
+  the bias is +3%: Qwen2.5-7B and 1.5B over (+10%, +9%), Llama-3-8B under (-3%). Neither card is added to the README's
+  tested setups; the README states this round's result in its limits. The diagnosis
+  continues in [../engdefaults](../engdefaults/README.md).

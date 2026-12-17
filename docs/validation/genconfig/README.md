@@ -54,25 +54,29 @@ every run measured a capacity.
 
 | scenario | a: predicted | a: measured | a: error | b: predicted | b: measured | b: error | measured b / a |
 |---|---|---|---|---|---|---|---|
-| R1 | 4.95 | 4.87 | +1.6% | 5.03 | 4.77 | +5.4% | -2.1% |
-| R2 | 4.72 | 4.89 | -3.3% | 4.88 | 4.63 | +5.3% | -5.3% |
-| R3 | 5.60 | 5.90 | -5.1% | 6.14 | 5.73 | +7.2% | -2.9% |
-| R4 | 13.80 | 13.66 | +1.0% | 14.74 | 14.28 | +3.2% | +4.5% |
-| R5 | 1.44 | 1.52 | -5.2% | 1.42 | 1.72 | -17.6% | +13.5% |
-| R6 | 7.67 | 7.33 | +4.6% | 7.90 | 7.19 | +9.9% | -2.0% |
-| R7 | 4.75 | 4.46 | +6.4% | 4.92 | 4.44 | +10.8% | -0.4% |
-| R8 | 10.36 | 10.40 | -0.4% | 10.47 | 9.52 | +10.0% | -8.6% |
+| R1 | 4.95 | 5.05 | -2.0% | 5.03 | 4.85 | +3.6% | -4.0% |
+| R2 | 4.72 | 5.01 | -5.7% | 4.88 | 4.75 | +2.6% | -5.1% |
+| R3 | 5.60 | 6.01 | -6.8% | 6.14 | 5.84 | +5.2% | -2.8% |
+| R4 | 13.80 | 13.98 | -1.3% | 14.74 | 14.60 | +1.0% | +4.4% |
+| R5 | 1.44 | 1.55 | -7.4% | 1.42 | 1.76 | -19.3% | +13.2% |
+| R6 | 7.67 | 7.46 | +2.8% | 7.90 | 7.32 | +7.9% | -1.9% |
+| R7 | 4.75 | 4.56 | +4.1% | 4.92 | 4.54 | +8.4% | -0.4% |
+| R8 | 10.36 | 10.84 | -4.4% | 10.47 | 9.95 | +5.2% | -8.2% |
 
-- Mean signed error: a -0.1% (4 of 8 over), b +4.3% (7 of 8 over). b - a = +4.3 points; H1
+- Mean signed error: a -2.6% (2 of 8 over), b +1.8% (7 of 8 over). b - a = +4.4 points; H1
   needed -5 or lower.
-- MAE: a 3.5%, b 8.7%. Inside the 80% interval: a 8/8, b 7/8.
-- Measured capacity, b against a: mean -0.4%, and the per-scenario differences (-8.6% to +13.5%)
+- MAE: a 4.3%, b 6.6%. Inside the 80% interval: a 8/8, b 7/8.
+- Measured capacity, b against a: mean -0.6%, and the per-scenario differences (-8.2% to +13.2%)
   are no larger than run-to-run noise. Turning off Qwen's generation_config defaults does not
   change what the server sustains, and it does not change the calibration either.
 
+*Correction, 2026-12-17:* the first version (53c6de8) took a run's highest passing rate as the
+truth instead of kvscope's (the midpoint of that rate and the lowest higher rate that failed).
+The table above uses kvscope's; the conclusion is unchanged.
+
 What this means: the sampling defaults are not why Qwen2.5-7B was over-predicted, and on this
 day the over-prediction itself did not show up on the A800 (arm a, the same setup as before:
--0.1%). The +10% seen on the RTX 5090 is not explained by this; it may belong to that host (its
+-2.6%). The +10% seen on the RTX 5090 is not explained by this; it may belong to that host (its
 Qwen runs overlapped the owner's render jobs) and will be looked at again in the two-GPU round.
 Nothing in kvscope changes.
 

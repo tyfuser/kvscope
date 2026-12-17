@@ -2,7 +2,11 @@
 Run from this directory. Writes score.json."""
 
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from kvscope.validation import truth_from_reports  # noqa: E402
 
 H = Path(__file__).resolve().parent
 TAGS = ("l3", "q7", "q15")
@@ -10,11 +14,12 @@ out = {}
 
 
 def truths(t):
+    # kvscope's truth (as `validate score`): midpoint of the highest rate that passed and the
+    # lowest higher rate that failed
     return {
-        (m, k): json.load(open(f))["max_sustainable_rate"]
+        (m, f.name.split("_")[0]): truth_from_reports([str(f)])
         for m in TAGS
         for f in sorted((H / t / "runs" / m).glob("*_s1.json"))
-        for k in [f.name.split("_")[0]]
     }
 
 
