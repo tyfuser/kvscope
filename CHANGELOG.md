@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   the dense BF16 tensor rate (209.5 and 165.2 TFLOPS, RTX Blackwell whitepaper). Added RTX PRO
   5000 Blackwell and RTX 5880 Ada. `--gpu` stays experimental: with the right figure the
   A800 -> 5090 transfer is still 27% too low (docs/validation/gpus2).
+- **Validation: two GPUs kvscope had never seen** (RTX PRO 5000 Blackwell, RTX 5880 Ada;
+  pre-registered, docs/validation/gpus2). `--gpu` from the RTX 5090 failed on both (16.5% and
+  72.5% MAE; datasheet compute figures overstate what vLLM gets, bandwidth figures hold). The
+  twin on each card's own calibrations: 13.5% and 12.2% MAE, against a 10% bar; intervals
+  covered 7/16 and 12/16. Neither card is listed as a tested setup.
+- Validation: `repetition_penalty` and Qwen's other generation_config defaults do not explain
+  the Qwen over-prediction (docs/validation/genconfig; capacity unchanged, -0.4%).
 - `twin calibrate` numbered its steps 1/4, 2/4, 3/4, 5/5, 4/4 and printed nothing for the last
   two. It now says up front what it will do and for how long, numbers 1/7 to 7/7, and prints
   the API server's CPU cost per request. Found by following the README on a fresh machine.

@@ -127,4 +127,79 @@ Plan files (sha256, first 12):
 
 ## Result
 
-Not run yet.
+Measured 2026-12-17 03:10-10:39 +0800, unattended ([night.sh](night.sh); logs
+[pro5000/night.log](pro5000/night.log), [5880/night.log](5880/night.log)). Both hosts idle the whole time: no other benchmark
+process at any step, load average under 3 (the run's own client). All 9 calibrations per host
+succeeded first time; all 32 truths measured a capacity first time. The own predictions were
+written at 03:40 (PRO 5000) and 03:54 (5880), before the first truth; their sha256 in the logs
+match the committed files (PRO 5000: l3 ebe467ee5f5b, q7 e54fe826e8ab, q15 3808d7435b5b; 5880: l3
+25b542538249, q7 1b7915ccacda, q15 76ed5d222c64). Scored by [score.py](score.py) ([score.json](score.json)).
+
+| target | method | MAE | bias | per model (L3 / Q7 / Q1.5) | inside 80% |
+|---|---|---|---|---|---|
+| RTX PRO 5000 | own calibrations (stage 2) | 13.5% | +3.1% | 8.5% / 14.2% / 22.7% | 7/16 |
+| RTX PRO 5000 | m1 from 5090 (`--gpu`, T1) | 16.5% | +14.1% | 11.5% / 29.5% / 13.5% | |
+| RTX PRO 5000 | m2 from 5090 (T2) | 28.6% | +28.6% | 27.7% / 39.7% / 19.1% | |
+| RTX PRO 5000 | m0 from 5090 | 25.3% | +25.1% | 21.2% / 39.7% / 19.1% | |
+| RTX PRO 5000 | m1 from A800 | 23.6% | -23.6% | 30.9% / 19.2% / 13.6% | |
+| RTX PRO 5000 | m0 from A800 | 25.1% | +25.1% | 20.9% / 32.3% / 26.5% | |
+| RTX PRO 5000 | m2 from A800 | 25.1% | +25.1% | 20.9% / 32.3% / 26.5% | |
+| RTX 5880 Ada | own calibrations (stage 2) | 12.2% | +6.9% | 10.0% / 14.6% / 14.3% | 12/16 |
+| RTX 5880 Ada | m1 from 5090 (`--gpu`, T1) | 72.5% | +72.3% | 61.3% / 111.2% / 56.4% | |
+| RTX 5880 Ada | m2 from 5090 (T2) | 201.8% | +201.8% | 215.4% / 279.0% / 97.4% | |
+| RTX 5880 Ada | m0 from 5090 | 194.9% | +194.9% | 201.6% / 279.0% / 97.4% | |
+| RTX 5880 Ada | m1 from A800 | 32.2% | +18.0% | 32.1% / 40.6% / 23.9% | |
+| RTX 5880 Ada | m0 from A800 | 189.9% | +189.9% | 196.7% / 259.2% / 107.0% | |
+| RTX 5880 Ada | m2 from A800 | 189.9% | +189.9% | 196.7% / 259.2% / 107.0% | |
+
+| criterion | RTX PRO 5000 | RTX 5880 Ada |
+|---|---|---|
+| T1, m1 from 5090 ≤ 15% | 16.5%, **fail** | 72.5%, **fail** |
+| T2, m2 from 5090 ≤ 15% | 28.6%, **fail** | 201.8%, **fail** |
+| G1, own MAE ≤ 10% | 13.5%, **fail** | 12.2%, **fail** |
+| G2, ≥ 12/16 inside | 7/16, **fail** | 12/16, pass |
+| G3, each model ≤ 15% | Q1.5 22.7%, **fail** | 10.0 / 14.6 / 14.3%, pass |
+
+Per scenario (req/s measured; error of the own prediction and of `--gpu` from the 5090):
+
+| scenario | PRO 5000 measured | own | m1 | 5880 measured | own | m1 |
+|---|---|---|---|---|---|---|
+| l3 R1 | 3.04 | -13.7% | -13.1% | 1.60 | -8.1% | -0.5% |
+| l3 R2 | 3.18 | -10.1% | +15.6% | 1.35 | -6.0% | +115.1% |
+| l3 R3 | 3.80 | -13.2% | -1.6% | 1.74 | -6.3% | +48.3% |
+| l3 R4 | 9.00 | -2.8% | +4.8% | 2.35 | +22.7% | +39.0% |
+| l3 R5 | 0.89 | -14.5% | +14.5% | 0.40 | -9.6% | +98.6% |
+| l3 R6 | 4.64 | -4.7% | -4.3% | 2.59 | -7.8% | -1.5% |
+| l3 R7 | 2.81 | -3.4% | +16.7% | 1.19 | +12.1% | +87.7% |
+| l3 R8 | 6.18 | +5.3% | +21.1% | 2.12 | +7.2% | +99.4% |
+| q7 R2 | 4.01 | -14.3% | +19.7% | 1.40 | +6.9% | +177.3% |
+| q7 R4 | 9.95 | +20.5% | +30.8% | 3.71 | +11.6% | +65.6% |
+| q7 R6 | 6.76 | -4.7% | +20.4% | 2.60 | +18.4% | +51.7% |
+| q7 R8 | 6.78 | +17.2% | +46.9% | 2.50 | +21.6% | +150.3% |
+| q15 R1 | 11.51 | +23.7% | +10.0% | 7.83 | +13.9% | +30.4% |
+| q15 R3 | 15.67 | +37.3% | +15.2% | 10.28 | -4.8% | +47.0% |
+| q15 R5 | 5.46 | -1.1% | +4.8% | 2.41 | +26.5% | +102.3% |
+| q15 R7 | 12.79 | +28.8% | +24.0% | 8.76 | +11.8% | +45.9% |
+
+**What this means.**
+
+- **`--gpu` fails again, and stays experimental.** Neither branch of "What changes" applies:
+  T2 failed worse than T1, so the expectation written above (m2 beats m1) was wrong. On these
+  two cards the datasheet ratio did better than assuming the source's speed, the reverse of the
+  RTX 5090. One method that wins on one GPU and loses on the next is not something to size
+  hardware with.
+- **Why, from the calibrations.** Memory bandwidth from the datasheet holds up: Llama-3-8B
+  decode at batch 1 takes 13.2 ms on the PRO 5000 (16 GB of weights: 1.21 TB/s, datasheet 1.344)
+  and 17.0 ms on the 5880 (0.94 TB/s, datasheet 0.96). Compute does not: a 2056-token prefill
+  beside 16 decodes takes 162 ms on the PRO 5000 (as on the RTX 5090, whose figure is 209.5,
+  not 258) and 317 ms on the 5880, which delivers about half the RTX 5090's matmul rate although
+  its figure (277.1) is higher. Datasheet compute figures for these cards, derived from sparse
+  low-precision peaks, are not what vLLM gets. A transfer that takes bandwidth from the
+  datasheet and compute from a measurement would need a short prefill probe on the target, which
+  is most of a calibration.
+- **The twin on its own calibrations misses its bar on both cards** (12-14% MAE, against
+  8.5% on the RTX 5090 and 7.4% on the 56 built-in points). On the 5880 it over-predicts
+  everything but Llama (+7% bias, intervals 12/16); on the PRO 5000 it is low on Llama-3-8B
+  (-7% on average) and high on Qwen2.5-1.5B (+22%, 3 of 4 above +20%), the small-model,
+  high-rate regime. Neither card is added to the
+  README's tested setups; the README states this round's result in its limits.

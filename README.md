@@ -100,7 +100,9 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
 - **Tested setup:** A800 and RTX 5090 (each calibrated on itself), vLLM 0.32,
   Qwen2.5-0.5B/1.5B/7B and Llama-3-8B, synthetic length distributions. Carrying an A800
   calibration to the 5090 (`--gpu`) failed: 58% too low
-  ([rtx5090](docs/validation/rtx5090/README.md)). Elsewhere, `kvscope twin check` and
+  ([rtx5090](docs/validation/rtx5090/README.md)). On two more GPUs (RTX PRO 5000, RTX 5880
+  Ada), `--gpu` failed again (17% and 73%), and the twin on their own calibrations missed its
+  bar: 13.5% and 12.2% error ([gpus2](docs/validation/gpus2/README.md)). Elsewhere, `kvscope twin check` and
   `kvscope validate` run the same kind of check on your server.
 
 Everything, with the scripts that score it, is in [docs/validation/](docs/validation/).
@@ -521,7 +523,9 @@ The dashboard, `tune` and `prefix-xray` run against both engines. `autotune`, th
 
 - **The twin has been tested in two setups:** A800 and RTX 5090, vLLM 0.32, a single GPU per
   server (plus TP=2 on A800), synthetic length distributions, and the models Qwen2.5-0.5B/1.5B/7B and
-  Llama-3-8B. On anything else, check it with `validate` before trusting it.
+  Llama-3-8B. On two more GPUs (RTX PRO 5000, RTX 5880 Ada) its error was 12-14%, with
+  Qwen2.5-1.5B on the PRO 5000 22% too high. On anything else, check it with `validate`
+  before trusting it.
 - **Calibration needs an otherwise idle server;** `twin calibrate` waits for one and refuses
   a busy one. One calibration varies by about 2%; sessions on different GPUs and hours varied
   by 1.3% SD ([drift](docs/validation/drift/README.md)), so pass three calibrations.

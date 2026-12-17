@@ -1,0 +1,62 @@
+2026-12-16 18:27:44 armed; load 7.33 6.44 7.04 gpu 56 %, 15117 MiB blender 5
+2026-12-17 03:00:00 03:00 check; load 0.00 0.02 0.00 gpu 0 %, 0 MiB blender 0
+2026-12-17 03:10:01 idle for 10 minutes, starting; load 0.00 0.00 0.00 gpu 0 %, 0 MiB blender 0
+2026-12-17 03:11:04 l31 calibrate; load 0.63 0.18 0.06 gpu 0 %, 44349 MiB blender 0
+2026-12-17 03:15:48 l31 exit 0
+2026-12-17 03:16:27 l32 calibrate; load 0.63 0.34 0.16 gpu 0 %, 45159 MiB blender 0
+2026-12-17 03:21:15 l32 exit 0
+2026-12-17 03:21:58 l33 calibrate; load 0.71 0.39 0.22 gpu 0 %, 45159 MiB blender 0
+2026-12-17 03:26:46 l33 exit 0
+2026-12-17 03:27:37 q71 calibrate; load 0.88 0.54 0.33 gpu 0 %, 44329 MiB blender 0
+2026-12-17 03:32:49 q71 exit 0
+2026-12-17 03:33:25 q72 calibrate; load 0.56 0.38 0.30 gpu 9 %, 45107 MiB blender 0
+2026-12-17 03:38:37 q72 exit 0
+2026-12-17 03:39:13 q73 calibrate; load 0.72 0.37 0.30 gpu 5 %, 45107 MiB blender 0
+2026-12-17 03:44:24 q73 exit 0
+2026-12-17 03:45:10 q151 calibrate; load 0.74 0.59 0.43 gpu 0 %, 44937 MiB blender 0
+2026-12-17 03:47:36 q151 exit 0
+2026-12-17 03:48:09 q152 calibrate; load 0.99 0.76 0.52 gpu 0 %, 45263 MiB blender 0
+2026-12-17 03:50:35 q152 exit 0
+2026-12-17 03:51:08 q153 calibrate; load 0.86 0.78 0.57 gpu 0 %, 45263 MiB blender 0
+2026-12-17 03:53:33 q153 exit 0
+2026-12-17 03:53:33 predicting
+l3 R1 1.47 R2 1.27 R3 1.63 R4 2.88 R5 0.37 R6 2.39 R7 1.34 R8 2.27
+q7 R2 1.49 R4 4.13 R6 3.07 R8 3.04
+q15 R1 8.92 R3 9.79 R5 3.05 R7 9.80
+2026-12-17 03:54:25 plan plan_own_l3.json sha256 25b542538249 written 03:54:25
+2026-12-17 03:54:25 plan plan_own_q15.json sha256 76ed5d222c64 written 03:54:03
+2026-12-17 03:54:25 plan plan_own_q7.json sha256 1b7915ccacda written 03:53:51
+2026-12-17 03:54:25 PLANS-DONE
+2026-12-17 03:55:04 l3 R1 start; load 2.28 1.52 0.90 gpu 0 %, 45159 MiB blender 0
+2026-12-17 04:51:11 l3 R1 done rc 0 valid 1; load 0.20 0.23 0.23 gpu 0 %, 0 MiB blender 0
+2026-12-17 04:51:50 l3 R2 start; load 0.56 0.31 0.26 gpu 0 %, 45159 MiB blender 0
+2026-12-17 05:09:03 l3 R2 done rc 0 valid 1; load 0.29 0.16 0.17 gpu 0 %, 0 MiB blender 0
+2026-12-17 05:09:42 l3 R3 start; load 0.73 0.30 0.22 gpu 0 %, 45159 MiB blender 0
+2026-12-17 05:50:50 l3 R3 done rc 0 valid 1; load 0.37 0.25 0.20 gpu 0 %, 0 MiB blender 0
+2026-12-17 05:51:29 l3 R4 start; load 0.68 0.35 0.24 gpu 0 %, 45159 MiB blender 0
+2026-12-17 06:07:26 l3 R4 done rc 0 valid 1; load 0.04 0.12 0.16 gpu 0 %, 0 MiB blender 0
+2026-12-17 06:08:05 l3 R5 start; load 0.56 0.25 0.20 gpu 0 %, 45159 MiB blender 0
+2026-12-17 06:41:47 l3 R5 done rc 0 valid 1; load 0.16 0.09 0.09 gpu 0 %, 0 MiB blender 0
+2026-12-17 06:42:27 l3 R6 start; load 0.54 0.19 0.12 gpu 0 %, 45159 MiB blender 0
+2026-12-17 07:23:26 l3 R6 done rc 0 valid 1; load 0.25 0.29 0.27 gpu 0 %, 0 MiB blender 0
+2026-12-17 07:24:05 l3 R7 start; load 0.73 0.41 0.31 gpu 0 %, 45159 MiB blender 0
+2026-12-17 08:03:26 l3 R7 done rc 0 valid 1; load 0.01 0.10 0.14 gpu 0 %, 0 MiB blender 0
+2026-12-17 08:04:05 l3 R8 start; load 2.38 0.73 0.35 gpu 0 %, 45159 MiB blender 0
+2026-12-17 08:13:57 l3 R8 done rc 0 valid 1; load 0.17 0.25 0.26 gpu 0 %, 0 MiB blender 0
+2026-12-17 08:14:33 q7 R2 start; load 0.61 0.36 0.30 gpu 6 %, 45107 MiB blender 0
+2026-12-17 08:29:45 q7 R2 done rc 0 valid 1; load 0.22 0.30 0.33 gpu 0 %, 0 MiB blender 0
+2026-12-17 08:30:21 q7 R4 start; load 0.75 0.43 0.37 gpu 1 %, 45107 MiB blender 0
+2026-12-17 08:40:20 q7 R4 done rc 0 valid 1; load 0.37 0.28 0.32 gpu 0 %, 0 MiB blender 0
+2026-12-17 08:40:56 q7 R6 start; load 0.77 0.40 0.35 gpu 6 %, 45107 MiB blender 0
+2026-12-17 09:17:43 q7 R6 done rc 0 valid 1; load 0.42 0.30 0.27 gpu 0 %, 0 MiB blender 0
+2026-12-17 09:18:19 q7 R8 start; load 0.62 0.37 0.30 gpu 0 %, 45107 MiB blender 0
+2026-12-17 09:32:20 q7 R8 done rc 0 valid 1; load 0.11 0.08 0.14 gpu 0 %, 0 MiB blender 0
+2026-12-17 09:32:53 q15 R1 start; load 0.52 0.18 0.17 gpu 0 %, 45263 MiB blender 0
+2026-12-17 09:53:21 q15 R1 done rc 0 valid 1; load 0.88 0.84 0.62 gpu 0 %, 0 MiB blender 0
+2026-12-17 09:53:54 q15 R3 start; load 1.04 0.89 0.65 gpu 0 %, 45263 MiB blender 0
+2026-12-17 10:14:03 q15 R3 done rc 0 valid 1; load 0.40 0.54 0.59 gpu 0 %, 0 MiB blender 0
+2026-12-17 10:14:36 q15 R5 start; load 2.64 1.10 0.78 gpu 0 %, 45263 MiB blender 0
+2026-12-17 10:26:38 q15 R5 done rc 0 valid 1; load 0.16 0.28 0.46 gpu 0 %, 0 MiB blender 0
+2026-12-17 10:27:11 q15 R7 start; load 0.57 0.37 0.48 gpu 0 %, 45263 MiB blender 0
+2026-12-17 10:38:44 q15 R7 done rc 0 valid 1; load 0.71 0.52 0.48 gpu 0 %, 0 MiB blender 0
+2026-12-17 10:38:44 NIGHT-DONE
