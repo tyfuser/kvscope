@@ -213,9 +213,10 @@ def make_plan(
 
     from kvscope import __version__
     from kvscope.tune import Workload
-    from kvscope.twin import predict_capacities
+    from kvscope.twin import predict_capacities, resolve_spec
 
     say = progress or (lambda _m: None)
+    rspec = resolve_spec(spec, models[0])
     out = []
     for sc in scenarios:
         w = Workload(
@@ -240,7 +241,7 @@ def make_plan(
         "kvscope_version": __version__,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "calibrations": [{"file": Path(f).name, "sha256": _digest(json.loads(Path(f).read_text()))} for f in cal_files],
-        "spec": {"max_num_seqs": spec.max_num_seqs, "max_num_batched_tokens": spec.max_batched_tokens},
+        "spec": {"max_num_seqs": rspec.max_num_seqs, "max_num_batched_tokens": rspec.max_batched_tokens},
         "model": model_name,
         "scenarios": out,
     }

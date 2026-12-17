@@ -663,7 +663,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
 
 _TWIN_EPILOG = """\
 examples:
-  kvscope twin calibrate http://localhost:8000 --out cal.json      # 2-4 minutes, any load-free server
+  kvscope twin calibrate http://localhost:8000 --out cal.json      # 4-8 minutes, any load-free server
   kvscope twin predict cal.json --input-len 2000 --output-len 300 --slo-ttft 1 --slo-tpot 0.05
   kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
   kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
@@ -729,7 +729,7 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (2-4 minutes).")
+    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (4-8 minutes).")
     c.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
     c.add_argument("--model", help="Model name (default: first from /v1/models).")
     c.add_argument("--out", help="Where to write the calibration (default: twin-<model>.json).")
@@ -752,9 +752,15 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     pr.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
     pr.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
     pr.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
-    pr.add_argument("--max-num-seqs", default="1024", help="Batch cap(s), comma-separated (default: 1024).")
     pr.add_argument(
-        "--max-num-batched-tokens", default="8192", help="Token budget(s) per step, comma-separated (default: 8192)."
+        "--max-num-seqs",
+        default="0",
+        help="Batch cap(s), comma-separated (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    pr.add_argument(
+        "--max-num-batched-tokens",
+        default="0",
+        help="Token budget(s) per step, comma-separated (default: the calibrated server's; else 8192).",
     )
     pr.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
     pr.add_argument("--json", action="store_true", help="Print JSON.")
@@ -801,8 +807,18 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         q.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
         q.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
         q.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
-        q.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
-        q.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+        q.add_argument(
+            "--max-num-seqs",
+            type=int,
+            default=0,
+            help="The server's batch cap (default: the calibrated server's, found by calibration; else 1024).",
+        )
+        q.add_argument(
+            "--max-num-batched-tokens",
+            type=int,
+            default=0,
+            help="Its token budget (default: the calibrated server's; else 8192).",
+        )
         q.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
         q.add_argument("--json", action="store_true", help="Print JSON.")
     rp.add_argument("--out", default="kvscope-report.html", help="Where to write the page (kvscope-report.html).")
@@ -824,8 +840,18 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
     ck.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
     ck.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
     ck.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
-    ck.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
-    ck.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+    ck.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="The server's batch cap (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    ck.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="Its token budget (default: the calibrated server's; else 8192).",
+    )
     ck.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
     ck.add_argument("--json", action="store_true", help="Print JSON.")
     args = parser.parse_args(argv)
@@ -876,8 +902,10 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
 
     try:
         models = [TwinModel.fit(Calibration.load(f)) for f in args.calibration]
-        seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
-        mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
+        seqs = [int(x) or models[0].batch_cap or 1024 for x in args.max_num_seqs.split(",") if x.strip()]
+        mbts = [
+            int(x) or models[0].max_batched_tokens or 8192 for x in args.max_num_batched_tokens.split(",") if x.strip()
+        ]
         workload = Workload(
             args.input_len,
             args.output_len,
@@ -1004,7 +1032,7 @@ def _run_twin_advise(args: argparse.Namespace) -> int:
     from kvscope.report import PREDICT_KW
     from kvscope.transfer import ModelShape, levers, transfer
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_many
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_many, resolve_spec
 
     if args.demo and not args.from_config:
         args.from_config = str(Path(__file__).resolve().parent / "data" / "qwen2.5-7b-config.json")
@@ -1055,7 +1083,7 @@ def _run_twin_advise(args: argparse.Namespace) -> int:
         return 2
     if note:
         print(f"kvscope twin: {note}", file=sys.stderr)
-    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    spec = resolve_spec(EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens), models[0])
     kw = dict(PREDICT_KW, target=args.attain)
     groups = [models] + [ms for _l, _w, ms, _g in variants]
     jobs = [(m, spec, workload, args.slo_ttft, args.slo_tpot, kw) for ms in groups for m in ms]
@@ -1121,7 +1149,7 @@ def _run_twin_link(args: argparse.Namespace) -> int:
 
 def _run_twin_check(args: argparse.Namespace) -> int:
     from kvscope.benchcheck import check_runs, format_checks, load_bench
-    from kvscope.twin import Calibration, EngineSpec, TwinModel
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, resolve_spec
 
     try:
         model = TwinModel.fit(Calibration.load(args.calibration))
@@ -1129,7 +1157,7 @@ def _run_twin_check(args: argparse.Namespace) -> int:
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin check: error: {exc}", file=sys.stderr)
         return 2
-    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    spec = resolve_spec(EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens), model)
     checks, bracket, caps = check_runs([model], spec, runs, args.slo_ttft, args.slo_tpot, args.attain)
     if args.json:
         out = {
@@ -1146,7 +1174,7 @@ def _run_twin_check(args: argparse.Namespace) -> int:
 def _run_twin_report(args: argparse.Namespace) -> int:
     from kvscope.report import PREDICT_KW, build_report, render_html
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities, resolve_spec
 
     try:
         cals = [Calibration.load(f) for f in args.calibration]
@@ -1169,7 +1197,7 @@ def _run_twin_report(args: argparse.Namespace) -> int:
         return 2
     if transfer_note:
         print(f"kvscope twin: {transfer_note}", file=sys.stderr)
-    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    spec = resolve_spec(EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens), models[0])
     from kvscope.validation import interval
 
     try:
@@ -1252,8 +1280,18 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     p = sub.add_parser("plan", help="Predict every scenario and write the plan.")
     p.add_argument("calibration", nargs="+", help="Calibration file(s) of the server.")
     p.add_argument("--scenarios", required=True, help="JSON lines (or a JSON list) of scenarios.")
-    p.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
-    p.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+    p.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="The server's batch cap (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    p.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="Its token budget (default: the calibrated server's; else 8192).",
+    )
     p.add_argument("--out", default="kvscope-plan.json", help="Plan file (default: kvscope-plan.json).")
     r = sub.add_parser("run", help="Measure every scenario with `kvscope tune` (resumes where it stopped).")
     r.add_argument("plan")
@@ -1541,9 +1579,17 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
     parser.add_argument(
         "--keep", type=float, default=0.2, help="With --prometheus: spare capacity to keep when sizing (0.2)."
     )
-    parser.add_argument("--max-num-seqs", type=int, default=1024, help="The server's --max-num-seqs (1024).")
     parser.add_argument(
-        "--max-num-batched-tokens", type=int, default=8192, help="The server's --max-num-batched-tokens (8192)."
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="The server's --max-num-seqs (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    parser.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="The server's --max-num-batched-tokens (default: the calibrated server's; else 8192).",
     )
     parser.add_argument("--kv-tokens", type=float, help="KV cache tokens (default: the calibrated server's).")
     parser.add_argument("--validation", help=_VALIDATION_HELP)
@@ -1716,8 +1762,18 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--slo-ttft", type=float, default=1.0, help="With --twin: TTFT SLO in seconds (1).")
     parser.add_argument("--slo-tpot", type=float, default=0.05, help="With --twin: TPOT SLO in seconds (0.05).")
     parser.add_argument("--window", type=float, default=60.0, help="With --twin: seconds of traffic per estimate.")
-    parser.add_argument("--max-num-seqs", type=int, default=1024, help="With --twin: the server's batch cap.")
-    parser.add_argument("--max-num-batched-tokens", type=int, default=8192, help="With --twin: its token budget.")
+    parser.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="With --twin: the server's batch cap (default: the calibrated server's).",
+    )
+    parser.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="With --twin: its token budget (default: the calibrated server's).",
+    )
     parser.add_argument(
         "--prometheus",
         metavar="URL",

@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Twin at large batches.** Calibration now measures what the twin used to extrapolate:
+  - decode up to batch 1024 or the server's cap;
+  - mixed prefill + decode steps at batch 16-512, timed engine-side from vLLM's prefill
+    histogram. A mixed step at batch 256 cost up to 1.9× the twin's sum of parts.
+  - the server's own `max_num_seqs` and `max_num_batched_tokens`. vLLM 0.32 picks 256/2048
+    on GPUs under 70 GiB; the twin had assumed 1024/8192 everywhere.
+
+  `--max-num-seqs` and `--max-num-batched-tokens` now default to the calibrated server's
+  values. Older calibrations predict exactly as before. Backtest on the gpus2 truths: 13.5 →
+  11.4% (RTX PRO 5000) and 10.5 → 9.9% (RTX 5880 Ada); Qwen2.5-1.5B 21 → 7%, Llama-3-8B
+  worse. This is post-hoc; a pre-registered confirmation on 16 new scenarios per card is in
+  docs/validation/engconfirm. Diagnosis in docs/validation/engdefaults.
+
 - **`--gpu` datasheet figures for the RTX 5090 and 4090** were the non-tensor FP32 rate, half
   the dense BF16 tensor rate (209.5 and 165.2 TFLOPS, RTX Blackwell whitepaper). Added RTX PRO
   5000 Blackwell and RTX 5880 Ada. `--gpu` stays experimental: with the right figure the

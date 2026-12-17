@@ -1,4 +1,5 @@
 import dataclasses
+import json
 
 import pytest
 
@@ -375,3 +376,46 @@ def test_experimental_features_need_the_flag(capsys):
     assert main(["twin", "predict", "--demo", "--gpu", "H100"]) == 2
     assert "calibrate on that GPU" in capsys.readouterr().err
     assert main(["profile", "--trace", "nope.json"]) == 1  # --trace is fine outside the twin
+
+
+def test_mixed_steps_at_a_large_batch_cost_what_was_timed():
+    # Engine-timed injections beside 16, 128 and 256 decoding streams: vLLM's prefill time is
+    # the mixed step plus the decode step in flight. Beyond the parts the twin adds, 128 costs
+    # 6 ms more than 16 and 256 costs 22 ms more.
+    from kvscope.twin import _fit_mix_table
+
+    base = TwinModel.fit(_cal())
+
+    def point(b, extra):
+        dec = base.decode(b) + base.ctx_cost * b * 1000.0
+        pre = base.prefill(1024.0, 1, 0.0, 1024.0**2 / 2) + base.ctx_mixed * b * 1000.0
+        return MixedPoint(b, 1024.0, 0.0, 0.0, context=1000.0, bg_prompt=1024, engine=dec + (dec + pre) + 0.002 + extra)
+
+    pts = [point(16, 0.0), point(128, 0.006), point(256, 0.022)]
+    table = _fit_mix_table(base, pts)
+    assert [b for b, _ in table] == [16.0, 128.0, 256.0]
+    assert [round(y, 4) for _, y in table] == [0.0, 0.006, 0.022]  # the 2 ms offset is absorbed
+    m = TwinModel.fit(_cal(mixed=_cal().mixed + pts))
+    assert m.mix_extra(8) == 0.0 and abs(m.mix_extra(192) - 0.014) < 1e-6
+    assert abs(m.mix_extra(512) - 0.054) < 1e-6  # the last slope beyond the table
+    assert m.ctx_mixed == base.ctx_mixed and m.prefill_table == base.prefill_table  # engine points only feed the table
+    wl, spec = Workload(1024, 256), EngineSpec(512, 8192, None)
+    assert (
+        simulate(m, spec, wl, 12.0, 5.0, 0.2, 800, 0).tpot_p50
+        > simulate(base, spec, wl, 12.0, 5.0, 0.2, 800, 0).tpot_p50
+    )
+
+
+def test_limits_left_at_zero_are_the_calibrated_servers():
+    from kvscope.twin import resolve_spec
+
+    m = TwinModel.fit(_cal(batch_cap=256, max_batched_tokens=2048))
+    assert (m.batch_cap, m.max_batched_tokens) == (256, 2048)
+    r = resolve_spec(EngineSpec(), m)
+    assert (r.max_num_seqs, r.max_batched_tokens) == (256, 2048)
+    assert resolve_spec(EngineSpec(64, 0), m).max_num_seqs == 64  # what the user passed wins
+    old = TwinModel.fit(_cal())  # calibrated before the limits were recorded: vLLM's large-GPU defaults
+    r = resolve_spec(EngineSpec(), old)
+    assert (r.max_num_seqs, r.max_batched_tokens) == (1024, 8192)
+    cal = Calibration.from_dict(json.loads(json.dumps(_cal(batch_cap=256, max_batched_tokens=2048).to_dict())))
+    assert (cal.batch_cap, cal.max_batched_tokens) == (256, 2048)

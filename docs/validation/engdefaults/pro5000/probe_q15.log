@@ -1,0 +1,11 @@
+A {'batch': 128, 'running_max': 128, 'engine_step': 0.006684050627399654, 'tpot': 0.006491984244143895, 'twin': 0.0064968643688228245}
+A {'batch': 256, 'running_max': 256, 'engine_step': 0.008523486677538319, 'tpot': 0.008077848819398253, 'twin': 0.008157887063252049}
+A {'batch': 384, 'running_max': 384, 'engine_step': 0.010877090876668015, 'tpot': 0.010217190343762943, 'twin': 0.009813881541895782}
+A {'batch': 512, 'running_max': 512, 'engine_step': 0.014882059032309124, 'tpot': 0.013996562409103623, 'twin': 0.011600644822018398}
+A {'batch': 768, 'running_max': 768, 'engine_step': 0.020766860959892296, 'tpot': 0.019490225026155605, 'twin': 0.01517417138226363}
+B {'batch': 16, 'context': 1408.6667, 'prefill': 1055, 'step': 0.0174, 'base': 0.0044, 'twin_base': 0.0045, 'twin_step': 0.0173}
+B {'batch': 64, 'context': 1174.0521, 'prefill': 1054, 'step': 0.0216, 'base': 0.0069, 'twin_base': 0.0072, 'twin_step': 0.0218}
+B {'batch': 128, 'context': 1090.7318, 'prefill': 1054.6667, 'step': 0.0331, 'base': 0.0096, 'twin_base': 0.0102, 'twin_step': 0.027}
+B {'batch': 256, 'context': 1087.4141, 'prefill': 1054.3333, 'step': 0.0599, 'base': 0.0136, 'twin_base': 0.0155, 'twin_step': 0.037}
+B {'batch': 512, 'context': 1090.6523, 'prefill': 1054, 'step': 0.1054, 'base': 0.0247, 'twin_base': 0.0264, 'twin_step': 0.0573}
+PROBE-DONE 1.335558582959362

@@ -1,0 +1,5 @@
+{'batch': 16, 'engine_prefill': 0.0976, 'twin_decode': 0.0163, 'twin_mixed': 0.0828}
+{'batch': 64, 'engine_prefill': 0.1244, 'twin_decode': 0.0228, 'twin_mixed': 0.0976}
+{'batch': 128, 'engine_prefill': 0.169, 'twin_decode': 0.0331, 'twin_mixed': 0.1187}
+{'batch': 256, 'engine_prefill': 0.2782, 'twin_decode': 0.0575, 'twin_mixed': 0.1647}
+PROBE2-DONE

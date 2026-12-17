@@ -1,6 +1,6 @@
 """kvscope twin: a black-box performance model of a running vLLM / SGLang server.
 
-Calibrate once through the public API (about two minutes), then answer "what request rate
+Calibrate once through the public API (about four to eight minutes), then answer "what request rate
 can it sustain under these SLOs?" for any workload or scheduler setting in seconds, by
 simulating continuous batching instead of load-testing.
 
@@ -178,6 +178,13 @@ class MixedPoint:
     base: float  # their typical gap without injection (s)
     context: float = 0.0  # mean KV context of a background stream at the injection (tokens)
     bg_prompt: int = 32  # prompt length of the background streams
+    # Engine-side seconds from scheduling the injected prompt to its first token (vLLM's
+    # prefill-time histogram): the mixed step plus the decode step in flight when it was
+    # scheduled. API delivery cannot inflate it, unlike `step`. 0 = not measured.
+    engine: float = 0.0
+    # Slow background steps while the prompt was prefilled: the chunks it was split into,
+    # which gives the server's max-num-batched-tokens. 0 = not counted.
+    chunks: float = 0.0
 
 
 @dataclass
@@ -225,6 +232,12 @@ class Calibration:
     frontend: List[FrontendSample] = field(default_factory=list)
     arrival: List[ArrivalSample] = field(default_factory=list)
     batch_cap_seen: int = 0
+    # The server's own limits, as calibration found them (0 = not found): its batch cap, when a
+    # decode run saturated below the batch sent, and the tokens one step takes, from how many
+    # steps a lone long prompt needed. vLLM picks both by GPU memory (0.32: 1024 / 8192 at
+    # 70 GiB or more, else 256 / 2048), so the twin must not assume one GPU's values.
+    batch_cap: int = 0
+    max_batched_tokens: int = 0
     seconds: float = 0.0
 
     def to_dict(self) -> Dict[str, object]:
@@ -263,6 +276,8 @@ class Calibration:
             setattr(c, k, float(d.get(k, 0.0) or 0.0))  # type: ignore[arg-type]
         c.block_size = int(d.get("block_size", 16) or 16)  # type: ignore[arg-type]
         c.batch_cap_seen = int(d.get("batch_cap_seen", 0) or 0)  # type: ignore[arg-type]
+        c.batch_cap = int(d.get("batch_cap", 0) or 0)  # type: ignore[arg-type]
+        c.max_batched_tokens = int(d.get("max_batched_tokens", 0) or 0)  # type: ignore[arg-type]
         c.decode = [DecodePoint(**p) for p in d.get("decode", [])]  # type: ignore[union-attr]
         c.context = [DecodePoint(**p) for p in d.get("context", [])]  # type: ignore[union-attr]
         c.prefill = [PrefillPoint(**p) for p in d.get("prefill", [])]  # type: ignore[union-attr]
@@ -370,7 +385,14 @@ def _decode_point(client: _Client, base: str, batch: int, prompt_len: int, out_l
 
 
 def _mixed_points(
-    base: str, model: str, batch: int, lengths: Sequence[int], rng, n_out: int, bg_len: int = 32
+    base: str,
+    model: str,
+    batch: int,
+    lengths: Sequence[int],
+    rng,
+    n_out: int,
+    bg_len: int = 32,
+    engine_side: bool = False,
 ) -> List[MixedPoint]:
     """B background streams decode while single prompts of each length are injected, one at a
     time. The step that prefills an injected prompt also advances every background stream, so
@@ -378,6 +400,7 @@ def _mixed_points(
     bg_jobs = [_prompt(bg_len, rng) for _ in range(batch)]
     results: List[object] = [None] * batch
     marks: List[Tuple[float, float, float, int]] = []  # (send, first token, prompt tokens, length asked)
+    engine: Dict[int, List[float]] = {}  # length asked -> engine-side prefill seconds
     done = threading.Event()
 
     def bg(i: int) -> None:
@@ -387,12 +410,29 @@ def _mixed_points(
     for th in threads:
         th.start()
     time.sleep(1.5)  # let all background requests reach steady decode
+    if engine_side:
+        # Long background prompts at a large batch take longer to prefill. vLLM records a
+        # request's prefill time only when it finishes, so wait on the steps instead: all
+        # streams running and steps scheduling about one token per stream.
+        t_end = time.time() + 120
+        while time.time() < t_end:
+            s0 = _hist_totals(base, (_STEP_HIST,)).get(_STEP_HIST, (0.0, 0.0))
+            time.sleep(0.3)
+            s1 = _hist_totals(base, (_STEP_HIST,)).get(_STEP_HIST, (0.0, 0.0))
+            steps = s1[1] - s0[1]
+            if (_running_now(base) or 0) >= batch and steps > 0 and (s1[0] - s0[0]) / steps <= 1.5 * batch:
+                break
     for n in lengths:
         for _ in range(3):
+            h0 = _hist_totals(base, (_PREFILL_HIST,)).get(_PREFILL_HIST) if engine_side else None
             st, times, pt = stream_times(base, model, _prompt(n, rng), 1)
             if times:
                 marks.append((st, times[0][0], pt or n, n))
             time.sleep(0.25)
+            if h0 is not None:
+                h1 = _hist_totals(base, (_PREFILL_HIST,)).get(_PREFILL_HIST)
+                if h1 and h1[1] > h0[1]:
+                    engine.setdefault(n, []).append((h1[0] - h0[0]) / (h1[1] - h0[1]))
     done.set()
     for th in threads:  # n_out is sized so the background outlasts the injections
         th.join()
@@ -418,9 +458,23 @@ def _mixed_points(
             if span:
                 lost.append(sum(span))
         ctx = [bg_tokens + next((n for t_, n in t if t_ >= st), t[-1][1] if t else 0) for t in streams]
+        slow = [
+            sum(
+                1
+                for (a, na), (b, nb) in zip(t, t[1:])
+                if st < b <= ft + 0.5 * base and b - a > 1.8 * base * max(1, nb - na)
+            )
+            for t in streams
+        ]
         if lost:
             by_len.setdefault(n_asked, []).append(
-                (base + max(0.0, statistics.median(lost)), base, statistics.mean(ctx) if ctx else 0.0, pt)
+                (
+                    base + max(0.0, statistics.median(lost)),
+                    base,
+                    statistics.mean(ctx) if ctx else 0.0,
+                    pt,
+                    statistics.median(slow) if slow else 0.0,
+                )
             )
     for _n, vals in sorted(by_len.items()):  # median of the repeats: one disturbed sample is outvoted
         out.append(
@@ -431,6 +485,8 @@ def _mixed_points(
                 base=statistics.median(v[1] for v in vals),
                 context=statistics.mean(v[2] for v in vals),
                 bg_prompt=bg_len,
+                engine=statistics.median(engine[_n]) if engine.get(_n) else 0.0,
+                chunks=statistics.median(v[4] for v in vals),
             )
         )
     return out
@@ -524,7 +580,7 @@ def wait_idle(base: str, wait: float = 30.0, say: Callable[[str], None] = lambda
 def calibrate(
     url: str,
     model: Optional[str] = None,
-    max_batch: int = 256,
+    max_batch: int = 1024,
     max_prompt: int = 16384,
     progress: Optional[Callable[[str], None]] = None,
     send=stream_completion,
@@ -550,7 +606,7 @@ def calibrate(
     # Fresh prompts every run: a repeated calibration must not hit the prefix cache.
     rng = random.Random(seed ^ time.time_ns())
     t0 = time.perf_counter()
-    say(f"calibrating {model} at {base}: 7 steps, about 2-4 minutes; keep other traffic off this server")
+    say(f"calibrating {model} at {base}: 7 steps, about 4-8 minutes; keep other traffic off this server")
 
     # warm-up (CUDA graphs, compilation)
     _burst(client, [(_prompt(64, rng), 16) for _ in range(16)])
@@ -571,9 +627,14 @@ def calibrate(
     # Powers of two, plus midpoints from 64 up: capacity near the cliff rests on the upper
     # part of this table, so it gets more points; large batches decode longer so that the
     # window with every stream running is long enough to time.
-    sizes = [x for x in (1, 2, 4, 8, 16, 32, 64, 96, 128, 192, 256, 384, 512) if x <= max_batch]
+    # Up to the server's own batch cap: past the table the twin extrapolates, and decode steps
+    # grow faster than linearly there (RTX PRO 5000, batch 768: 27% above the line through
+    # 64-256 on Qwen2.5-1.5B, 30% on Llama-3-8B).
+    sizes = [x for x in (1, 2, 4, 8, 16, 32, 64, 96, 128, 192, 256, 384, 512, 768, 1024) if x <= max_batch]
     for b in sizes:
-        p = _decode_point(client, base, b, 32, 128 if b < 96 else 384, rng)
+        if cal.kv_tokens and b > 256 and b * (32 + 400) > 0.9 * cal.kv_tokens:
+            break  # the KV cache cannot hold the batch; the engine would queue, not batch
+        p = _decode_point(client, base, b, 32, 128 if b < 96 else 384 if b <= 384 else 256, rng)
         cal.decode.append(p)
         mark()
         cal.batch_cap_seen = max(cal.batch_cap_seen, p.running_max)
@@ -582,6 +643,7 @@ def calibrate(
             f"(running peak {p.running_max})"
         )
         if p.running_max and p.running_max < 0.75 * b:
+            cal.batch_cap = p.running_max
             break  # the engine caps the batch below b; larger batches only queue
 
     say("3/7 decode step vs context")
@@ -615,6 +677,12 @@ def calibrate(
             say(
                 f"  batch {b:4d} + {p.prefill_tokens:5.0f} prefill: {p.step * 1000:7.2f} ms (decode alone {p.base * 1000:5.2f})"
             )
+    # The server's max-num-batched-tokens, from the longest prompt: each chunk of it stalled the
+    # background streams once, and every chunk also carried one token per stream.
+    longest = max((m for m in cal.mixed if m.chunks >= 1), key=lambda m: m.prefill_tokens, default=None)
+    if longest:
+        k = round(longest.chunks)
+        cal.max_batched_tokens = 1 << math.ceil(math.log2((longest.prefill_tokens + k * longest.batch) / k))
 
     if max_batch >= 32 and max_prompt >= 2048:  # decodes with long contexts beside a prefill
         step = min(cal.decode, key=lambda p: abs(p.batch - 32)).tpot if cal.decode else 0.01
@@ -624,12 +692,36 @@ def calibrate(
         for p in pts:
             say(f"  batch   32 x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: {p.step * 1000:7.2f} ms")
 
+    # A prompt prefilled beside many decoding streams costs more than the parts the twin adds
+    # (one varlen attention pass over all of them): on an RTX PRO 5000, 34% more at batch 256
+    # on Llama-3-8B and 90% more on Qwen2.5-1.5B, engine-side. Timed from vLLM's own prefill
+    # histogram, so API delivery at a large batch cannot inflate it.
+    if max_batch >= 64 and max_prompt >= 2048:
+        cap = cal.batch_cap or max(p.batch for p in cal.decode) if cal.decode else 0
+        for b in (16, 64, 128, 256, 512):
+            if b > cap or (cal.batch_cap and b >= cal.batch_cap):  # at the cap it would queue
+                break
+            step = min(cal.decode, key=lambda p: abs(p.batch - b)).tpot if cal.decode else 0.01
+            n_out = int(min(20000, max(300, 8.0 / max(step, 1e-4))))
+            bg = 1024
+            if cal.kv_tokens and b * (bg + n_out) > 0.7 * cal.kv_tokens:
+                bg = int(0.7 * cal.kv_tokens / b) - n_out
+                if bg < 256:
+                    break
+            pts = [p for p in _mixed_points(base, model, b, [1024], rng, n_out, bg, engine_side=True) if p.engine > 0]
+            cal.mixed += pts
+            mark()
+            for p in pts:
+                say(
+                    f"  batch {b:4d} x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: engine {p.engine * 1000:7.2f} ms"
+                )
+
     say("5/7 prefill time vs prompt length")
     n = 128
     while n <= max_prompt:  # up to the longest prompt the server takes (default 16k)
-        before = _hist_totals(base, (_PREFILL_HIST, _QUEUE_HIST))
+        before = _hist_totals(base, (_PREFILL_HIST, _QUEUE_HIST, _STEP_HIST))
         reps = [client(_prompt(n, rng), 2) for _ in range(3)]
-        after = _hist_totals(base, (_PREFILL_HIST, _QUEUE_HIST))
+        after = _hist_totals(base, (_PREFILL_HIST, _QUEUE_HIST, _STEP_HIST))
         ok = [r for r in reps if r.ok]
         if not ok:
             break
@@ -642,9 +734,15 @@ def calibrate(
         mark()
         say(f"  {pt:6.0f} tokens: TTFT {cal.prefill[-1].ttft * 1000:7.1f} ms (engine {engine * 1000:6.1f} ms)")
         n *= 2
+    if cal.batch_cap or cal.max_batched_tokens:
+        say(
+            f"  server limits: batch cap {cal.batch_cap or 'not reached'}, {cal.max_batched_tokens or '?'} tokens per step"
+        )
     if max_batch >= 32:
         say("6/7 arrival cost on a busy engine")
-        near = sorted((m.prefill_tokens, m.step - m.base) for m in cal.mixed if m.base > 0 and m.batch == 16)
+        near = sorted(
+            (m.prefill_tokens, m.step - m.base) for m in cal.mixed if m.base > 0 and m.batch == 16 and not m.engine
+        )
         est = 0.01
         for (x0, y0), (x1, y1) in zip(near, near[1:]):  # in-step cost of a 512-token prompt
             if x0 <= 512 <= x1:
@@ -743,6 +841,22 @@ class TwinModel:
     # on the CPU while the GPU runs this one, so this bounds the step (max), it does not add.
     # Measured as engine step / batch in the long decode runs that went at that pace; 0 = not seen.
     cpu_step_per_seq: float = 0.0
+    # (decode batch, s): what a step that also prefills costs beyond the parts above, by how
+    # many sequences decode in it, from engine-timed mixed steps (16 = 0 by construction).
+    # Linear in between, the last slope beyond. Empty: calibrated before 2026-12-17.
+    mix_table: List[Tuple[float, float]] = field(default_factory=list)
+    batch_cap: int = 0  # the calibrated server's limits (Calibration); 0 = not found
+    max_batched_tokens: int = 0
+
+    def mix_extra(self, b: float) -> float:
+        t = self.mix_table
+        if len(t) < 2 or b <= t[0][0]:
+            return 0.0
+        for (b0, y0), (b1, y1) in zip(t, t[1:]):
+            if b <= b1:
+                return y0 + (y1 - y0) * (b - b0) / (b1 - b0)
+        (b0, y0), (b1, y1) = t[-2], t[-1]
+        return y1 + max(0.0, (y1 - y0) / (b1 - b0)) * (b - b1)
 
     def prefill(self, tokens: float, chunks: int, attn_prior: float, attn_all: float) -> float:
         t = self.prefill_table
@@ -850,7 +964,7 @@ class TwinModel:
         # steps (skipped when the front end coalesced the background streams).
         # The time background streams lose to one prompt: its prefill and whatever else
         # stalls the engine around it. Points where the background collapsed are skipped.
-        clean = [m for m in cal.mixed if m.base > 0.5 * tmp.decode(m.batch)]
+        clean = [m for m in cal.mixed if m.base > 0.5 * tmp.decode(m.batch) and not m.engine]  # engine-timed: mix_table
         extra = [m.step - m.base - c * m.prefill_tokens - e * m.prefill_tokens**2 / 2 for m in clean]
         h = max(0.0, statistics.median(extra)) if extra else 0.0
         # In-step prefill cost vs prefill tokens, measured: the GPU's cost per token is not
@@ -926,10 +1040,41 @@ class TwinModel:
         # measured scenarios (9.5% -> 7.6%) and passed a pre-registered confirmation on 8 new
         # ones: 12.6% -> 6.9% (docs/validation/confirm).
         m.arrival_cost = 0.0
+        m.batch_cap, m.max_batched_tokens = cal.batch_cap, cal.max_batched_tokens
+        m.mix_table = _fit_mix_table(m, cal.mixed)
         return m
 
     def to_dict(self) -> Dict[str, object]:
         return asdict(self)
+
+
+def _fit_mix_table(m: "TwinModel", mixed: Sequence[MixedPoint]) -> List[Tuple[float, float]]:
+    """What engine-timed mixed steps cost beyond decode + context + prefill + ctx_mixed, by
+    decode batch. Relative to the batches the prefill table was fitted at (the client-timed
+    mixed steps, batch 16 and 64, averaged), which already hold their share; that also
+    absorbs what vLLM's prefill time adds to the step (the decode step in flight when the
+    prompt was scheduled). Non-decreasing."""
+    by_b: Dict[int, List[float]] = {}
+    for p in mixed:
+        # At the server's batch cap the injected prompt waits for a free slot inside the step
+        # loop, so its prefill time is not one mixed step.
+        if p.engine <= 0 or (m.batch_cap and p.batch >= m.batch_cap):
+            continue
+        ctx = p.batch * p.context
+        cc = m.ctx_cost_at(p.batch) if m.ctx_cost_table else m.ctx_cost
+        dec = m.decode(p.batch) + cc * ctx
+        pre = m.prefill(p.prefill_tokens, 1, 0.0, p.prefill_tokens**2 / 2) + m.ctx_mixed * ctx
+        by_b.setdefault(p.batch, []).append(p.engine - dec - (dec + pre))
+    if len(by_b) < 2:
+        return []
+    rows = sorted((b, statistics.median(v)) for b, v in by_b.items())
+    seen = sorted({p.batch for p in mixed if p.engine <= 0 and p.bg_prompt <= 256}) or [rows[0][0]]
+    near = [r for b, r in rows if b in seen] or [rows[0][1]]
+    ref = statistics.mean(near)
+    out: List[Tuple[float, float]] = []
+    for b, r in rows:
+        out.append((float(b), max(out[-1][1] if out else 0.0, r - ref, 0.0)))
+    return out
 
 
 def _fit_frontend(samples: Sequence[FrontendSample]) -> Dict[str, float]:
@@ -950,8 +1095,8 @@ def _fit_frontend(samples: Sequence[FrontendSample]) -> Dict[str, float]:
 
 @dataclass
 class EngineSpec:
-    max_num_seqs: int = 1024
-    max_batched_tokens: int = 8192
+    max_num_seqs: int = 0  # 0: the calibrated server's (found by calibration), else 1024
+    max_batched_tokens: int = 0  # 0: the calibrated server's, else 8192
     kv_tokens: Optional[float] = None  # None: the calibrated server's
     prefix_caching: bool = True  # vLLM's default: a preempted request resumes from cached blocks
 
@@ -997,6 +1142,17 @@ class _Req:
         self.seen = [-1.0, -1.0]  # first and last token delivered to the client
 
 
+def resolve_spec(spec: EngineSpec, model: TwinModel) -> EngineSpec:
+    """Fill the limits left at 0 with the calibrated server's, else vLLM's large-GPU defaults."""
+    if spec.max_num_seqs and spec.max_batched_tokens:
+        return spec
+    return dataclasses.replace(
+        spec,
+        max_num_seqs=spec.max_num_seqs or model.batch_cap or 1024,
+        max_batched_tokens=spec.max_batched_tokens or model.max_batched_tokens or 8192,
+    )
+
+
 def simulate(
     model: TwinModel,
     spec: EngineSpec,
@@ -1010,6 +1166,7 @@ def simulate(
     token_offset: int = 0,
 ) -> SimResult:
     """Discrete-event simulation of a vLLM-style scheduler (Poisson or bursty arrivals, see Workload)."""
+    spec = resolve_spec(spec, model)
     rng = random.Random(seed * 7919 + int(rate * 1000))
     arrivals: List[_Req] = []
     t = 0.0
@@ -1260,7 +1417,9 @@ def simulate(
         cc = model.ctx_cost_at(dec_n) if model.ctx_cost_table else model.ctx_cost
         dt = model.decode_scale * (model.decode(max(1, dec_n)) + cc * dec_ctx)
         if pre_tok:
-            dt += model.prefill_scale * (model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx)
+            dt += model.prefill_scale * (
+                model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx + model.mix_extra(dec_n)
+            )
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.
         dt = max(dt, model.cpu_step_per_seq * len(running))
@@ -1408,6 +1567,7 @@ def predict_capacity(
         return total / len(seeds) >= target
 
     # upper bound: decode throughput at the batch cap
+    spec = resolve_spec(spec, model)
     if hi <= 0:
         cap = min(spec.max_num_seqs, 512)
         hi = 2.0 * cap / (model.decode(cap) * max(1, workload.output_len))

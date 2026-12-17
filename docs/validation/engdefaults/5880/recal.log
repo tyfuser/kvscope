@@ -1,0 +1,32 @@
+2026-12-17 13:26:23 l31 up=1; load 0.62 0.23 0.96 gpu 0 %, 45159 MiB blender 0
+2026-12-17 13:33:38 l31 exit 0
+2026-12-17 13:34:18 l32 up=1; load 0.85 0.42 0.74 gpu 0 %, 45159 MiB blender 0
+2026-12-17 13:41:37 l32 exit 0
+2026-12-17 13:42:16 l33 up=1; load 2.35 0.88 0.75 gpu 0 %, 45159 MiB blender 0
+2026-12-17 13:49:37 l33 exit 0
+2026-12-17 13:50:13 q71 up=1; load 2.16 0.92 0.74 gpu 3 %, 45107 MiB blender 0
+2026-12-17 13:58:21 q71 exit 0
+2026-12-17 13:58:58 q72 up=1; load 0.58 0.48 0.58 gpu 4 %, 45107 MiB blender 0
+2026-12-17 14:07:07 q72 exit 0
+2026-12-17 14:07:46 q73 up=1; load 1.08 0.57 0.55 gpu 0 %, 41187 MiB blender 0
+2026-12-17 14:16:00 q73 exit 0
+2026-12-17 14:26:02 q151 up=0; load 6.21 6.23 3.88 gpu 98 %, 21199 MiB blender 9
+2026-12-17 14:26:54 q151 exit 1
+2026-12-17 14:36:56 q151 up=0; load 5.63 6.31 5.27 gpu 96 %, 13913 MiB blender 5
+2026-12-17 14:38:01 q151 exit 1
+2026-12-17 14:38:01 busy, waiting; load 6.21 6.35 5.35 gpu 4 %, 79 MiB blender 5
+2026-12-17 14:40:01 busy, waiting; load 9.59 6.87 5.63 gpu 86 %, 11305 MiB blender 5
+2026-12-17 14:42:01 busy, waiting; load 11.19 8.71 6.48 gpu 98 %, 14091 MiB blender 5
+2026-12-17 14:44:38 q152 up=1; load 8.91 8.95 6.94 gpu 0 %, 41165 MiB blender 0
+2026-12-17 14:48:25 q152 exit 0
+2026-12-17 14:48:26 busy, waiting; load 1.09 4.66 5.63 gpu 19 %, 63 MiB blender 5
+2026-12-17 14:50:26 busy, waiting; load 8.28 5.87 5.93 gpu 98 %, 16033 MiB blender 5
+2026-12-17 14:52:31 recal.sh stopped: q15cal2 ran up to blender restarting at its end; redoing q151-3 with recal2.sh
+2026-12-17 14:53:35 busy, waiting; load 3.43 5.78 5.97 gpu 7 %, 4161 MiB blender 1
+2026-12-17 14:57:08 q151 up=1 (strict); load 0.77 3.13 4.86 gpu 0 %, 45263 MiB blender 0
+2026-12-17 15:00:57 q151 exit 0 (strict; 9 = blender seen, redone)
+2026-12-17 15:02:30 q152 up=1 (strict); load 0.58 1.53 3.64 gpu 0 %, 45263 MiB blender 0
+2026-12-17 15:06:19 q152 exit 0 (strict; 9 = blender seen, redone)
+2026-12-17 15:07:52 q153 up=1 (strict); load 0.47 0.88 2.75 gpu 0 %, 45263 MiB blender 0
+2026-12-17 15:11:41 q153 exit 0 (strict; 9 = blender seen, redone)
+2026-12-17 15:11:41 RECAL2-DONE q151 q152 q153

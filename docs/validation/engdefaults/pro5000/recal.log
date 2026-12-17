@@ -1,0 +1,36 @@
+2026-12-17 13:26:11 l31 up=1; load 0.41 0.38 0.63 gpu 0 %, 66471 MiB blender 0
+2026-12-17 13:32:00 l31 exit 0
+2026-12-17 13:32:27 l32 up=1; load 0.37 0.28 0.50 gpu 0 %, 66471 MiB blender 0
+2026-12-17 13:38:16 l32 exit 0
+2026-12-17 13:38:43 l33 up=1; load 0.64 0.37 0.46 gpu 0 %, 66471 MiB blender 0
+2026-12-17 13:44:33 l33 exit 0
+2026-12-17 13:45:00 q71 up=1; load 0.41 0.33 0.41 gpu 0 %, 66241 MiB blender 0
+2026-12-17 13:52:05 q71 exit 0
+2026-12-17 13:52:32 q72 up=1; load 0.62 0.33 0.37 gpu 0 %, 66241 MiB blender 0
+2026-12-17 13:59:37 q72 exit 0
+2026-12-17 14:09:38 q73 up=0; load 3.63 5.05 3.25 gpu 97 %, 9879 MiB blender 3
+2026-12-17 14:11:20 q73 exit 1
+2026-12-17 14:11:20 busy, waiting; load 5.41 5.19 3.49 gpu 0 %, 0 MiB blender 9
+2026-12-17 14:13:20 busy, waiting; load 9.18 6.56 4.19 gpu 100 %, 36928 MiB blender 11
+2026-12-17 14:15:20 busy, waiting; load 6.27 6.25 4.36 gpu 82 %, 9681 MiB blender 3
+2026-12-17 14:17:21 busy, waiting; load 4.81 5.71 4.39 gpu 94 %, 8995 MiB blender 3
+2026-12-17 14:19:21 busy, waiting; load 6.01 5.61 4.50 gpu 87 %, 8229 MiB blender 3
+2026-12-17 14:21:21 busy, waiting; load 4.21 5.22 4.49 gpu 100 %, 8179 MiB blender 3
+2026-12-17 14:23:21 busy, waiting; load 3.94 4.84 4.44 gpu 99 %, 6047 MiB blender 3
+2026-12-17 14:25:21 busy, waiting; load 7.84 6.20 4.99 gpu 0 %, 1705 MiB blender 3
+2026-12-17 14:27:21 busy, waiting; load 8.03 7.20 5.52 gpu 37 %, 9649 MiB blender 3
+2026-12-17 14:29:21 busy, waiting; load 6.96 7.31 5.78 gpu 54 %, 6995 MiB blender 3
+2026-12-17 14:31:21 busy, waiting; load 5.80 6.39 5.61 gpu 84 %, 13723 MiB blender 3
+2026-12-17 14:33:54 q73 up=1; load 7.87 6.42 5.70 gpu 90 %, 67511 MiB blender 3
+2026-12-17 14:42:02 q73 exit 0
+2026-12-17 14:42:23 q151 up=1; load 1.75 4.08 5.04 gpu 0 %, 66869 MiB blender 0
+2026-12-17 14:46:14 q151 exit 0
+2026-12-17 14:46:38 q152 up=1; load 0.69 2.24 4.05 gpu 0 %, 66869 MiB blender 0
+2026-12-17 14:50:29 q152 exit 0
+2026-12-17 14:50:53 q153 up=1; load 0.53 1.28 3.21 gpu 0 %, 66869 MiB blender 0
+2026-12-17 14:54:44 q153 exit 0
+2026-12-17 14:54:44 RECAL-DONE
+2026-12-17 14:54:50 q7cal3 ran beside blender (seen at start, GPU 90%); kept as .busy, redoing
+2026-12-17 14:56:17 q73 up=1 (strict); load 0.43 0.76 2.43 gpu 0 %, 66241 MiB blender 0
+2026-12-17 15:03:25 q73 exit 0 (strict; 9 = blender seen, redone)
+2026-12-17 15:03:25 RECAL2-DONE q73

@@ -13,7 +13,7 @@
 
 ## In one minute
 
-Calibrate a vLLM server once (2-4 minutes, on an idle replica). After that, kvscope
+Calibrate a vLLM server once (4-8 minutes, on an idle replica). After that, kvscope
 answers "how many requests per second, under my latency SLOs, and what limits it?" for
 workloads and flags you haven't run, in a few seconds each, without touching the GPU:
 
@@ -176,7 +176,7 @@ saves everything: settings, percentiles and scheduler samples.
 ## `twin`: predict without a load test
 
 ```bash
-kvscope twin calibrate http://localhost:8000 --out cal.json      # 2-4 minutes, on an idle server
+kvscope twin calibrate http://localhost:8000 --out cal.json      # 4-8 minutes, on an idle server
 kvscope twin report cal.json --input-len 1024 --output-len 256 --dist lognormal --slo-ttft 1 --slo-tpot 0.04
 ```
 
