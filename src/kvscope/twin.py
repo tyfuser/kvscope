@@ -692,30 +692,6 @@ def calibrate(
         for p in pts:
             say(f"  batch   32 x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: {p.step * 1000:7.2f} ms")
 
-    # A prompt prefilled beside many decoding streams costs more than the parts the twin adds
-    # (one varlen attention pass over all of them): on an RTX PRO 5000, 34% more at batch 256
-    # on Llama-3-8B and 90% more on Qwen2.5-1.5B, engine-side. Timed from vLLM's own prefill
-    # histogram, so API delivery at a large batch cannot inflate it.
-    if max_batch >= 64 and max_prompt >= 2048:
-        cap = cal.batch_cap or max(p.batch for p in cal.decode) if cal.decode else 0
-        for b in (16, 64, 128, 256, 512):
-            if b > cap or (cal.batch_cap and b >= cal.batch_cap):  # at the cap it would queue
-                break
-            step = min(cal.decode, key=lambda p: abs(p.batch - b)).tpot if cal.decode else 0.01
-            n_out = int(min(20000, max(300, 8.0 / max(step, 1e-4))))
-            bg = 1024
-            if cal.kv_tokens and b * (bg + n_out) > 0.7 * cal.kv_tokens:
-                bg = int(0.7 * cal.kv_tokens / b) - n_out
-                if bg < 256:
-                    break
-            pts = [p for p in _mixed_points(base, model, b, [1024], rng, n_out, bg, engine_side=True) if p.engine > 0]
-            cal.mixed += pts
-            mark()
-            for p in pts:
-                say(
-                    f"  batch {b:4d} x {p.context:.0f} context + {p.prefill_tokens:5.0f} prefill: engine {p.engine * 1000:7.2f} ms"
-                )
-
     say("5/7 prefill time vs prompt length")
     n = 128
     while n <= max_prompt:  # up to the longest prompt the server takes (default 16k)
@@ -843,7 +819,7 @@ class TwinModel:
     cpu_step_per_seq: float = 0.0
     # (decode batch, s): what a step that also prefills costs beyond the parts above, by how
     # many sequences decode in it, from engine-timed mixed steps (16 = 0 by construction).
-    # Linear in between, the last slope beyond. Empty: calibrated before 2026-12-17.
+    # Linear in between, the last slope beyond. Not fitted by default (docs/validation/engconfirm).
     mix_table: List[Tuple[float, float]] = field(default_factory=list)
     batch_cap: int = 0  # the calibrated server's limits (Calibration); 0 = not found
     max_batched_tokens: int = 0
@@ -1041,7 +1017,10 @@ class TwinModel:
         # ones: 12.6% -> 6.9% (docs/validation/confirm).
         m.arrival_cost = 0.0
         m.batch_cap, m.max_batched_tokens = cal.batch_cap, cal.max_batched_tokens
-        m.mix_table = _fit_mix_table(m, cal.mixed)
+        # Engine-timed mixed steps (`_fit_mix_table`) are not fitted: on fresh scenarios they
+        # made every prediction ~12% low and lost a pre-registered confirmation on both
+        # targets (docs/validation/engconfirm). Kept only to reproduce that plan.
+        m.mix_table = []
         return m
 
     def to_dict(self) -> Dict[str, object]:

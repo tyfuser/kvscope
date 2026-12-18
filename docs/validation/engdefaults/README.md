@@ -3,6 +3,10 @@
 Post-hoc work on the [gpus2](../gpus2/README.md) truths, so none of it is a test. The test is
 [../engconfirm](../engconfirm/README.md), pre-registered before it ran.
 
+> **Outcome (2026-12-18).** The engine-timed mixed table described below failed that test on
+> both cards. It made predictions ~12% low, and it is no longer fitted. Decode to the batch
+> cap and the server's own limits stay. See [../engconfirm](../engconfirm/README.md#result-2026-12-18-failed-the-engine-timed-mixed-table-is-out-of-the-default-fit).
+
 ## 1. Engine limits: real, but not the cause
 
 vLLM 0.32 picks `max_num_seqs` / `max_num_batched_tokens` by GPU memory:

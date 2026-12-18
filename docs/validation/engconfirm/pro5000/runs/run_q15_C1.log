@@ -1,0 +1,31 @@
+C1 seed 1: 256 in / 512 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.50 req/s,      267 tok/s
+  concurrency    2:   1.12 req/s,      488 tok/s
+  concurrency    4:   1.51 req/s,      782 tok/s
+  concurrency    8:   2.43 req/s,    1,360 tok/s
+  concurrency   16:   5.00 req/s,    2,565 tok/s
+  concurrency   32:   7.80 req/s,    4,242 tok/s
+  concurrency   64:  13.47 req/s,    6,766 tok/s
+  concurrency  128:  19.49 req/s,    9,973 tok/s
+  concurrency  256:  25.11 req/s,   13,192 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     7.53 req/s: attainment  100%, goodput   7.53 req/s (passed after 16s)
+    12.55 req/s: attainment  100%, goodput  12.55 req/s (passed after 18s)
+    17.57 req/s: attainment  100%, goodput  17.57 req/s (passed after 20s)
+    21.34 req/s: attainment  100%, goodput  21.34 req/s (passed after 21s)
+    25.11 req/s: attainment  100%, goodput  25.11 req/s (passed after 29s)
+    28.87 req/s: attainment  100%, goodput  28.87 req/s (passed after 31s)
+    37.53 req/s: attainment    0%, goodput   0.00 req/s (failed after 83s)
+    33.20 req/s: attainment    4%, goodput   1.33 req/s (failed after 81s)
+    31.04 req/s: attainment    8%, goodput   2.53 req/s (failed after 89s)
+  confirming 28.87 req/s with a 30s minimum window
+    28.87 req/s: attainment   56%, goodput  16.26 req/s (undecided after 90s)
+  confirming 25.11 req/s with a 30s minimum window
+    25.11 req/s: attainment  100%, goodput  25.11 req/s (passed after 47s)
+  narrowing 25.11-28.87 req/s with a 30s minimum window
+    26.99 req/s: attainment  100%, goodput  26.99 req/s (passed after 49s)
+  narrowing 26.99-28.87 req/s with a 30s minimum window
+    27.93 req/s: attainment  100%, goodput  27.93 req/s (passed after 59s)
+  sustains 27.93 req/s -> /data/yifan/engconfirm/pro5000/runs/q15/C1_s1.json
+measured -> /data/yifan/engconfirm/pro5000/runs/q15; now: kvscope validate score /data/yifan/engconfirm/pro5000/plan_A_q15.json /data/yifan/engconfirm/pro5000/runs/q15

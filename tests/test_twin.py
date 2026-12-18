@@ -396,9 +396,11 @@ def test_mixed_steps_at_a_large_batch_cost_what_was_timed():
     assert [b for b, _ in table] == [16.0, 128.0, 256.0]
     assert [round(y, 4) for _, y in table] == [0.0, 0.006, 0.022]  # the 2 ms offset is absorbed
     m = TwinModel.fit(_cal(mixed=_cal().mixed + pts))
+    assert m.mix_table == []  # not fitted by default: it lost the engconfirm pre-registration
+    assert m.ctx_mixed == base.ctx_mixed and m.prefill_table == base.prefill_table  # engine points are ignored
+    m.mix_table = table
     assert m.mix_extra(8) == 0.0 and abs(m.mix_extra(192) - 0.014) < 1e-6
     assert abs(m.mix_extra(512) - 0.054) < 1e-6  # the last slope beyond the table
-    assert m.ctx_mixed == base.ctx_mixed and m.prefill_table == base.prefill_table  # engine points only feed the table
     wl, spec = Workload(1024, 256), EngineSpec(512, 8192, None)
     assert (
         simulate(m, spec, wl, 12.0, 5.0, 0.2, 800, 0).tpot_p50
