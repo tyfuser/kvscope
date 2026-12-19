@@ -58,3 +58,45 @@ did.
 - The PRO 5000 is borderline on A1. Qwen2.5-1.5B is at risk on A3: it was 17% post-hoc.
 - H holds on both.
 - Bias near zero on both. It was −0.5 and +1.0 post-hoc on engconfirm's truths.
+
+## Result (2026-12-19): neither GPU meets the bar. H holds, so the fix stays.
+
+Both nights ran clean: no blender seen, no step redone for it. The plans fetched back match the
+sha256 logged before the first truth on both hosts. Scored by [score.py](score.py) into
+[score.json](score.json).
+
+| Target | MAE A | MAE B | Bias A | Inside A's 80% | l3 / q7 / q15, A | l3 / q7 / q15, B | A1 | A2 | A3 | H |
+|---|---|---|---|---|---|---|---|---|---|---|
+| RTX PRO 5000 | 10.2% | 11.8% | +0.7% | 12/16 | 8.5 / 9.2 / 14.4 | 9.9 / 9.9 / 17.7 | ✗ | ✓ | ✓ | ✓ |
+| RTX 5880 Ada | 12.2% | 11.4% | +6.9% | 9/15 | 6.7 / 16.3 / 17.7 | 5.6 / 15.2 / 17.9 | ✗ | ✗ | ✗ | ✓ |
+
+**One truth could not be measured.** On the 5880, Llama-3-8B D7 (256/128 fixed, TTFT SLO
+0.35 s) found no sustained rate in any of its three tries. 3.83 req/s passed its first window
+and then fell to 89% attainment in the confirmation window, every time. The pre-registration
+did not say how to handle a missing truth. The table leaves it out, which is why the 5880 shows
+15 scenarios. Counting it at its upper bound of 3.83 req/s puts A at +23% or more on it. That
+only makes the 5880 worse, and it fails A1-A3 either way.
+
+**What follows, by the rule above.** A1-A3 failed and H held on both. So the remaining fix
+stays, and both GPUs are listed as not meeting the bar:
+- PRO 5000: 10.2% against the 10% bar;
+- 5880: 12.2%.
+
+Neither joins the README's accuracy table.
+
+**The expectation was wrong, the other way round.** The PRO 5000, expected to be borderline,
+missed A1 by 0.2 points and passed A2 and A3. The 5880, expected to pass, failed all three.
+
+The 5880 was not in a different state. Its calibrations on the two nights agree within 1-2%:
+- Llama-3-8B decode 16.96-16.98 ms at batch 1 both nights;
+- prefill of 1032 tokens 176-179 ms vs 174-177 ms.
+
+The misses are by scenario:
+- Qwen2.5-7B D2 (1536/256 lognormal): +42%;
+- Qwen2.5-1.5B: +20-24% on D1, D6 and D7. It is over-predicted on the PRO 5000 too: D1 +24%,
+  D7 +22%.
+
+Two open problems, for a later round, not fixed here:
+1. Long lognormal prompts under the 5880's 2048-token budget. Prompts up to 6144 tokens are
+   prefilled in several chunks beside the decode batch.
+2. Qwen2.5-1.5B at high request rates, where the engine is CPU-bound.

@@ -1,0 +1,31 @@
+D8 seed 1: 768 in / 1024 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.07 req/s,       78 tok/s
+  concurrency    2:   0.17 req/s,      144 tok/s
+  concurrency    4:   0.37 req/s,      271 tok/s
+  concurrency    8:   0.50 req/s,      461 tok/s
+  concurrency   16:   0.77 req/s,      806 tok/s
+  concurrency   32:   1.54 req/s,    1,465 tok/s
+  concurrency   64:   1.97 req/s,    2,016 tok/s
+  concurrency  128:   2.45 req/s,    2,548 tok/s
+  concurrency  256:   3.02 req/s,    2,955 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.91 req/s: attainment  100%, goodput   0.91 req/s (passed after 43s)
+     1.51 req/s: attainment  100%, goodput   1.51 req/s (passed after 62s)
+     2.11 req/s: attainment  100%, goodput   2.11 req/s (passed after 75s)
+     2.56 req/s: attainment  100%, goodput   2.56 req/s (undecided after 90s)
+     3.02 req/s: attainment  100%, goodput   3.02 req/s (undecided after 90s)
+     3.47 req/s: attainment   99%, goodput   3.44 req/s (undecided after 90s)
+     4.51 req/s: attainment    9%, goodput   0.39 req/s (undecided after 90s)
+     3.99 req/s: attainment  100%, goodput   3.99 req/s (undecided after 90s)
+     4.25 req/s: attainment    7%, goodput   0.29 req/s (undecided after 90s)
+  confirming 3.99 req/s with a 90s minimum window
+     3.99 req/s: attainment   66%, goodput   2.64 req/s (undecided after 90s)
+  confirming 3.47 req/s with a 90s minimum window
+     3.47 req/s: attainment   98%, goodput   3.42 req/s (undecided after 90s)
+  narrowing 3.47-3.99 req/s with a 90s minimum window
+     3.73 req/s: attainment  100%, goodput   3.73 req/s (undecided after 90s)
+  narrowing 3.73-3.99 req/s with a 90s minimum window
+     3.86 req/s: attainment   97%, goodput   3.74 req/s (undecided after 90s)
+  sustains 3.86 req/s -> /data/yifan/engconfirm2/pro5000/runs/q7/D8_s1.json
+measured -> /data/yifan/engconfirm2/pro5000/runs/q7; now: kvscope validate score /data/yifan/engconfirm2/pro5000/plan_A_q7.json /data/yifan/engconfirm2/pro5000/runs/q7

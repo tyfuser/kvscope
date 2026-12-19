@@ -20,8 +20,13 @@ All notable changes to this project are documented here. The format follows
   pre-registered confirmation on 16 new scenarios per card. It made predictions ~12% low:
   12.1% vs 10.8% without the fix on the RTX PRO 5000, 9.7% vs 9.3% on the RTX 5880 Ada.
   By the pre-registered rule it was taken out. On the same truths, what remains scores 9.8%
-  and 8.5%. That figure is post-hoc and still needs its own confirmation. Details in
-  docs/validation/engconfirm; diagnosis in docs/validation/engdefaults.
+  and 8.5%. That figure is post-hoc. Its own pre-registered confirmation
+  (docs/validation/engconfirm2, 16 new scenarios per card) passed non-inferiority against the
+  pre-fix twin, but missed the 10% bar:
+  - RTX PRO 5000: 10.2% vs 11.8%, 12/16 inside the 80% interval;
+  - RTX 5880 Ada: 12.2% vs 11.4%, 9/15.
+
+  Neither GPU is in the accuracy table. Diagnosis in docs/validation/engdefaults.
 
 - **`--gpu` datasheet figures for the RTX 5090 and 4090** were the non-tensor FP32 rate, half
   the dense BF16 tensor rate (209.5 and 165.2 TFLOPS, RTX Blackwell whitepaper). Added RTX PRO

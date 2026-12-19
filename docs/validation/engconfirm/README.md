@@ -94,4 +94,5 @@ default 1024-sequence limit is reached by long-output scenarios, and the twin ha
 past batch 256. The server limits help on the 5880, where vLLM runs 256/2048. What is now the
 default is under 10% on both cards here. But it was chosen after seeing these truths, so it
 needs its own confirmation on new scenarios before either GPU counts as meeting the bar.
+That confirmation, [../engconfirm2](../engconfirm2/README.md), missed the bar on both: 10.2% and 12.2%.
 Qwen2.5-1.5B is still at 17% on the PRO 5000.
