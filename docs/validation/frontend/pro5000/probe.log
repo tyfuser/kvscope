@@ -1,0 +1,6 @@
+2026-12-19 21:49:14 server up; nproc 32; Model name: AMD EPYC 9A75 64-Core Processor;Thread(s) per core: 2;Core(s) per socket: 16;
+2026-12-19 21:49:14 procs 4 start
+2026-12-19 21:59:05 procs 4 done rc 0 blender 0
+2026-12-19 21:59:05 procs 8 start
+2026-12-19 22:08:57 procs 8 done rc 0 blender 0
+2026-12-19 22:08:59 PROBE-DONE

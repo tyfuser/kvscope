@@ -1,0 +1,24 @@
+D2 seed 1: 1536 in / 256 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.17 req/s,       59 tok/s
+  concurrency    2:   0.47 req/s,      106 tok/s
+  concurrency    4:   0.61 req/s,      182 tok/s
+  concurrency    8:   0.98 req/s,      234 tok/s
+  concurrency   16:   1.15 req/s,      300 tok/s
+  concurrency   32:   2.16 req/s,      546 tok/s
+  concurrency   64:   2.44 req/s,      688 tok/s
+  concurrency  128:   2.44 req/s,      621 tok/s
+  concurrency  256:   2.38 req/s,      615 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.73 req/s: attainment  100%, goodput   0.73 req/s (passed after 19s)
+     1.22 req/s: attainment  100%, goodput   1.22 req/s (passed after 32s)
+     1.71 req/s: attainment  100%, goodput   1.71 req/s (passed after 35s)
+     2.08 req/s: attainment   84%, goodput   1.73 req/s (undecided after 90s)
+     2.44 req/s: attainment   35%, goodput   0.86 req/s (undecided after 90s)
+     2.81 req/s: attainment    0%, goodput   0.00 req/s (failed after 70s)
+     1.89 req/s: attainment   98%, goodput   1.86 req/s (passed after 37s)
+     1.99 req/s: attainment   79%, goodput   1.58 req/s (undecided after 90s)
+  confirming 1.89 req/s with a 79s minimum window
+     1.89 req/s: attainment   94%, goodput   1.79 req/s (undecided after 90s)
+  sustains 1.89 req/s -> /data/yifan/noise/5880/q7_D2_2/D2_s1.json
+measured -> /data/yifan/noise/5880/q7_D2_2; now: kvscope validate score /data/yifan/engconfirm2/5880/plan_A_q7.json /data/yifan/noise/5880/q7_D2_2

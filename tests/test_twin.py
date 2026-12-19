@@ -421,3 +421,40 @@ def test_limits_left_at_zero_are_the_calibrated_servers():
     assert (r.max_num_seqs, r.max_batched_tokens) == (1024, 8192)
     cal = Calibration.from_dict(json.loads(json.dumps(_cal(batch_cap=256, max_batched_tokens=2048).to_dict())))
     assert (cal.batch_cap, cal.max_batched_tokens) == (256, 2048)
+
+
+def test_mixed_step_rate_samples_give_a_per_context_cost_that_grows_with_batch():
+    # Busy-engine samples (calibration step 6): batch B decodes, 64-token prompts arrive about
+    # twice per step. A mixed step costs its parts, a 1 ms constant, and coef(B) per token of
+    # decode context. The fit takes the constant from the smallest batch and must recover
+    # coef; the twin must then charge it. A sample with many prompts per step is left out.
+    import math
+
+    from kvscope.twin import _fit_mix_rate
+
+    base = TwinModel.fit(_cal())
+    coef = {32: 0.0, 128: 4e-9, 256: 2e-8, 512: 5e-8}
+
+    def sample(b, c, r_in):
+        ctx = b * 573.0
+        pure = base.decode(b) + base.ctx_cost * ctx
+        s = pure
+        for _ in range(200):  # the mean step is a fixed point: its share of mixed steps depends on it
+            r = r_in + b / 1000.0 / s
+            f = 1.0 - math.exp(-r * s)
+            k = r * s / f
+            tok = 64.0 * r_in * s / f
+            pre = base.prefill(tok, max(1, round(k)), 0.0, tok * tok / (2 * k)) + base.ctx_mixed * ctx
+            s = pure + f * (pre + 0.001 + c * ctx)
+        return ArrivalSample(b, 64.0, 573.0, int(r_in * 8.0), 8.0, 8.0 / s, pure)
+
+    samples = [sample(b, c, 1.5 / (2.0 * base.decode(b))) for b, c in coef.items()]
+    table = _fit_mix_rate(base, samples)
+    assert [b for b, _ in table] == [32.0, 128.0, 256.0, 512.0]
+    for (b, got), want in zip(table, coef.values()):
+        assert abs(got - want) < 2e-10, (b, got, want)
+    m = TwinModel.fit(_cal(arrival=samples))
+    assert m.mix_ctx_table == table and m.mix_table == []
+    assert TwinModel.fit(_cal(arrival=samples[:1])).mix_ctx_table == []  # one sample: older calibrations
+    flooded = samples[:3] + [sample(512, 5e-8, 400.0)]  # ~10 prompts per step: mostly prefill
+    assert [b for b, _ in _fit_mix_rate(base, flooded)] == [32.0, 128.0, 256.0]

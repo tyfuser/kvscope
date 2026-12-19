@@ -493,7 +493,14 @@ def _mixed_points(
 
 
 def _arrival_sample(
-    client: _Client, base: str, rng, batch: int, prompt_len: int, est_cost: float, seconds: float = 15.0
+    client: _Client,
+    base: str,
+    rng,
+    batch: int,
+    prompt_len: int,
+    est_cost: float,
+    seconds: float = 15.0,
+    rate: float = 0.0,
 ) -> Optional[ArrivalSample]:
     """Keep the engine busy with `batch` long decodes, then send prompts open-loop (Poisson)
     and count engine steps: each arrival's whole cost to the engine, including what the
@@ -521,7 +528,7 @@ def _arrival_sample(
         before = base_step(4.0)
         if not before:
             return None  # no engine step counter
-        rate = min(60.0, max(0.5, 0.2 / max(est_cost, 1e-3)))  # aim to take ~20-30% of the engine
+        rate = rate or min(60.0, max(0.5, 0.2 / max(est_cost, 1e-3)))  # aim to take ~20-30% of the engine
         arr_rng = random.Random(rng.random())
         senders: List[threading.Thread] = []
         c0, t0 = _counters(base), time.perf_counter()
@@ -715,18 +722,34 @@ def calibrate(
             f"  server limits: batch cap {cal.batch_cap or 'not reached'}, {cal.max_batched_tokens or '?'} tokens per step"
         )
     if max_batch >= 32:
-        say("6/7 arrival cost on a busy engine")
-        near = sorted(
-            (m.prefill_tokens, m.step - m.base) for m in cal.mixed if m.base > 0 and m.batch == 16 and not m.engine
-        )
-        est = 0.01
-        for (x0, y0), (x1, y1) in zip(near, near[1:]):  # in-step cost of a 512-token prompt
-            if x0 <= 512 <= x1:
-                est = y0 + (y1 - y0) * (512 - x0) / (x1 - x0)
-        a = _arrival_sample(client, base, rng, 32, 512, est)
-        if a:
+        # A step that prefills anything runs its decode part slower than a pure decode step,
+        # and by more at a larger batch: on an RTX PRO 5000, Qwen2.5-1.5B at batch 512 took
+        # 25 ms per pure step and 87 ms with short prompts arriving, whatever their length
+        # (docs/validation/frontend). Under heavy traffic most steps are mixed, so this sets
+        # where a small model collapses. Measured on the engine's step counter: short prompts
+        # sent at about one per mixed step: most steps take one in, without the prefill of
+        # many filling the step (at 141/s a 7B model's steps were mostly prefill).
+        say("6/7 mixed steps on a busy engine")
+        cap = cal.batch_cap or (max(p.batch for p in cal.decode) if cal.decode else 0)
+        for b in (32, 128, 256, 512):
+            if b > max_batch or (cap and b > 0.9 * cap):
+                break
+            pure = min(cal.decode, key=lambda p: abs(p.batch - b)).tpot if cal.decode else 0.01
+            if cal.kv_tokens and b * (32 + 1500 + 8.0 / max(pure, 1e-3)) > 0.7 * cal.kv_tokens:
+                break
+            # most steps mixed, about two prompts each: the pure step, a short prompt's prefill,
+            # and as much again for the penalty being measured
+            short = min(cal.prefill, key=lambda p: p.prompt_tokens).ttft if cal.prefill else pure
+            est = 2.0 * pure + short
+            a = _arrival_sample(client, base, rng, b, 64, 0.0, seconds=8.0, rate=min(150.0, 1.5 / max(est, 1e-3)))
+            if not a:
+                break
             cal.arrival.append(a)
-            say(f"  {a.prompt_tokens:.0f}-token prompts at {a.arrivals / a.seconds:.1f}/s: {a.cost * 1000:.2f} ms each")
+            mark()
+            say(
+                f"  batch {b:4d}: {a.base_step * 1000:6.2f} ms per step alone, {a.seconds / max(a.steps, 1) * 1000:6.2f} ms "
+                f"with {a.arrivals / a.seconds:.0f} short prompts/s"
+            )
         last[0] = _counters(base)
     say("7/7 front-end cost per request")
     before = len(cal.frontend)
@@ -821,11 +844,23 @@ class TwinModel:
     # many sequences decode in it, from engine-timed mixed steps (16 = 0 by construction).
     # Linear in between, the last slope beyond. Not fitted by default (docs/validation/engconfirm).
     mix_table: List[Tuple[float, float]] = field(default_factory=list)
+    # (decode batch, s per context token): what a step that also prefills costs beyond the parts
+    # above, per token of decode context, by how many sequences decode in it. In a mixed step
+    # the decodes' attention runs in the prefill kernel, whose cost grows with the context read
+    # and, at a large batch, faster than ctx_mixed (fitted at batch 32) says. From calibration
+    # step 6 (`_fit_mix_rate`); 0 at its smallest batch. Empty: calibrated before 2026-12-20.
+    mix_ctx_table: List[Tuple[float, float]] = field(default_factory=list)
     batch_cap: int = 0  # the calibrated server's limits (Calibration); 0 = not found
     max_batched_tokens: int = 0
 
     def mix_extra(self, b: float) -> float:
-        t = self.mix_table
+        return self._interp(self.mix_table, b)
+
+    def mix_ctx(self, b: float) -> float:
+        return self._interp(self.mix_ctx_table, b)
+
+    @staticmethod
+    def _interp(t: List[Tuple[float, float]], b: float) -> float:
         if len(t) < 2 or b <= t[0][0]:
             return 0.0
         for (b0, y0), (b1, y1) in zip(t, t[1:]):
@@ -1017,10 +1052,11 @@ class TwinModel:
         # ones: 12.6% -> 6.9% (docs/validation/confirm).
         m.arrival_cost = 0.0
         m.batch_cap, m.max_batched_tokens = cal.batch_cap, cal.max_batched_tokens
-        # Engine-timed mixed steps (`_fit_mix_table`) are not fitted: on fresh scenarios they
-        # made every prediction ~12% low and lost a pre-registered confirmation on both
-        # targets (docs/validation/engconfirm). Kept only to reproduce that plan.
-        m.mix_table = []
+        # Mixed steps beyond the parts, from step 6's step rates (`_fit_mix_rate`). The earlier
+        # table from vLLM's prefill histogram (`_fit_mix_table`, kept only to reproduce its plan)
+        # made every prediction ~12% low and lost a pre-registered confirmation
+        # (docs/validation/engconfirm).
+        m.mix_ctx_table = _fit_mix_rate(m, cal.arrival)
         return m
 
     def to_dict(self) -> Dict[str, object]:
@@ -1053,6 +1089,41 @@ def _fit_mix_table(m: "TwinModel", mixed: Sequence[MixedPoint]) -> List[Tuple[fl
     out: List[Tuple[float, float]] = []
     for b, r in rows:
         out.append((float(b), max(out[-1][1] if out else 0.0, r - ref, 0.0)))
+    return out
+
+
+def _fit_mix_rate(m: "TwinModel", samples: Sequence[ArrivalSample]) -> List[Tuple[float, float]]:
+    """What a mixed step costs beyond a pure decode step, its prefill and ctx_mixed, per token of
+    decode context, by decode batch, from step 6's busy-engine samples: B streams decode while
+    short prompts arrive open-loop, and the engine's step counter gives the mean step. The pure
+    step is the decode model's (closed bursts agree with it at batch 1024, docs/validation/
+    frontend); with Poisson arrivals, a share 1 - exp(-rate x step) of the steps are mixed.
+    What the smallest batch shows is taken as a per-step constant the prefill table (fitted from
+    mixed steps at batch 16 and 64) already holds; what grows beyond it is charged per token of
+    decode context. Samples with more than 4 prompts per mixed step are left out: their steps
+    are mostly prefill. Non-decreasing. Empty for calibrations made before 2026-12-20."""
+    rows: List[Tuple[int, float, float]] = []
+    for a in sorted(samples, key=lambda x: x.batch):
+        if a.steps <= 0 or a.seconds <= 0 or a.prompt_tokens > 256:
+            continue
+        s = a.seconds / a.steps
+        ctx = a.batch * a.context
+        cc = m.ctx_cost_at(a.batch) if m.ctx_cost_table else m.ctx_cost
+        pure = m.decode(a.batch) + cc * ctx
+        r = a.arrivals / a.seconds + a.batch / 1000.0 / max(s, 1e-4)  # injected + background restarts
+        f = 1.0 - math.exp(-r * s)
+        k = r * s / max(f, 1e-9)  # prompts per mixed step
+        if f < 0.3 or k > 4.0:
+            continue
+        tok = a.prompt_tokens * (a.arrivals / a.seconds) * s / f
+        pre = m.prefill(tok, max(1, round(k)), 0.0, tok * tok / (2 * max(1.0, k))) + m.ctx_mixed * ctx
+        rows.append((a.batch, (s - pure) / f - pre, ctx))
+    if len(rows) < 2:
+        return []
+    ref = max(0.0, rows[0][1])  # below 0 the parts already cover the smallest batch: nothing to take off
+    out: List[Tuple[float, float]] = []
+    for b, r, ctx in rows:
+        out.append((float(b), max(out[-1][1] if out else 0.0, (r - ref) / ctx, 0.0)))
     return out
 
 
@@ -1397,7 +1468,9 @@ def simulate(
         dt = model.decode_scale * (model.decode(max(1, dec_n)) + cc * dec_ctx)
         if pre_tok:
             dt += model.prefill_scale * (
-                model.prefill(pre_tok, n_chunks, attn_prior, attn) + model.ctx_mixed * dec_ctx + model.mix_extra(dec_n)
+                model.prefill(pre_tok, n_chunks, attn_prior, attn)
+                + (model.ctx_mixed + model.mix_ctx(dec_n)) * dec_ctx
+                + model.mix_extra(dec_n)
             )
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.

@@ -1,0 +1,20 @@
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+    28.00 req/s: attainment   54%, goodput  14.98 req/s
+
+kvscope tune · vllm 0.32.0 · Qwen2.5-1.5B-Instruct
+http://localhost:8701 · 256 in / 640 out tokens (lognormal) · SLO TTFT<=0.8s, TPOT<=35ms, target 90%
+measured by the server: 289 prompt / 635 output tokens per request on average
+
+Goodput sweep (open loop, Poisson arrivals; 60s per rate; run/wait/KV are peaks)
+   req/s  window  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt
+   28.00     60s      54%  [51%- 56%]    14.98    0.24s    53.9ms   852    0   22%       0
+
+Bottleneck: decode compute (TPOT)
+  • No tested rate reached 90% SLO attainment (TTFT <= 0.8s and TPOT <= 35ms); even 28.00 req/s got 54%.
+  • At 28.00 req/s attainment drops to 54% (TPOT misses): no queueing, but 426 concurrent sequences make each decode step too slow.
+
+What to change
+  → TPOT is set by how many sequences decode together. Capping --max-num-seqs lowers it only by making requests queue, which costs capacity. To serve more at this TPOT target, add GPUs (tensor / data parallel) or use a smaller or quantized model; a smaller --max-num-batched-tokens can help a little.
+
+Checks
+  Little's law at 28.00 req/s: client sees 565.1 in flight, server reports 425.5 running+waiting (consistent).

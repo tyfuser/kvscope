@@ -8,6 +8,27 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Mixed steps at large batches.** A step that prefills anything runs its decodes' attention at
+  a cost that grows with the context read. At a large batch that cost is several times a pure
+  decode step: Qwen2.5-1.5B on an RTX PRO 5000 at batch 512 took 25 ms pure and 87 ms with short
+  prompts arriving. Under heavy traffic most steps are mixed, so the server collapses past a rate
+  the twin used to over-predict by 20-24%.
+
+  Calibration step 6 now measures this on a busy engine, and the twin charges it per token of
+  decode context (`mix_ctx_table`). It is post-hoc so far:
+  - on all 63 earlier truths from the two new GPUs, 10.6 → 8.5% (RTX PRO 5000) and 11.3 → 9.9%
+    (RTX 5880 Ada);
+  - on Qwen2.5-1.5B, 16.2 → 4.7% and 14.0 → 8.3%.
+
+  A pre-registered confirmation is in docs/validation/engconfirm3; diagnosis in
+  docs/validation/frontend. Older calibrations predict as before. Calibration takes up to about
+  two minutes longer, still within 4-8 minutes.
+
+- **A wrong truth, found.** The RTX 5880's Qwen2.5-7B D2 truth in engconfirm2 (1.40 req/s, +42%)
+  was re-measured three times at 1.92 ± 0.05 req/s. Against those repeats plan A was +3.6%.
+  engconfirm2's score stands as pre-registered. Later rounds re-measure any truth that misses by
+  more than 25% (docs/validation/noise).
+
 - **Twin at large batches.** Calibration now measures what the twin used to extrapolate:
   - decode up to batch 1024 or the server's cap;
   - the server's own `max_num_seqs` and `max_num_batched_tokens`. vLLM 0.32 picks 256/2048
