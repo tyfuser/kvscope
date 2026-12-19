@@ -6,6 +6,216 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mixed steps at large batches.** A step that prefills anything runs its decodes' attention at
+  a cost that grows with the context read. At a large batch that cost is several times a pure
+  decode step: Qwen2.5-1.5B on an RTX PRO 5000 at batch 512 took 25 ms pure and 87 ms with short
+  prompts arriving. Under heavy traffic most steps are mixed, so the server collapses past a rate
+  the twin used to over-predict by 20-24%.
+
+  Calibration step 6 now measures this on a busy engine, and the twin charges it per token of
+  decode context (`mix_ctx_table`). It is post-hoc so far:
+  - on all 63 earlier truths from the two new GPUs, 10.6 → 8.5% (RTX PRO 5000) and 11.3 → 9.9%
+    (RTX 5880 Ada);
+  - on Qwen2.5-1.5B, 16.2 → 4.7% and 14.0 → 8.3%.
+
+  A pre-registered confirmation is in docs/validation/engconfirm3; diagnosis in
+  docs/validation/frontend. Older calibrations predict as before. Calibration takes up to about
+  two minutes longer, still within 4-8 minutes.
+
+- **A wrong truth, found.** The RTX 5880's Qwen2.5-7B D2 truth in engconfirm2 (1.40 req/s, +42%)
+  was re-measured three times at 1.92 ± 0.05 req/s. Against those repeats plan A was +3.6%.
+  engconfirm2's score stands as pre-registered. Later rounds re-measure any truth that misses by
+  more than 25% (docs/validation/noise).
+
+- **Twin at large batches.** Calibration now measures what the twin used to extrapolate:
+  - decode up to batch 1024 or the server's cap;
+  - the server's own `max_num_seqs` and `max_num_batched_tokens`. vLLM 0.32 picks 256/2048
+    on GPUs under 70 GiB; the twin had assumed 1024/8192 everywhere.
+
+  `--max-num-seqs` and `--max-num-batched-tokens` now default to the calibrated server's
+  values. Older calibrations predict exactly as before.
+
+  A third part, engine-timed mixed prefill + decode steps at batch 16-512, failed a
+  pre-registered confirmation on 16 new scenarios per card. It made predictions ~12% low:
+  12.1% vs 10.8% without the fix on the RTX PRO 5000, 9.7% vs 9.3% on the RTX 5880 Ada.
+  By the pre-registered rule it was taken out. On the same truths, what remains scores 9.8%
+  and 8.5%. That figure is post-hoc. Its own pre-registered confirmation
+  (docs/validation/engconfirm2, 16 new scenarios per card) passed non-inferiority against the
+  pre-fix twin, but missed the 10% bar:
+  - RTX PRO 5000: 10.2% vs 11.8%, 12/16 inside the 80% interval;
+  - RTX 5880 Ada: 12.2% vs 11.4%, 9/15.
+
+  Neither GPU is in the accuracy table. Diagnosis in docs/validation/engdefaults.
+
+- **`--gpu` datasheet figures for the RTX 5090 and 4090** were the non-tensor FP32 rate, half
+  the dense BF16 tensor rate (209.5 and 165.2 TFLOPS, RTX Blackwell whitepaper). Added RTX PRO
+  5000 Blackwell and RTX 5880 Ada. `--gpu` stays experimental: with the right figure the
+  A800 -> 5090 transfer is still 27% too low (docs/validation/gpus2).
+- **Validation: two GPUs kvscope had never seen** (RTX PRO 5000 Blackwell, RTX 5880 Ada;
+  pre-registered, docs/validation/gpus2). `--gpu` from the RTX 5090: 14.4% MAE on the PRO 5000,
+  67.1% on the 5880 (datasheet compute figures overstate what vLLM gets; bandwidth figures
+  hold), so it stays experimental. The twin on each card's own calibrations: 13.5% and 10.5%
+  MAE, against a 10% bar; intervals covered 7/16 and 11/16. Neither card is listed as a tested
+  setup.
+- Validation: `repetition_penalty` and Qwen's other generation_config defaults do not explain
+  the Qwen over-prediction (docs/validation/genconfig; capacity unchanged, -0.6%).
+- `twin calibrate` numbered its steps 1/4, 2/4, 3/4, 5/5, 4/4 and printed nothing for the last
+  two. It now says up front what it will do and for how long, numbers 1/7 to 7/7, and prints
+  the API server's CPU cost per request. Found by following the README on a fresh machine.
+- Calibration takes 2-4 minutes (196 s for a 7B), not "about 2 minutes" as the docs said.
+
+- `twin predict` simulated with settings that no validation round used (3 seeds, 2000
+  requests), so it disagreed with `plan`, `report` and `advise` on the same inputs (8.48 vs
+  8.55 req/s on the demo). Every command now predicts with the validated settings.
+- Requests to the server under test no longer go through HTTP_PROXY / HTTPS_PROXY. A proxy on
+  the client machine either broke the connection (a 502 from the proxy) or silently added its
+  latency to every TTFT and TPOT measured. Set KVSCOPE_USE_PROXY=1 to go through one.
+- **`twin calibrate` now measures the context cost at batch 128 even when 2048-token prompts
+  don't fit**; it shortens them instead of skipping the point. The cost of reading cached
+  KV falls with batch (Llama-3-8B: 105 us per 1000 tokens at batch 32, 71-75 at 128), and
+  the skipped point left the twin with one value for all batches. With the fix, the twin's
+  error on the 8 Llama-3-8B benchmark scenarios went from 7.3% MAE / -5.5% bias to
+  **4.2% / +0.1%**, pre-registered with new calibrations (docs/validation/profile).
+
+### Added
+
+- **`twin check` reads `vllm bench serve --save-result` files saved without
+  `--save-detailed`**, the usual kind, instead of refusing them. They are compared on median
+  and mean TTFT and TPOT; the twin runs the same number of requests at the same rate and
+  burstiness, at the run's mean lengths.
+
+- `twin predict` says what limits capacity (KV memory, batch cap, saturated throughput,
+  decode speed, prefill queueing), why, and what to run next; `--json` has `limited_by` and
+  `why`. A new "throughput" diagnosis: when 15% more traffic makes the running batch more
+  than double, looser SLOs buy little (the demo: TPOT SLO 100 -> 500 ms, +3%), so the advice
+  is more throughput, not a looser SLO.
+- `twin calibrate` waits up to 30 s for other traffic to drain and refuses a busy server
+  (`--force` to override): their load would be counted as the server's own. When done it
+  prints the next commands and suggests three calibrations.
+- Checked end to end on A800 with Qwen2.5-0.5B: a busy server is refused after 30 s; with a
+  dead proxy in HTTP_PROXY, calibration still completes.
+- Errors that say what to do: a missing or wrong calibration file (a tune report, a plan) and
+  an unreachable server (refused, timed out, not resolving, 404, auth, cut by a VPN).
+- `twin advise` and `--tp` use the TP link measured on A800 by default instead of
+  placeholders; the TP row is marked experimental (it called one of three measured cases the
+  wrong way).
+- **Prefix caching in the twin.** Prompts that share leading text hit vLLM's prefix cache.
+  The twin skips their prefill and shares their KV blocks by reference; unreferenced entries
+  stay cached in the free pool and are evicted least recently used first, as in vLLM v1.
+  Sharing comes from Mooncake traces' `hash_ids`, or from the new `--prefix-len N
+  --prefix-groups K` (every prompt starts with one of K fixed texts of N tokens). The load
+  side (`tune`, `ab`, `validate run`) sends such prompts too. Workloads without shared
+  prefixes predict exactly as before. A real-GPU check is pre-registered
+  (docs/validation/prefix).
+- **Tensor parallelism**: `twin predict/report/plan/advise --tp N` carries a TP=1 calibration
+  to TP=N. Weights, compute and KV heads are split per GPU (KV heads are replicated when
+  N > KV heads), and a link cost is added per step: tau + 2 x layers x (alpha + tokens x
+  hidden x 2 B x 2(N-1)/N / bus bandwidth). `twin link TP1.json TPN.json --config
+  config.json --tp N [--profile prof.json]` fits tau, alpha and the bus bandwidth from two
+  calibrations of one model on your cluster. A server already running with TP can simply be
+  calibrated as it is.
+- **`twin advise`** ranks what each optimisation is worth for your workload and SLO, per
+  GPU: fp8 weights, fp8 KV cache, both, TP2 instead of two replicas, another GPU type.
+- **`kvscope profile`**: where a decode step's time goes at several batch sizes, from vLLM's
+  own torch profiler (`/start_profile`, `/stop_profile`). It splits GPU time into GEMM,
+  attention, communication, sampling and other, and reports GPU idle time inside the step
+  (the CPU's share), vLLM's CPU phase annotations and the top kernels. `--trace FILE`
+  analyses traces you already have.
+- **`twin predict/report/plan --as-model CONFIG --from-config CONFIG [--gpu NAME]`** carries a
+  calibration over to another model or GPU (`kvscope.transfer`). Each part of the step time
+  is scaled by its roofline ratio: weight bytes, compute params, KV bytes per token,
+  attention width, memory left for the KV cache. Leave-one-model-out on the 38 benchmark
+  scenarios: Llama-3-8B from Qwen2.5-7B's calibration 6.3% (its own 7.3%), Qwen2.5-7B from
+  Llama-3-8B's 3.9% (own 4.3%), 0.5B from 1.5B's 9.2% (own 8.3%). It fails from large to
+  small models (0.5B from 7B: 36% low), where host-side costs dominate. Other GPUs use
+  datasheet peaks and are unvalidated.
+- **`headroom --online` / `exporter --online`** correct the calibration from live traffic. Each
+  window compares the live mean TPOT (from vLLM's histogram sums) with the twin's for the same
+  traffic at the same rate, and scales decode by the ratio, smoothed and clamped to
+  0.67-1.5. The exporter adds `kvscope_decode_correction`. Not yet validated on a GPU.
+- **Kubernetes manifests** in `deploy/kubernetes/`: a Job that calibrates the twin against an
+  idle replica, and the fleet exporter (Deployment, Service, ServiceMonitor) that reads the
+  fleet from Prometheus and feeds KEDA. Both run the PyPI package on `python:3.12-slim`.
+- **GitHub Action** (`uses: tyfuser/kvscope@v0.8.0`): runs `kvscope tune` against a test
+  server, fails the job when the max sustainable rate falls more than a tolerance below a
+  baseline report, and writes the sweep to the job summary.
+- **`kvscope twin check CAL bench-*.json`** scores the twin against `vllm bench serve
+  --save-result --save-detailed` runs you already have, at no GPU cost. Each run's requests are
+  replayed in the twin with their own arrival times and lengths. It reports measured vs
+  simulated SLO attainment and p90 TTFT/TPOT, whether the two agree on pass/fail, and, with
+  runs on both sides of the target, the measured capacity bracket next to the twin's capacity.
+  Parses the vLLM 0.32 result format.
+- **Fleet headroom from Prometheus**: `kvscope headroom --prometheus URL --selector … --by pod`
+  reads every vLLM replica's counters from a Prometheus server with one range query. It
+  reports each replica's headroom, the fleet's headroom, and how many replicas the traffic
+  needs with a spare share (`--keep`, 0.2), and flags a replica that is near capacity while
+  the fleet is not. `kvscope exporter --prometheus` exports the same numbers, including
+  `kvscope_fleet_replicas_needed` for KEDA (docs/grafana/keda-fleet.yaml). Checked end to end
+  with Prometheus v3.5 over three vLLM replicas on A800s, all six pre-registered criteria
+  passed (docs/validation/fleet); not yet run on a Kubernetes cluster.
+- **`twin predict`, `report` and `plan` take `--trace`** (Mooncake JSONL, BurstGPT CSV), as
+  `tune` already did: the twin replays the trace's own arrival gaps, scaled to each rate it
+  tries, with each request's own prompt and output length. Not yet validated against a
+  measured trace replay.
+- **Live page at the exporter's `/`**: an Activity-style ring for the share of SLO capacity
+  in use, widgets for the request rate, KV cache, running and waiting requests, prefix hits
+  and SLOs met, each with ten minutes of history, and the findings in words. It works on
+  phones and in dark mode. `/api/state` serves the same as JSON.
+
+- **`twin predict / report / plan --demo`**: three A800 calibrations of Qwen2.5-7B ship
+  with kvscope, so the twin can be tried without a GPU.
+- **"Did you mean"** for a mistyped command, instead of treating it as a server address.
+
+### Changed
+
+- **Fewer, clearer commands.** Features that are unvalidated or failed their own test run
+  only with `--experimental`, and say why and where the evidence is: `twin advise`,
+  `twin link`, `twin --gpu / --tp / --from-tp / --link / --trace`, `headroom` and `exporter
+  --online`, `agent`, `proxy`, `mcp`. Help leads with the core: calibrate, predict, report,
+  check, tune. `compare` is listed under `tune --baseline`.
+- **Intervals from all pre-registered checks** (40, was 24; 56 with the RTX 5090 round), failed rounds included. A
+  time-ordered backtest puts their real coverage at 75% for a nominal 80%
+  (docs/validation/intervals).
+- README rewritten around calibrate -> predict -> check, with one accuracy table.
+- **Validated on a second machine, RTX 5090** (pre-registered, docs/validation/rtx5090):
+  16 scenarios over Llama-3-8B, Qwen2.5-7B and Qwen2.5-1.5B, 8.5% mean error, 13 of 16
+  inside the 80% interval. The points join the built-in set (56 now; interval still +-14.3%).
+  Carrying A800 calibrations there with `--gpu` failed (58% too low; the datasheet compute
+  figure is about half what the 5090 achieves), so `--gpu` stays experimental.
+
+- `tune` and `validate run` now confirm the answer with windows of at least 150 arrivals
+  (`--confirm-requests 150`; 0 turns it off). Pre-registered in docs/validation/window: on a
+  KV-bound, heavy-tailed workload it removes lucky high passes (1.76 → 1.62 req/s against a
+  twin prediction of 1.50) and costs nothing on a compute-bound one (+1.1%, 0.70x the time).
+- Validation results added: TP=2 with its own calibrations 4.6% MAE (passes); TP=1 → TP=2
+  transfer 13.3% MAE but 2 of 4 inside the interval (fails, stays experimental); prefix
+  caching 10.6% MAE against 43.8% without it (passes, interval not yet calibrated);
+  calibration drift between sessions 1.3% SD (the 00:03 session was an outlier).
+
+- **The twin simulates about 2x faster, with identical results.**
+  - Decoding requests skip the block bookkeeping until they cross a block boundary.
+  - The running list is rebuilt only on steps where something finishes.
+  - `twin report` went from 45 s to 20 s (362 to 167 CPU-seconds); all 38 benchmark
+    predictions are unchanged.
+- **Context cost per batch size**:
+  - `twin calibrate` measures decode context cost at batches 8, 32 and 128, and the twin
+    interpolates between them; old calibrations keep the single cost.
+  - Pre-registered on the eight rematch scenarios: 4.5% mean error vs 5.6% without it
+    (docs/validation/ctxtable).
+- **Built-in checks: 24, the Vidur rematch added.**
+  - The rematch's eight points include a calibration session that ran about 10% low, so the
+    default 80% interval widens, from about ±10% to about ±16%.
+  - The 0.7.0 intervals covered 3 of these 8.
+- **`kvscope --help` lists every command**, grouped by job; six were missing.
+- **`twin report` redesigned**:
+  - iOS-style grouped lists and segmented controls for the SLO choices;
+  - a dark-mode heatmap ramp and a light/dark toggle;
+  - a phone layout that no longer overflows;
+  - headline numbers as widget tiles over a wallpaper band (one tinted, two solid, one frosted glass);
+  - line icons, with each panel's explanation behind an info button and each tile's detail on tap.
+
 ## [0.7.0] - 2026-12-15
 
 ### Changed

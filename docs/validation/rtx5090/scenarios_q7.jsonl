@@ -1,0 +1,4 @@
+{"key": "R2", "input_len": 2048, "output_len": 128, "dist": "fixed", "slo_ttft": 2.0, "slo_tpot": 0.05}
+{"key": "R4", "input_len": 384, "output_len": 192, "dist": "lognormal", "slo_ttft": 0.5, "slo_tpot": 0.025}
+{"key": "R6", "input_len": 256, "output_len": 768, "dist": "lognormal", "slo_ttft": 1.0, "slo_tpot": 0.035}
+{"key": "R8", "input_len": 768, "output_len": 96, "dist": "fixed", "slo_ttft": 0.4, "slo_tpot": 0.03}

@@ -1,0 +1,68 @@
+# kvscope fleet exporter: reads every vLLM replica from Prometheus and serves, on :9400/metrics,
+# kvscope_fleet_headroom, kvscope_fleet_replicas_needed and per-replica headroom.
+# Needs the ConfigMap `kvscope-calibration` (see README.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kvscope-fleet
+  labels: {app: kvscope-fleet}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: kvscope-fleet}
+  template:
+    metadata:
+      labels: {app: kvscope-fleet}
+    spec:
+      containers:
+        - name: exporter
+          image: python:3.12-slim
+          env:
+            - {name: PROMETHEUS, value: "http://prometheus-operated.monitoring:9090"}
+            - {name: SELECTOR, value: 'namespace="llm",model_name="Qwen/Qwen2.5-7B-Instruct"'}
+            - {name: BY, value: pod}
+            - {name: SLO_TTFT, value: "1"}
+            - {name: SLO_TPOT, value: "0.05"}
+            - {name: KEEP, value: "0.2"}            # spare share when sizing the fleet
+            - {name: MAX_NUM_SEQS, value: "1024"}   # what your vLLM pods run with
+            - {name: MAX_NUM_BATCHED_TOKENS, value: "8192"}
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              pip install --quiet --no-cache-dir "kvscope>=0.8" &&
+              exec kvscope exporter --prometheus "$PROMETHEUS" --selector "$SELECTOR" --by "$BY"
+              --twin /calibration/cal.json --slo-ttft "$SLO_TTFT" --slo-tpot "$SLO_TPOT" --keep "$KEEP"
+              --max-num-seqs "$MAX_NUM_SEQS" --max-num-batched-tokens "$MAX_NUM_BATCHED_TOKENS" --port 9400
+          ports:
+            - {name: metrics, containerPort: 9400}
+          readinessProbe:
+            httpGet: {path: /metrics, port: metrics}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 500m, memory: 256Mi}   # a 5-minute fleet estimate takes a few CPU-seconds
+          volumeMounts:
+            - {name: calibration, mountPath: /calibration, readOnly: true}
+      volumes:
+        - name: calibration
+          configMap: {name: kvscope-calibration}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kvscope-fleet
+  labels: {app: kvscope-fleet}
+spec:
+  selector: {app: kvscope-fleet}
+  ports:
+    - {name: metrics, port: 9400, targetPort: metrics}
+---
+# With the Prometheus Operator. Without it, add the Service to your scrape config.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kvscope-fleet
+spec:
+  selector:
+    matchLabels: {app: kvscope-fleet}
+  endpoints:
+    - {port: metrics, interval: 30s}

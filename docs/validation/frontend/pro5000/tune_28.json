@@ -1,0 +1,115 @@
+{
+  "kvscope_version": "0.7.0",
+  "target": "http://localhost:8701",
+  "model": "Qwen2.5-1.5B-Instruct",
+  "engine": "vllm",
+  "server_version": "0.32.0",
+  "workload": "256 in / 640 out tokens (lognormal)",
+  "mean_prompt_tokens": 289.2,
+  "mean_output_tokens": 634.5,
+  "config": {
+    "slo_ttft": 0.8,
+    "slo_tpot": 0.035,
+    "attainment_target": 0.9,
+    "duration": 60.0,
+    "warmup": 5.0,
+    "adaptive": false,
+    "min_duration": 10.0,
+    "max_duration": 90.0,
+    "confirm": 2,
+    "confirm_requests": 150,
+    "max_concurrency": 256,
+    "probe_requests": 0,
+    "rate_fractions": [
+      0.3,
+      0.5,
+      0.7,
+      0.85,
+      1.0,
+      1.15
+    ],
+    "bisect_steps": 2,
+    "max_extensions": 4,
+    "seed": 0,
+    "timeout": 300.0,
+    "client_procs": 4,
+    "power_gpus": null
+  },
+  "probe": [],
+  "sweep": [
+    {
+      "rate": 28.0,
+      "duration_s": 60.0,
+      "arrivals": 1684,
+      "completed": 1684,
+      "errors": 0,
+      "dropped": 0,
+      "attainment": 0.535,
+      "attainment_ci": [
+        0.5131,
+        0.56
+      ],
+      "goodput": 14.981,
+      "output_tok_per_s": 17795.1667,
+      "ttft_p50": 0.1177,
+      "ttft_p90": 0.2403,
+      "ttft_p99": 0.3128,
+      "tpot_p50": 0.0333,
+      "tpot_p90": 0.0539,
+      "tpot_p99": 0.0659,
+      "e2e_p50": 17.9752,
+      "e2e_p99": 53.6694,
+      "ttft_ok": 1.0,
+      "tpot_ok": 0.535,
+      "client_inflight": 565.1322,
+      "ttft_trend": 4.488,
+      "stable": true,
+      "first_error": "",
+      "warmup_s": 5.0,
+      "decided": "fixed",
+      "confirmation": false,
+      "client_late": 0.0,
+      "gpu_watts": null,
+      "output_tok_per_joule": null,
+      "sched": {
+        "samples": 234,
+        "mean_running": 425.5342,
+        "max_running": 852,
+        "mean_waiting": 0.0,
+        "max_waiting": 0,
+        "frac_waiting": 0.0,
+        "mean_kv": 0.1129,
+        "max_kv": 0.2173,
+        "preemptions": 0.0,
+        "queue_growth": 0.0
+      }
+    }
+  ],
+  "peak_req_per_s": 0.0,
+  "max_sustainable_rate": null,
+  "best_concurrency": null,
+  "bottleneck": "decode_compute",
+  "findings": [
+    "No tested rate reached 90% SLO attainment (TTFT <= 0.8s and TPOT <= 35ms); even 28.00 req/s got 54%.",
+    "At 28.00 req/s attainment drops to 54% (TPOT misses): no queueing, but 426 concurrent sequences make each decode step too slow."
+  ],
+  "actions": [
+    "TPOT is set by how many sequences decode together. Capping --max-num-seqs lowers it only by making requests queue, which costs capacity. To serve more at this TPOT target, add GPUs (tensor / data parallel) or use a smaller or quantized model; a smaller --max-num-batched-tokens can help a little."
+  ],
+  "checks": [
+    "Little's law at 28.00 req/s: client sees 565.1 in flight, server reports 425.5 running+waiting (consistent)."
+  ],
+  "knee_sched": {
+    "samples": 234,
+    "mean_running": 425.5342,
+    "max_running": 852,
+    "mean_waiting": 0.0,
+    "max_waiting": 0,
+    "frac_waiting": 0.0,
+    "mean_kv": 0.1129,
+    "max_kv": 0.2173,
+    "preemptions": 0.0,
+    "queue_growth": 0.0
+  },
+  "observed_batch_cap": 852
+}

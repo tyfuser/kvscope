@@ -1,0 +1,7 @@
+kvscope twin check · SLO TTFT <= 0.4s, TPOT <= 30ms · measured / twin
+   req/s     n   SLOs met          TTFT p90 ms     TPOT p90 ms   file
+    2.00   800   100% / 100%        114 /     82       14 /     13   r2-2.0.json
+    3.00  1200   100% / 100%        138 /    103       15 /     14   r0-3.0.json
+    7.50  3000    97% /  99%        201 /    166       27 /     25   r1-7.5.json
+  twin capacity: 9.22 req/s. Runs on both sides of the target bracket the measured capacity.
+  pass/fail agreement: 3 of 3 runs

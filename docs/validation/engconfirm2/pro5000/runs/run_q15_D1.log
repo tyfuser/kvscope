@@ -1,0 +1,31 @@
+D1 seed 1: 384 in / 640 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.45 req/s,      267 tok/s
+  concurrency    2:   0.76 req/s,      416 tok/s
+  concurrency    4:   1.24 req/s,      672 tok/s
+  concurrency    8:   1.88 req/s,    1,395 tok/s
+  concurrency   16:   5.54 req/s,    2,990 tok/s
+  concurrency   32:   6.30 req/s,    4,651 tok/s
+  concurrency   64:   9.83 req/s,    6,252 tok/s
+  concurrency  128:  14.48 req/s,    9,284 tok/s
+  concurrency  256:  16.47 req/s,   10,643 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     4.94 req/s: attainment  100%, goodput   4.94 req/s (passed after 14s)
+     8.24 req/s: attainment  100%, goodput   8.24 req/s (passed after 19s)
+    11.53 req/s: attainment  100%, goodput  11.53 req/s (passed after 23s)
+    14.00 req/s: attainment  100%, goodput  14.00 req/s (passed after 27s)
+    16.47 req/s: attainment  100%, goodput  16.47 req/s (passed after 34s)
+    18.94 req/s: attainment  100%, goodput  18.94 req/s (passed after 31s)
+    24.62 req/s: attainment    0%, goodput   0.00 req/s (undecided after 90s)
+    21.78 req/s: attainment  100%, goodput  21.78 req/s (passed after 32s)
+    23.20 req/s: attainment    3%, goodput   0.60 req/s (undecided after 90s)
+  confirming 21.78 req/s with a 34s minimum window
+    21.78 req/s: attainment   53%, goodput  11.62 req/s (undecided after 90s)
+  confirming 18.94 req/s with a 32s minimum window
+    18.94 req/s: attainment  100%, goodput  18.94 req/s (passed after 58s)
+  narrowing 18.94-21.78 req/s with a 36s minimum window
+    20.36 req/s: attainment   51%, goodput  10.47 req/s (undecided after 90s)
+  narrowing 18.94-20.36 req/s with a 36s minimum window
+    19.65 req/s: attainment  100%, goodput  19.65 req/s (passed after 63s)
+  sustains 19.65 req/s -> /data/yifan/engconfirm2/pro5000/runs/q15/D1_s1.json
+measured -> /data/yifan/engconfirm2/pro5000/runs/q15; now: kvscope validate score /data/yifan/engconfirm2/pro5000/plan_A_q15.json /data/yifan/engconfirm2/pro5000/runs/q15

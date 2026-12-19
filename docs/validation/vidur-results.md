@@ -55,3 +55,9 @@ model family. Its error here (10.0%) is in line with the Qwen held-out set (hold
   headroom, capacity and live SLO shares from real traffic
   ([snapshot](vidur/exporter_metrics.txt)). The snapshot was taken during tune's closed-loop
   probe, not steady traffic, so it is not a check of the numbers.
+
+## Rematch (2026-12-15)
+
+kvscope 0.7.0 on eight new scenarios, pre-registered: 10.3% vs Vidur 16.4% mean error,
+kvscope closer on 6 of 8, but its 80% intervals covered only 3 of 8. See
+[rematch/README.md](rematch/README.md).

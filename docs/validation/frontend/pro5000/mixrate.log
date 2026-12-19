@@ -1,0 +1,12 @@
+{'batch': 128, 'ctx': 730, 'inj_len': 0, 'inj_rate': 0, 'running': 128, 'engine_step_ms': 10.815421876975813, 'tokens_per_step': 128.0, 'client_tpot_ms': 10.81915332208588}
+{'batch': 128, 'ctx': 730, 'inj_len': 32, 'inj_rate': 100, 'running': 129, 'engine_step_ms': 17.706387825165997, 'tokens_per_step': 237.15929203539824, 'client_tpot_ms': 17.68136157410554}
+{'batch': 128, 'ctx': 730, 'inj_len': 256, 'inj_rate': 30, 'running': 130, 'engine_step_ms': 16.301014566369158, 'tokens_per_step': 262.1201629327902, 'client_tpot_ms': 16.310190051147828}
+{'batch': 128, 'ctx': 730, 'inj_len': 256, 'inj_rate': 100, 'running': 132, 'engine_step_ms': 30.316351477240183, 'tokens_per_step': 948.125, 'client_tpot_ms': 30.2703490608262}
+{'batch': 256, 'ctx': 730, 'inj_len': 0, 'inj_rate': 0, 'running': 256, 'engine_step_ms': 14.715852321601501, 'tokens_per_step': 256.0, 'client_tpot_ms': 14.72382178091878}
+{'batch': 256, 'ctx': 730, 'inj_len': 32, 'inj_rate': 100, 'running': 262, 'engine_step_ms': 48.21679471705827, 'tokens_per_step': 540.3915662650602, 'client_tpot_ms': 48.28936416288894}
+{'batch': 256, 'ctx': 730, 'inj_len': 256, 'inj_rate': 30, 'running': 259, 'engine_step_ms': 39.04158346377677, 'tokens_per_step': 601.1365853658536, 'client_tpot_ms': 38.991401877651434}
+{'batch': 256, 'ctx': 730, 'inj_len': 256, 'inj_rate': 100, 'running': 262, 'engine_step_ms': 75.50785737551467, 'tokens_per_step': 2564.5, 'client_tpot_ms': 75.51526783278123}
+{'batch': 512, 'ctx': 730, 'inj_len': 0, 'inj_rate': 0, 'running': 512, 'engine_step_ms': 24.62797093563355, 'tokens_per_step': 512.0, 'client_tpot_ms': 24.6123923624745}
+{'batch': 512, 'ctx': 730, 'inj_len': 32, 'inj_rate': 100, 'running': 522, 'engine_step_ms': 87.02123507543507, 'tokens_per_step': 1058.9782608695652, 'client_tpot_ms': 86.98261704853644}
+{'batch': 512, 'ctx': 730, 'inj_len': 256, 'inj_rate': 30, 'running': 513, 'engine_step_ms': 82.54233002182596, 'tokens_per_step': 1226.5154639175257, 'client_tpot_ms': 81.98858130223621}
+{'batch': 512, 'ctx': 730, 'inj_len': 256, 'inj_rate': 100, 'running': 525, 'engine_step_ms': 131.59420170256348, 'tokens_per_step': 4320.6557377049185, 'client_tpot_ms': 133.39575218463628}

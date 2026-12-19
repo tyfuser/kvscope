@@ -1,0 +1,100 @@
+{
+  "kind": "kvscope-validation-plan",
+  "version": 1,
+  "kvscope_version": "0.7.0",
+  "created": "2026-12-15T01:36:39-0800",
+  "calibrations": [
+    {
+      "file": "l3cal1.json",
+      "sha256": "31ec4e0ec9348ddf381902d05d34dc81fd9eea365c9db6101692340ec28a2ce6"
+    },
+    {
+      "file": "l3cal2.json",
+      "sha256": "682cca18d317fea05f2c36fb3612a64dcbc4463c416804c04a96be70b1c0afa1"
+    },
+    {
+      "file": "l3cal3.json",
+      "sha256": "6f8f726ae96ab144da98ea38ff93e28518c8e9993c1d06c9340f544a5550daa8"
+    }
+  ],
+  "spec": {
+    "max_num_seqs": 1024,
+    "max_num_batched_tokens": 8192
+  },
+  "model": "Meta-Llama-3-8B-Instruct",
+  "scenarios": [
+    {
+      "key": "P1",
+      "input_len": 2048,
+      "output_len": 128,
+      "dist": "fixed",
+      "slo_ttft": 1.0,
+      "slo_tpot": 0.05,
+      "prefix_len": 1536,
+      "prefix_groups": 4,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "2048 in / 128 out tokens (fixed), shared 1536-token prefix, 4 of them",
+      "predicted": 8.911125856121494,
+      "interval_80": [
+        7.6381078766755675,
+        10.396313498808409
+      ]
+    },
+    {
+      "key": "P2",
+      "input_len": 1024,
+      "output_len": 256,
+      "dist": "lognormal",
+      "slo_ttft": 1.0,
+      "slo_tpot": 0.04,
+      "prefix_len": 512,
+      "prefix_groups": 1,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "1024 in / 256 out tokens (lognormal), shared 512-token prefix",
+      "predicted": 7.556984181906955,
+      "interval_80": [
+        6.477415013063106,
+        8.816481545558114
+      ]
+    },
+    {
+      "key": "P3",
+      "input_len": 4096,
+      "output_len": 256,
+      "dist": "fixed",
+      "slo_ttft": 2.0,
+      "slo_tpot": 0.06,
+      "prefix_len": 3072,
+      "prefix_groups": 16,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "4096 in / 256 out tokens (fixed), shared 3072-token prefix, 16 of them",
+      "predicted": 3.2724260016781774,
+      "interval_80": [
+        2.80493657286701,
+        3.8178303352912066
+      ]
+    },
+    {
+      "key": "P4",
+      "input_len": 768,
+      "output_len": 96,
+      "dist": "fixed",
+      "slo_ttft": 0.4,
+      "slo_tpot": 0.03,
+      "prefix_len": 256,
+      "prefix_groups": 64,
+      "burstiness": 1.0,
+      "target": 0.9,
+      "workload": "768 in / 96 out tokens (fixed), shared 256-token prefix, 64 of them",
+      "predicted": 11.415559920260218,
+      "interval_80": [
+        9.784765645937332,
+        13.318153240303586
+      ]
+    }
+  ],
+  "predictions_sha256": "e2f77f9ef5acfdef9bccef10bbe7ec0866f609236201b6759732b945a4ee4a12"
+}

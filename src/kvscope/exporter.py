@@ -40,6 +40,8 @@ def render(snap: Optional[KVMetricsSnapshot], up: bool, headroom=None) -> str:
         if headroom.interval_80:
             g("kvscope_capacity_low_req_per_s", headroom.interval_80[0], "Low end of the capacity's 80% interval.")
         g("kvscope_headroom", headroom.headroom, "1 - live rate / capacity. Alert below 0.2.")
+        g("kvscope_decode_correction", headroom.decode_correction,
+          "Online: live / simulated mean TPOT applied to the twin (1 = the calibration holds).")  # fmt: skip
     if snap is None:
         return "\n".join(lines) + "\n"
 
@@ -71,6 +73,8 @@ class Exporter:
         self.up = False
         self.lock = threading.Lock()
         self.stop = threading.Event()
+        self.engine_url = engine_url
+        self.history: list = []  # one dict per poll, ten minutes, for the live page's sparklines
 
     def poll_once(self) -> None:
         try:
@@ -82,9 +86,38 @@ class Exporter:
         except Exception:  # keep serving; kvscope_up says the engine is unreachable
             with self.lock:
                 self.up = False
+        self._record()
         # keep ten minutes of history for the trap detector's lookback
         cut = time.time() - 600
         self.scraper.history[:] = [h for h in self.scraper.history if h.timestamp >= cut]
+
+    def _record(self) -> None:
+        with self.lock:
+            snap, h = self.snap, self.headroom
+            row: dict = {"t": round(time.time(), 2), "up": self.up}
+            if snap is not None and self.up:
+                row.update(kv=round(snap.kv_cache_usage, 4), running=snap.requests_running,
+                           waiting=snap.requests_waiting, hit=snap.prefix_cache_hit_rate,
+                           preempt=round(snap.preemptions_per_sec, 3))  # fmt: skip
+            if h is not None:
+                row.update(rate=round(h.workload.rate, 3), headroom=h.headroom, capacity=h.capacity)
+            self.history.append(row)
+            cut = time.time() - 600
+            self.history = [r for r in self.history if r["t"] >= cut]
+
+    def state(self) -> dict:
+        """Everything the live page shows, as JSON."""
+        with self.lock:
+            return {
+                "engine": self.engine_url,
+                "up": self.up,
+                "interval": self.interval,
+                "twin": self.capacity is not None,
+                "window": self.window,
+                "snapshot": self.snap.to_dict() if self.snap is not None else None,
+                "headroom": self.headroom.to_dict() if self.headroom is not None else None,
+                "history": list(self.history),
+            }
 
     def _update_headroom(self) -> None:
         from kvscope.headroom import infer_workload, read_sample
@@ -116,13 +149,24 @@ def serve(exporter: Exporter, host: str = "0.0.0.0", port: int = 9400) -> Thread
             pass
 
         def do_GET(self):
-            if self.path.split("?")[0] != "/metrics":
+            path = self.path.split("?")[0]
+            if path == "/metrics":
+                body, ctype = exporter.text().encode(), "text/plain; version=0.0.4"
+            elif path in ("/", "/index.html") and getattr(exporter, "page", True):
+                from kvscope.webui import PAGE
+
+                body, ctype = PAGE.encode(), "text/html; charset=utf-8"
+            elif path == "/api/state":
+                import json
+
+                body, ctype = json.dumps(exporter.state()).encode(), "application/json"
+            else:
                 self.send_response(404)
                 self.end_headers()
                 return
-            body = exporter.text().encode()
             self.send_response(200)
-            self.send_header("Content-Type", "text/plain; version=0.0.4")
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

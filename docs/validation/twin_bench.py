@@ -49,7 +49,14 @@ VARIANTS = {
     "half_ctx_mixed": lambda m, cal: _refit_arrival(dataclasses.replace(m, ctx_mixed=m.ctx_mixed / 2), cal),
     # no per-arrival cost beyond the measured prefill step
     "no_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=0.0),
+    "no_ctx_table": lambda m, cal: dataclasses.replace(m, ctx_cost_table=[]),
     "half_arrival": lambda m, cal: dataclasses.replace(m, arrival_cost=m.arrival_cost / 2),
+    # Llama-3-8B only: context cost per batch from the profiled slopes (docs/validation/profile,
+    # section 2): the calibrated value at batch 32, x 71.0 / 105.5 at batch 128.
+    "ctx_profiled": lambda m, cal: (
+        dataclasses.replace(m, ctx_cost_table=[(32.0, m.ctx_cost), (128.0, m.ctx_cost * 71.0 / 105.5)])
+        if "llama" in cal.model.lower() and not m.ctx_cost_table else m
+    ),
 }
 
 
@@ -94,6 +101,9 @@ def main() -> int:
     ap.add_argument("--sets", default="h2,h3,h4,llama")
     ap.add_argument("--json", help="Write per-scenario results here.")
     ap.add_argument("--cals", help="Directory of other calibrations of the same servers (default: TWIN_DATA's).")
+    ap.add_argument("--from", dest="src", choices=["05b", "15b", "7b", "l3", "nearest"],
+                    help="Predict every set from this model's calibrations, carried over by kvscope.transfer "
+                    "(nearest = the closest other model by weight size). Leave-one-model-out.")  # fmt: skip
     a = ap.parse_args()
     data = os.environ.get("TWIN_DATA", "")
     cal_dir = a.cals or data  # calibrations: v2cal{1,2,3}_{7b,05b,15b}.json, l3cal{1,2,3}.json
@@ -103,6 +113,19 @@ def main() -> int:
     for k, fs in cal_files.items():
         cals = [Calibration.from_dict(json.load(open(f))) for f in fs]
         models[k] = [VARIANTS[a.variant](TwinModel.fit(c), c) for c in cals]
+    if a.src:
+        from kvscope.transfer import ModelShape, transfer
+
+        shapes = {k: ModelShape.from_config(str(HERE / "transfer" / "configs" / f"{k}.json")) for k in models}
+        native = dict(models)
+        for k in models:
+            src = a.src
+            if src == "nearest":
+                src = min((g for g in native if g != k), key=lambda g: abs(shapes[g].params - shapes[k].params))
+            if src == k:
+                continue
+            models[k] = [transfer(m, shapes[src], shapes[k]) for m in native[src]]
+            print(f"  {k}: from {src}")
     rows = load_sets(data, set(a.sets.split(",")))
     jobs = [(m, sp, wl, t, p, {"seeds": (0, 1), "n_requests": 1500, "token_offset": 31})
             for (_s, _k, cg, sp, wl, t, p, _tr) in rows for m in models[cg]]  # fmt: skip

@@ -1,0 +1,31 @@
+R7 seed 1: 1536 in / 384 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.51 req/s,      264 tok/s
+  concurrency    2:   1.38 req/s,      464 tok/s
+  concurrency    4:   1.69 req/s,      747 tok/s
+  concurrency    8:   2.99 req/s,    1,074 tok/s
+  concurrency   16:   4.02 req/s,    1,582 tok/s
+  concurrency   32:   8.29 req/s,    3,147 tok/s
+  concurrency   64:  10.72 req/s,    4,527 tok/s
+  concurrency  128:  12.07 req/s,    4,615 tok/s
+  concurrency  256:  12.33 req/s,    4,783 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     3.70 req/s: attainment  100%, goodput   3.70 req/s (passed after 14s)
+     6.17 req/s: attainment  100%, goodput   6.17 req/s (passed after 14s)
+     8.63 req/s: attainment  100%, goodput   8.63 req/s (passed after 18s)
+    10.48 req/s: attainment  100%, goodput  10.48 req/s (passed after 17s)
+    12.33 req/s: attainment  100%, goodput  12.33 req/s (passed after 24s)
+    14.18 req/s: attainment  100%, goodput  14.18 req/s (passed after 28s)
+    18.43 req/s: attainment    0%, goodput   0.00 req/s (failed after 84s)
+    16.31 req/s: attainment    5%, goodput   0.75 req/s (failed after 65s)
+    15.24 req/s: attainment    0%, goodput   0.00 req/s (failed after 82s)
+  confirming 14.18 req/s with a 33s minimum window
+    14.18 req/s: attainment    6%, goodput   0.78 req/s (failed after 85s)
+  confirming 12.33 req/s with a 30s minimum window
+    12.33 req/s: attainment  100%, goodput  12.33 req/s (passed after 38s)
+  narrowing 12.33-14.18 req/s with a 30s minimum window
+    13.26 req/s: attainment   47%, goodput   6.28 req/s (undecided after 90s)
+  narrowing 12.33-13.26 req/s with a 30s minimum window
+    12.79 req/s: attainment  100%, goodput  12.79 req/s (passed after 46s)
+  sustains 12.79 req/s -> /data/yifan/gpus2/pro5000/runs/q15/R7_s1.json
+measured -> /data/yifan/gpus2/pro5000/runs/q15; now: kvscope validate score /data/yifan/gpus2/pro5000/plan_own_q15.json /data/yifan/gpus2/pro5000/runs/q15

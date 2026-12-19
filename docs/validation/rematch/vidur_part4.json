@@ -1,0 +1,9 @@
+{
+ "simulator": "vidur",
+ "device": "a100",
+ "model": "meta-llama/Meta-Llama-3-8B",
+ "predictions": {
+  "R7": 3.141,
+  "R8": 6.5
+ }
+}

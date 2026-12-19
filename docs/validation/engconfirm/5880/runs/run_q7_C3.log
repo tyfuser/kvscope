@@ -1,0 +1,24 @@
+C3 seed 1: 128 in / 1024 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.06 req/s,       62 tok/s
+  concurrency    2:   0.11 req/s,      121 tok/s
+  concurrency    4:   0.19 req/s,      185 tok/s
+  concurrency    8:   0.37 req/s,      370 tok/s
+  concurrency   16:   0.46 req/s,      534 tok/s
+  concurrency   32:   0.88 req/s,      890 tok/s
+  concurrency   64:   2.08 req/s,    2,039 tok/s
+  concurrency  128:   2.13 req/s,    2,234 tok/s
+  concurrency  256:   2.43 req/s,    2,497 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.73 req/s: attainment  100%, goodput   0.73 req/s (passed after 61s)
+     1.22 req/s: attainment  100%, goodput   1.22 req/s (passed after 70s)
+     1.70 req/s: attainment  100%, goodput   1.70 req/s (passed after 70s)
+     2.07 req/s: attainment   99%, goodput   2.04 req/s (passed after 74s)
+     2.43 req/s: attainment  100%, goodput   2.43 req/s (passed after 80s)
+     2.80 req/s: attainment    3%, goodput   0.09 req/s (undecided after 90s)
+     2.62 req/s: attainment    3%, goodput   0.09 req/s (undecided after 90s)
+     2.52 req/s: attainment   18%, goodput   0.46 req/s (undecided after 90s)
+  confirming 2.43 req/s with a 90s minimum window
+     2.43 req/s: attainment  100%, goodput   2.43 req/s (undecided after 90s)
+  sustains 2.43 req/s -> /data/yifan/engconfirm/5880/runs/q7/C3_s1.json
+measured -> /data/yifan/engconfirm/5880/runs/q7; now: kvscope validate score /data/yifan/engconfirm/5880/plan_A_q7.json /data/yifan/engconfirm/5880/runs/q7

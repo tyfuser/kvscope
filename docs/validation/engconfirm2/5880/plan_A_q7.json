@@ -1,0 +1,92 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-19T03:58:17+0800",
+ "calibrations": [
+  {
+   "file": "q7cal1.json",
+   "sha256": "fe1f0f5b06b9be9c6dba0c2ad4e7ced05e6c35b7ad177685b7146537b5b41a23"
+  },
+  {
+   "file": "q7cal2.json",
+   "sha256": "076f2449115ff1348bb325bce6a80c030480ebec7b2cb81a39ddeda005f5cd4b"
+  },
+  {
+   "file": "q7cal3.json",
+   "sha256": "4caac2f1522a43d8b14650a2bc4a5b96f0d9a6301a3ba62e3020e79070343a0d"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 256,
+  "max_num_batched_tokens": 2048
+ },
+ "model": "Qwen2.5-7B-Instruct on 5880 (A)",
+ "scenarios": [
+  {
+   "key": "D2",
+   "input_len": 1536,
+   "output_len": 256,
+   "dist": "lognormal",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "1536 in / 256 out tokens (lognormal)",
+   "predicted": 1.9886841784866562,
+   "interval_80": [
+    1.7400986561758243,
+    2.2727819182704643
+   ]
+  },
+  {
+   "key": "D4",
+   "input_len": 2560,
+   "output_len": 96,
+   "dist": "fixed",
+   "slo_ttft": 2.2,
+   "slo_tpot": 0.06,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "2560 in / 96 out tokens (fixed)",
+   "predicted": 1.2665061841310683,
+   "interval_80": [
+    1.1081929111146849,
+    1.4474356390069352
+   ]
+  },
+  {
+   "key": "D5",
+   "input_len": 512,
+   "output_len": 256,
+   "dist": "lognormal",
+   "slo_ttft": 0.9,
+   "slo_tpot": 0.035,
+   "burstiness": 2.0,
+   "target": 0.9,
+   "workload": "512 in / 256 out tokens (lognormal), bursty arrivals (CV 2)",
+   "predicted": 3.4353925782191004,
+   "interval_80": [
+    3.0059685059417127,
+    3.9261629465361145
+   ]
+  },
+  {
+   "key": "D8",
+   "input_len": 768,
+   "output_len": 1024,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.045,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "768 in / 1024 out tokens (lognormal)",
+   "predicted": 1.80275029188018,
+   "interval_80": [
+    1.5774065053951576,
+    2.060286047863063
+   ]
+  }
+ ],
+ "predictions_sha256": "103bd649607dc9cd5f10d3fabf60f2e89d07f4c68a84519e9502991993c81b19"
+}

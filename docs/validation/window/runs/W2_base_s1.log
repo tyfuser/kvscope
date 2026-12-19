@@ -1,0 +1,68 @@
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   1.07 req/s,      230 tok/s
+  concurrency    2:   2.53 req/s,      467 tok/s
+  concurrency    4:   2.62 req/s,      840 tok/s
+  concurrency    8:   4.75 req/s,    1,102 tok/s
+  concurrency   16:   7.02 req/s,    1,862 tok/s
+  concurrency   32:  11.86 req/s,    3,143 tok/s
+  concurrency   64:  18.96 req/s,    4,651 tok/s
+  concurrency  128:  23.23 req/s,    5,993 tok/s
+  concurrency  256:  25.67 req/s,    6,340 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     7.70 req/s: attainment  100%, goodput   7.70 req/s (passed after 13s)
+    12.84 req/s: attainment  100%, goodput  12.84 req/s (passed after 15s)
+    17.97 req/s: attainment  100%, goodput  17.97 req/s (passed after 16s)
+    21.82 req/s: attainment  100%, goodput  21.82 req/s (passed after 17s)
+    25.67 req/s: attainment  100%, goodput  25.62 req/s (passed after 37s)
+    29.52 req/s: attainment    1%, goodput   0.37 req/s (failed after 49s)
+    27.60 req/s: attainment   15%, goodput   4.12 req/s (failed after 41s)
+    26.64 req/s: attainment  100%, goodput  26.64 req/s (passed after 29s)
+  confirming 26.64 req/s with a 30s minimum window
+    26.64 req/s: attainment   26%, goodput   6.80 req/s (failed after 77s)
+  confirming 25.67 req/s with a 32s minimum window
+    25.67 req/s: attainment   33%, goodput   8.35 req/s (failed after 85s)
+  narrowing 21.82-25.67 req/s with a 30s minimum window
+    23.75 req/s: attainment  100%, goodput  23.75 req/s (passed after 43s)
+  narrowing 23.75-25.67 req/s with a 30s minimum window
+    24.71 req/s: attainment   25%, goodput   6.17 req/s (failed after 79s)
+
+kvscope tune · vllm 0.32.0 · Qwen2.5-1.5B-Instruct
+http://localhost:8780 · 1024 in / 256 out tokens (lognormal) · SLO TTFT<=1s, TPOT<=40ms, target 90%
+measured by the server: 1050 prompt / 254 output tokens per request on average
+
+Capacity probe (closed loop: c requests always in flight; run/wait/KV are peaks)
+  conc    req/s   output tok/s            TTFT p50  TPOT p50   run wait   KV  preempt
+     1     1.07       230 █                   0.04s     4.2ms     1    0    0%       0
+     2     2.53       467 █                   0.05s     4.0ms     2    0    0%       0
+     4     2.62       840 ██                  0.06s     3.9ms     4    0    0%       0
+     8     4.75     1,102 ███                 0.06s     4.2ms     8    0    0%       0
+    16     7.02     1,862 █████               0.08s     5.1ms    16    0    1%       0
+    32    11.86     3,143 ████████            0.09s     6.6ms    32    2    2%       0
+    64    18.96     4,651 ████████████        0.14s     9.6ms    64   33    3%       0
+   128    23.23     5,993 ███████████████     0.22s    18.0ms   128   84    6%       0
+   256    25.67     6,340 ████████████████    0.45s    36.6ms   256  198   13%       0  ◀ best
+
+Goodput sweep (open loop, Poisson arrivals; each rate runs until its 99% interval clears the target; run/wait/KV are peaks)
+   req/s  window  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt
+    7.70     13s     100%  [100%-100%]     7.70    0.07s     4.6ms    13    0    1%       0
+   12.84     15s     100%  [100%-100%]    12.84    0.10s     6.3ms    25    0    1%       0
+   17.97     16s     100%  [100%-100%]    17.97    0.12s     8.3ms    44    0    2%       0
+   21.82     17s     100%  [100%-100%]    21.82    0.14s    10.1ms    69    0    3%       0
+   23.75     43s     100%  [100%-100%]    23.75    0.17s    18.5ms   119    0    6%       0  ◀ max sustainable  (long confirmation run)
+   24.71     79s      25%  [ 6%- 44%]     6.17    0.40s    79.0ms   543    2   27%       0  (long confirmation run)
+   25.67     85s      33%  [14%- 51%]     8.35    0.44s    86.2ms   565    2   27%       0  (long confirmation run)
+   26.64     77s      26%  [ 5%- 46%]     6.80    0.67s   131.8ms   848   18   42%       0  (long confirmation run)
+   27.60     41s      15%  [ 1%- 28%]     4.12    0.51s   108.4ms   679    2   31%       0
+   29.52     49s       1%  [ 0%-  3%]     0.37    1.54s   176.2ms   996   31   46%       0
+
+Bottleneck: decode compute (TPOT)
+  • Sustains 23.75 req/s with 100% of requests meeting TTFT <= 1s and TPOT <= 40ms (95% CI 100%-100%); goodput 23.75 req/s, 6,042 output tok/s.
+  • That is 92% of the raw peak (25.67 req/s, closed loop): the rest is lost to latency, not to throughput.
+  • Closed-loop clients (agents, batch jobs) should keep at most 256 requests in flight.
+  • At 24.71 req/s attainment drops to 25% (TPOT misses): no queueing, but 314 concurrent sequences make each decode step too slow.
+
+What to change
+  → TPOT is set by how many sequences decode together. Capping --max-num-seqs lowers it only by making requests queue, which costs capacity. To serve more at this TPOT target, add GPUs (tensor / data parallel) or use a smaller or quantized model; a smaller --max-num-batched-tokens can help a little.
+
+Checks
+  Little's law at 23.75 req/s: client sees 86.3 in flight, server reports 84.5 running+waiting (consistent).

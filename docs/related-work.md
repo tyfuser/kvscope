@@ -16,7 +16,7 @@ simulator. The twin is calibrated differently from the white-box simulators.
 
 ## What is different about the twin
 
-- **Black-box calibration from a live endpoint.** About two minutes of requests to the
+- **Black-box calibration from a live endpoint.** About four to eight minutes of requests to the
   server's OpenAI-compatible API, plus its Prometheus `/metrics`. It needs no model architecture,
   no kernel profiling and no access to the engine's code. The white-box simulators above fit
   per-operator or per-kernel latency models from offline profiling (Vidur, KernelSight-LM) or

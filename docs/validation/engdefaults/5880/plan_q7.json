@@ -1,0 +1,92 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-16T23:35:11-0800",
+ "calibrations": [
+  {
+   "file": "q7cal1.json",
+   "sha256": "7e46cebd0a86ab5eb8d5c46e9623eac6b2b23ee380834d969eae1b0a6ce2f22c"
+  },
+  {
+   "file": "q7cal2.json",
+   "sha256": "a51e40567f7d4d95be080369231b4377c1810298b5dcc0ca1690d76c443bc25b"
+  },
+  {
+   "file": "q7cal3.json",
+   "sha256": "f0c3d1f2cc2fb16fa6d34451eeea5341ff907ef32585f0523661fdd62a7339da"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 256,
+  "max_num_batched_tokens": 2048
+ },
+ "model": "q7",
+ "scenarios": [
+  {
+   "key": "R2",
+   "input_len": 2048,
+   "output_len": 128,
+   "dist": "fixed",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "2048 in / 128 out tokens (fixed)",
+   "predicted": 1.5550469908455091,
+   "interval_80": [
+    1.3606661169898204,
+    1.777196560966296
+   ]
+  },
+  {
+   "key": "R4",
+   "input_len": 384,
+   "output_len": 192,
+   "dist": "lognormal",
+   "slo_ttft": 0.5,
+   "slo_tpot": 0.025,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "384 in / 192 out tokens (lognormal)",
+   "predicted": 3.9803500227561806,
+   "interval_80": [
+    3.482806269911658,
+    4.548971454578492
+   ]
+  },
+  {
+   "key": "R6",
+   "input_len": 256,
+   "output_len": 768,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.035,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "256 in / 768 out tokens (lognormal)",
+   "predicted": 2.9000579780511844,
+   "interval_80": [
+    2.5375507307947864,
+    3.314351974915639
+   ]
+  },
+  {
+   "key": "R8",
+   "input_len": 768,
+   "output_len": 96,
+   "dist": "fixed",
+   "slo_ttft": 0.4,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "768 in / 96 out tokens (fixed)",
+   "predicted": 2.885201824284789,
+   "interval_80": [
+    2.5245515962491907,
+    3.2973735134683304
+   ]
+  }
+ ],
+ "predictions_sha256": "ea106d3d85f2bbb3d3a50e4758019dbd4895e26ac6c971cb019983ecc54cb065"
+}

@@ -1,0 +1,23 @@
+R4 seed 1: 384 in / 192 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.42 req/s,       75 tok/s
+  concurrency    2:   0.71 req/s,      116 tok/s
+  concurrency    4:   1.24 req/s,      201 tok/s
+  concurrency    8:   1.89 req/s,      422 tok/s
+  concurrency   16:   4.69 req/s,      757 tok/s
+  concurrency   32:   6.23 req/s,    1,377 tok/s
+  concurrency   64:   8.55 req/s,    1,629 tok/s
+  concurrency  128:  11.65 req/s,    2,237 tok/s
+  concurrency  256:  12.20 req/s,    2,361 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     3.66 req/s: attainment  100%, goodput   3.66 req/s (passed after 23s)
+     6.10 req/s: attainment  100%, goodput   6.10 req/s (passed after 19s)
+     8.54 req/s: attainment  100%, goodput   8.54 req/s (passed after 16s)
+    10.37 req/s: attainment   37%, goodput   3.88 req/s (failed after 39s)
+    12.20 req/s: attainment   12%, goodput   1.41 req/s (failed after 24s)
+     9.46 req/s: attainment   30%, goodput   2.82 req/s (failed after 26s)
+     9.00 req/s: attainment   90%, goodput   8.13 req/s (undecided after 90s)
+  confirming 9.00 req/s with a 30s minimum window
+     9.00 req/s: attainment   98%, goodput   8.85 req/s (passed after 42s)
+  sustains 9.00 req/s -> /data/yifan/gpus2/pro5000/runs/l3/R4_s1.json
+measured -> /data/yifan/gpus2/pro5000/runs/l3; now: kvscope validate score /data/yifan/gpus2/pro5000/plan_own_l3.json /data/yifan/gpus2/pro5000/runs/l3

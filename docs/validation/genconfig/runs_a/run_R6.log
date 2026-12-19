@@ -1,0 +1,24 @@
+R6 seed 1: 256 in / 768 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.12 req/s,       97 tok/s
+  concurrency    2:   0.29 req/s,      192 tok/s
+  concurrency    4:   0.43 req/s,      337 tok/s
+  concurrency    8:   0.68 req/s,      568 tok/s
+  concurrency   16:   1.26 req/s,      967 tok/s
+  concurrency   32:   2.20 req/s,    1,795 tok/s
+  concurrency   64:   3.58 req/s,    2,697 tok/s
+  concurrency  128:   5.40 req/s,    4,146 tok/s
+  concurrency  256:   6.82 req/s,    5,375 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     2.04 req/s: attainment  100%, goodput   2.04 req/s (passed after 37s)
+     3.41 req/s: attainment  100%, goodput   3.41 req/s (passed after 36s)
+     4.77 req/s: attainment  100%, goodput   4.77 req/s (passed after 41s)
+     5.79 req/s: attainment  100%, goodput   5.79 req/s (passed after 70s)
+     6.82 req/s: attainment  100%, goodput   6.82 req/s (passed after 73s)
+     7.84 req/s: attainment    6%, goodput   0.47 req/s (undecided after 90s)
+     7.33 req/s: attainment  100%, goodput   7.33 req/s (passed after 84s)
+     7.58 req/s: attainment   31%, goodput   2.37 req/s (undecided after 90s)
+  confirming 7.33 req/s with a 85s minimum window
+     7.33 req/s: attainment  100%, goodput   7.33 req/s (undecided after 90s)
+  sustains 7.33 req/s -> genconfig/runs_a/R6_s1.json
+measured -> genconfig/runs_a; now: kvscope validate score genconfig/plan_a.json genconfig/runs_a

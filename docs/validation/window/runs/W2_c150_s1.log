@@ -1,0 +1,60 @@
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   1.06 req/s,      228 tok/s
+  concurrency    2:   2.53 req/s,      465 tok/s
+  concurrency    4:   2.59 req/s,      833 tok/s
+  concurrency    8:   4.71 req/s,    1,092 tok/s
+  concurrency   16:   7.06 req/s,    1,870 tok/s
+  concurrency   32:  11.89 req/s,    3,150 tok/s
+  concurrency   64:  18.97 req/s,    4,655 tok/s
+  concurrency  128:  23.01 req/s,    5,935 tok/s
+  concurrency  256:  25.84 req/s,    6,380 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     7.75 req/s: attainment  100%, goodput   7.75 req/s (passed after 13s)
+    12.92 req/s: attainment  100%, goodput  12.92 req/s (passed after 15s)
+    18.09 req/s: attainment  100%, goodput  18.09 req/s (passed after 14s)
+    21.96 req/s: attainment  100%, goodput  21.96 req/s (passed after 17s)
+    25.84 req/s: attainment   32%, goodput   8.23 req/s (failed after 59s)
+    29.71 req/s: attainment    1%, goodput   0.43 req/s (failed after 47s)
+    23.90 req/s: attainment  100%, goodput  23.90 req/s (passed after 23s)
+    24.87 req/s: attainment  100%, goodput  24.87 req/s (passed after 32s)
+  confirming 24.87 req/s with a 30s minimum window
+    24.87 req/s: attainment  100%, goodput  24.87 req/s (passed after 40s)
+
+kvscope tune · vllm 0.32.0 · Qwen2.5-1.5B-Instruct
+http://localhost:8781 · 1024 in / 256 out tokens (lognormal) · SLO TTFT<=1s, TPOT<=40ms, target 90%
+measured by the server: 1053 prompt / 253 output tokens per request on average
+
+Capacity probe (closed loop: c requests always in flight; run/wait/KV are peaks)
+  conc    req/s   output tok/s            TTFT p50  TPOT p50   run wait   KV  preempt
+     1     1.06       228 █                   0.04s     4.2ms     1    0    0%       0
+     2     2.53       465 █                   0.04s     4.0ms     2    0    0%       0
+     4     2.59       833 ██                  0.06s     4.0ms     4    0    0%       0
+     8     4.71     1,092 ███                 0.05s     4.2ms     8    0    0%       0
+    16     7.06     1,870 █████               0.08s     5.0ms    16    0    1%       0
+    32    11.89     3,150 ████████            0.09s     6.6ms    32    8    2%       0
+    64    18.97     4,655 ████████████        0.15s     9.5ms    64   28    3%       0
+   128    23.01     5,935 ███████████████     0.21s    18.4ms   128   84    6%       0
+   256    25.84     6,380 ████████████████    0.42s    36.6ms   256  197   13%       0  ◀ best
+
+Goodput sweep (open loop, Poisson arrivals; each rate runs until its 99% interval clears the target; run/wait/KV are peaks)
+   req/s  window  attained  [95% CI]   goodput  TTFT p90  TPOT p90   run wait   KV  preempt
+    7.75     13s     100%  [100%-100%]     7.75    0.10s     5.1ms    16    0    1%       0
+   12.92     15s     100%  [100%-100%]    12.92    0.11s     6.7ms    31    0    1%       0
+   18.09     14s     100%  [100%-100%]    18.09    0.11s     8.1ms    50    0    2%       0
+   21.96     17s     100%  [100%-100%]    21.96    0.14s    11.4ms    68    0    4%       0
+   23.90     23s     100%  [100%-100%]    23.90    0.17s    16.9ms   116    0    6%       0
+   24.87     40s     100%  [100%-100%]    24.87    0.18s    19.1ms   133    0    6%       0  ◀ max sustainable  (long confirmation run)
+   25.84     59s      32%  [18%- 45%]     8.23    0.35s    65.5ms   446    2   21%       0
+   29.71     47s       1%  [ 0%-  3%]     0.43    1.17s   168.2ms  1022   23   47%       0
+
+Bottleneck: decode compute (TPOT)
+  • Sustains 24.87 req/s with 100% of requests meeting TTFT <= 1s and TPOT <= 40ms (95% CI 100%-100%); goodput 24.87 req/s, 5,988 output tok/s.
+  • That is 96% of the raw peak (25.84 req/s, closed loop): the rest is lost to latency, not to throughput.
+  • Closed-loop clients (agents, batch jobs) should keep at most 256 requests in flight.
+  • At 25.84 req/s attainment drops to 32% (TPOT misses): no queueing, but 278 concurrent sequences make each decode step too slow.
+
+What to change
+  → TPOT is set by how many sequences decode together. Capping --max-num-seqs lowers it only by making requests queue, which costs capacity. To serve more at this TPOT target, add GPUs (tensor / data parallel) or use a smaller or quantized model; a smaller --max-num-batched-tokens can help a little.
+
+Checks
+  Little's law at 24.87 req/s: client sees 85.8 in flight, server reports 84.9 running+waiting (consistent).

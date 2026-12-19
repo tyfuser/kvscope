@@ -1,0 +1,52 @@
+R8 seed 1: 768 in / 96 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.90 req/s,       86 tok/s
+  concurrency    2:   1.72 req/s,      165 tok/s
+  concurrency    4:   3.16 req/s,      304 tok/s
+  concurrency    8:   5.34 req/s,      512 tok/s
+  concurrency   16:   8.23 req/s,      790 tok/s
+  concurrency   32:  10.89 req/s,    1,045 tok/s
+  concurrency   64:  13.34 req/s,    1,281 tok/s
+  concurrency  128:  15.07 req/s,    1,447 tok/s
+  concurrency  256:  15.42 req/s,    1,480 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     4.63 req/s: attainment  100%, goodput   4.63 req/s (passed after 13s)
+     7.71 req/s: attainment  100%, goodput   7.71 req/s (passed after 14s)
+    10.79 req/s: attainment   46%, goodput   4.92 req/s (failed after 24s)
+    13.11 req/s: attainment   21%, goodput   2.75 req/s (failed after 15s)
+     9.25 req/s: attainment  100%, goodput   9.25 req/s (passed after 13s)
+    10.02 req/s: attainment   67%, goodput   6.75 req/s (failed after 54s)
+  confirming 9.25 req/s with a 30s minimum window
+     9.25 req/s: attainment   80%, goodput   7.43 req/s (undecided after 90s)
+  confirming 7.71 req/s with a 30s minimum window
+     7.71 req/s: attainment   91%, goodput   7.05 req/s (undecided after 90s)
+  narrowing 7.71-9.25 req/s with a 30s minimum window
+     8.48 req/s: attainment   88%, goodput   7.49 req/s (undecided after 90s)
+  narrowing 7.71-8.48 req/s with a 30s minimum window
+     8.10 req/s: attainment   97%, goodput   7.83 req/s (passed after 36s)
+  sustains 8.10 req/s -> drift/B/g6/runs/R8_s1.json
+R8 seed 2: 768 in / 96 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.89 req/s,       86 tok/s
+  concurrency    2:   1.71 req/s,      164 tok/s
+  concurrency    4:   3.13 req/s,      300 tok/s
+  concurrency    8:   5.34 req/s,      513 tok/s
+  concurrency   16:   8.12 req/s,      779 tok/s
+  concurrency   32:  10.81 req/s,    1,038 tok/s
+  concurrency   64:  13.24 req/s,    1,271 tok/s
+  concurrency  128:  15.09 req/s,    1,448 tok/s
+  concurrency  256:  15.37 req/s,    1,476 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     4.61 req/s: attainment  100%, goodput   4.61 req/s (passed after 12s)
+     7.69 req/s: attainment   93%, goodput   7.18 req/s (undecided after 90s)
+    10.76 req/s: attainment   15%, goodput   1.61 req/s (failed after 14s)
+     9.22 req/s: attainment   43%, goodput   4.00 req/s (failed after 25s)
+     8.45 req/s: attainment   96%, goodput   8.08 req/s (passed after 79s)
+  confirming 8.45 req/s with a 30s minimum window
+     8.45 req/s: attainment   64%, goodput   5.37 req/s (failed after 33s)
+  confirming 7.69 req/s with a 30s minimum window
+     7.69 req/s: attainment   94%, goodput   7.19 req/s (undecided after 90s)
+  narrowing 7.69-8.45 req/s with a 30s minimum window
+     8.07 req/s: attainment   86%, goodput   6.97 req/s (undecided after 90s)
+  sustains 7.69 req/s -> drift/B/g6/runs/R8_s2.json
+measured -> drift/B/g6/runs; now: kvscope validate score rematch/plan.json drift/B/g6/runs

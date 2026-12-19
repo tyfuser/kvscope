@@ -1,0 +1,92 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-16T00:52:47-0800",
+ "calibrations": [
+  {
+   "file": "q7cal1.json",
+   "sha256": "2cc271d3ad544c7d10adf0162d9946c75b5bcc49cde75c14e9516ddced16fce6"
+  },
+  {
+   "file": "q7cal2.json",
+   "sha256": "5a9e0c3e968447bf7be639fe2e7ea1d726ceae60170b19a194e01df64ee2ff0c"
+  },
+  {
+   "file": "q7cal3.json",
+   "sha256": "57c7c587a00388d47571ba46ba92d315d861d0484e2dadab482c759a7b3b9c41"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 1024,
+  "max_num_batched_tokens": 8192
+ },
+ "model": "q7 from RTX5090, m1 -> RTXPRO5000",
+ "scenarios": [
+  {
+   "key": "R2",
+   "input_len": 2048,
+   "output_len": 128,
+   "dist": "fixed",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "2048 in / 128 out tokens (fixed)",
+   "predicted": 4.797491896509362,
+   "interval_80": [
+    4.197805409445691,
+    5.482847881724985
+   ]
+  },
+  {
+   "key": "R4",
+   "input_len": 384,
+   "output_len": 192,
+   "dist": "lognormal",
+   "slo_ttft": 0.5,
+   "slo_tpot": 0.025,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "384 in / 192 out tokens (lognormal)",
+   "predicted": 13.01334692292935,
+   "interval_80": [
+    11.386678557563181,
+    14.872396483347828
+   ]
+  },
+  {
+   "key": "R6",
+   "input_len": 256,
+   "output_len": 768,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.035,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "256 in / 768 out tokens (lognormal)",
+   "predicted": 8.137873639885068,
+   "interval_80": [
+    7.120639434899434,
+    9.300427017011506
+   ]
+  },
+  {
+   "key": "R8",
+   "input_len": 768,
+   "output_len": 96,
+   "dist": "fixed",
+   "slo_ttft": 0.4,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "768 in / 96 out tokens (fixed)",
+   "predicted": 9.956520464523127,
+   "interval_80": [
+    8.711955406457736,
+    11.378880530883572
+   ]
+  }
+ ],
+ "predictions_sha256": "1a5d68c2fb9ca31bd653fa4562b30bb1025b49d164336d42fe7dcbd8cd51b712"
+}
