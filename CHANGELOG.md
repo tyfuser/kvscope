@@ -15,12 +15,15 @@ All notable changes to this project are documented here. The format follows
   the twin used to over-predict by 20-24%.
 
   Calibration step 6 now measures this on a busy engine, and the twin charges it per token of
-  decode context (`mix_ctx_table`). It is post-hoc so far:
+  decode context (`mix_ctx_table`). Post-hoc backtest:
   - on all 63 earlier truths from the two new GPUs, 10.6 → 8.5% (RTX PRO 5000) and 11.3 → 9.9%
     (RTX 5880 Ada);
   - on Qwen2.5-1.5B, 16.2 → 4.7% and 14.0 → 8.3%.
 
-  A pre-registered confirmation is in docs/validation/engconfirm3; diagnosis in
+  Pre-registered confirmation (docs/validation/engconfirm3, 16 new scenarios per GPU): RTX PRO
+  5000 7.9% (without the cost 9.1%, 13/16 inside) passes and joins the README's accuracy table;
+  RTX 5880 Ada 10.2% (11.0%) misses the 10% bar by 0.2. Qwen2.5-1.5B 13.6 → 5.8% and 15.0 →
+  11.5%. Details in docs/validation/engconfirm3; diagnosis in
   docs/validation/frontend. Older calibrations predict as before. Calibration takes up to about
   two minutes longer, still within 4-8 minutes.
 

@@ -66,3 +66,30 @@ valid truth after 3 tries is left out and reported.
 - A3 is at risk on the 5880's Qwen2.5-7B, at 14% in the backtest.
 - A2 is uncertain: 24/32 and 23/31 in the backtest, which is 12/16 and 11-12/16 per round.
 - The PRO 5000 is biased low, about −5%.
+
+## Result (scored 2026-12-20)
+
+Both hosts ran from 03:00 +0800. Blender was never seen, no step was redone, and no truth missed
+by more than 25%, so nothing was repeated. The plans' sha256 were logged at 04:01, before the
+first truth. Data: `pro5000/`, `5880/`; scorer output: [score_output.txt](score_output.txt).
+
+| Target | MAE A | MAE B | Bias A | Inside 80% | l3 / q7 / q15 A | q15 B | A1 | A2 | A3 | H1 | H2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| RTX PRO 5000 | **7.9%** | 9.1% | −5.5% | 13/16 | 10.9 / 3.8 / 5.8 | 13.6 | pass | pass | pass | pass | pass |
+| RTX 5880 Ada | **10.2%** | 11.0% | +4.2% | 12/16 | 7.9 / 13.6 / 11.5 | 15.0 | **fail** (by 0.2) | pass | pass | pass | pass |
+
+**What changes, as fixed above.**
+- H1 holds on both: the mixed-step cost stays in the default fit.
+- The RTX PRO 5000 passes every criterion: it joins the README's accuracy table (16 points). The
+  80% interval is still built from the 56 earlier points; adding these to BUILTIN is a separate
+  decision.
+- The RTX 5880 Ada misses A1 by 0.2 points: it is listed as not meeting the bar at 10.2%.
+
+**Against the expectation:**
+- H1, H2 and A2 came out as written.
+- A1 failed narrowly on the 5880, where it was expected to pass narrowly.
+- The 5880's Qwen2.5-7B stayed under 15% (13.6%). Its two short-output, long-prompt scenarios
+  (E2 +22.6%, E4 +18.2%) are most of it: the same pattern as engconfirm2's D2, now not a single
+  noisy truth.
+- The PRO 5000 is biased low as expected (−5.5%), mostly on Llama-3-8B (all 8 under, E3 and E5
+  −17 to −19%).

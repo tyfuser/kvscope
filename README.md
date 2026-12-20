@@ -82,9 +82,11 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
 | tensor parallel, TP=2 (Llama-3-8B) | 4 | 4.6% | 7.5% |
 | shared-prefix workloads (Llama-3-8B) | 4 | 10.6% | 21.7% |
 | **RTX 5090**, second machine (Llama-3-8B, Qwen2.5-7B/1.5B) | 16 | 8.5% | 21.5% |
-| **all** | **56** | **7.4%** (median 5.8%) | 50 of 56 within 15% |
+| **RTX PRO 5000**, third machine (same models) | 16 | 7.9% | 18.9% |
+| **all** | **72** | **7.5%** (median 5.8%) | 64 of 72 within 15% |
 
-- **The 80% interval** is built from these 56 points. In a time-ordered backtest (each round's
+- **The 80% interval** is built from the first 56 points (all but the RTX PRO 5000 round). In a
+  time-ordered backtest (each round's
   interval built only from earlier rounds) it held 77% of the truths, not 80%
   ([intervals](docs/validation/intervals/README.md)). The twin under-predicts more often than
   it over-predicts.
@@ -97,12 +99,14 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
   carrying a calibration to another TP size (13-16%, and the wrong call on TP2 vs two
   replicas); bursty-traffic losses (predicted -54%, measured -37%). Those features are marked
   experimental.
-- **Tested setup:** A800 and RTX 5090 (each calibrated on itself), vLLM 0.32,
+- **Tested setup:** A800, RTX 5090 and RTX PRO 5000 (each calibrated on itself), vLLM 0.32,
   Qwen2.5-0.5B/1.5B/7B and Llama-3-8B, synthetic length distributions. Carrying an A800
   calibration to the 5090 (`--gpu`) failed: 58% too low
   ([rtx5090](docs/validation/rtx5090/README.md)). On two more GPUs (RTX PRO 5000, RTX 5880
-  Ada), `--gpu` passed on one (14%) and failed on the other (67%), and the twin on their own
-  calibrations missed its bar: 13.5% and 10.5% error ([gpus2](docs/validation/gpus2/README.md)). Elsewhere, `kvscope twin check` and
+  Ada), `--gpu` passed on one (14%) and failed on the other (67%)
+  ([gpus2](docs/validation/gpus2/README.md)). On their own calibrations, after the
+  large-batch and mixed-step fixes, the PRO 5000 passed (7.9%) and the 5880 missed the 10% bar
+  at 10.2% ([engconfirm3](docs/validation/engconfirm3/README.md)). Elsewhere, `kvscope twin check` and
   `kvscope validate` run the same kind of check on your server.
 
 Everything, with the scripts that score it, is in [docs/validation/](docs/validation/).
@@ -521,10 +525,10 @@ The dashboard, `tune` and `prefix-xray` run against both engines. `autotune`, th
 
 ## Limits
 
-- **The twin has been tested in two setups:** A800 and RTX 5090, vLLM 0.32, a single GPU per
-  server (plus TP=2 on A800), synthetic length distributions, and the models Qwen2.5-0.5B/1.5B/7B and
-  Llama-3-8B. On two more GPUs (RTX PRO 5000, RTX 5880 Ada) its error was 10.5-13.5%, with
-  Qwen2.5-1.5B on the PRO 5000 21% too high. On anything else, check it with `validate`
+- **The twin has been tested in three setups:** A800, RTX 5090 and RTX PRO 5000, vLLM 0.32, a
+  single GPU per server (plus TP=2 on A800), synthetic length distributions, and the models
+  Qwen2.5-0.5B/1.5B/7B and Llama-3-8B. On an RTX 5880 Ada (a vGPU) its error was 10.2%, with
+  Qwen2.5-7B 18-23% too high on long prompts with short outputs. On anything else, check it with `validate`
   before trusting it.
 - **Calibration needs an otherwise idle server;** `twin calibrate` waits for one and refuses
   a busy one. One calibration varies by about 2%; sessions on different GPUs and hours varied

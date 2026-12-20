@@ -1,0 +1,31 @@
+E8 seed 1: 896 in / 896 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.07 req/s,       58 tok/s
+  concurrency    2:   0.08 req/s,       95 tok/s
+  concurrency    4:   0.22 req/s,      194 tok/s
+  concurrency    8:   0.40 req/s,      298 tok/s
+  concurrency   16:   0.63 req/s,      515 tok/s
+  concurrency   32:   0.86 req/s,      763 tok/s
+  concurrency   64:   1.20 req/s,    1,138 tok/s
+  concurrency  128:   1.37 req/s,    1,258 tok/s
+  concurrency  256:   1.29 req/s,    1,145 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.41 req/s: attainment  100%, goodput   0.41 req/s (passed after 73s)
+     0.68 req/s: attainment  100%, goodput   0.68 req/s (passed after 61s)
+     0.96 req/s: attainment  100%, goodput   0.96 req/s (undecided after 90s)
+     1.16 req/s: attainment  100%, goodput   1.16 req/s (undecided after 90s)
+     1.37 req/s: attainment   96%, goodput   1.31 req/s (undecided after 90s)
+     1.57 req/s: attainment   98%, goodput   1.55 req/s (undecided after 90s)
+     2.04 req/s: attainment    1%, goodput   0.02 req/s (undecided after 90s)
+     1.81 req/s: attainment   12%, goodput   0.22 req/s (undecided after 90s)
+     1.69 req/s: attainment   54%, goodput   0.91 req/s (undecided after 90s)
+  confirming 1.57 req/s with a 90s minimum window
+     1.57 req/s: attainment   36%, goodput   0.57 req/s (undecided after 90s)
+  confirming 1.37 req/s with a 90s minimum window
+     1.37 req/s: attainment   53%, goodput   0.73 req/s (undecided after 90s)
+  narrowing 1.16-1.37 req/s with a 90s minimum window
+     1.26 req/s: attainment   72%, goodput   0.91 req/s (undecided after 90s)
+  narrowing 1.16-1.26 req/s with a 90s minimum window
+     1.21 req/s: attainment   99%, goodput   1.20 req/s (undecided after 90s)
+  sustains 1.21 req/s -> /data/yifan/engconfirm3/5880/runs/l3/E8_s1.json
+measured -> /data/yifan/engconfirm3/5880/runs/l3; now: kvscope validate score /data/yifan/engconfirm3/5880/plan_A_l3.json /data/yifan/engconfirm3/5880/runs/l3
