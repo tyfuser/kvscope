@@ -1681,6 +1681,57 @@ def predict_capacity_range(
     return caps[0], statistics.median(caps), caps[-1]
 
 
+def capacity_sensitivity(
+    model: TwinModel,
+    spec: EngineSpec,
+    workload: Workload,
+    capacity: float,
+    slo_ttft: float,
+    slo_tpot: float,
+    seeds: Sequence[int] = (0, 1, 2),
+) -> float:
+    """How far the capacity moves, as a fraction of it, when attainment moves by 0.05: from the
+    slope of the twin's attainment over 0.85-1.15x the predicted capacity (least squares).
+
+    Where attainment falls off a cliff past capacity (most scenarios) this is 1-3%. Where it
+    falls slowly, a measurement of the capacity is noisy: the attainment of one window is a
+    sample (about +-0.03 on 130 requests), and that moves the 90% crossing by this much. Long
+    prompts with short outputs on a GPU with slow prefill are the case seen: each arrival
+    brings a ~300 ms step, and whether a request's TPOT passes depends on how many land in
+    its lifetime (docs/validation/longprompt: one scenario measured 1.48 and 1.95 req/s)."""
+    if capacity <= 0:
+        return 0.0
+
+    def att(rate: float) -> float:
+        n = int(min(12000, max(1500, rate * 90)))
+        return statistics.mean(
+            simulate(model, spec, workload, rate, slo_ttft, slo_tpot, n, s, token_offset=31).attainment for s in seeds
+        )
+
+    xs = (0.85, 0.95, 1.05, 1.15)
+    ys = [att(x * capacity) for x in xs]
+    mx, my = statistics.mean(xs), statistics.mean(ys)
+    slope = -sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    return 0.05 / max(slope, 0.05)  # attainment per unit of relative rate; at most 100%
+
+
+# Above this, a capacity is "soft": attainment falls slowly past it, and one measurement of it is
+# noisy. On 63 pre-registered truths (docs/validation/longprompt) the 16 above it missed by 13.4%
+# on average, the rest by 9.0%; one of them measured 1.48 and 1.95 req/s on two runs.
+SOFT_SENSITIVITY = 0.05
+
+
+def soft_capacity_note(sensitivity: float) -> str:
+    """A note for a soft capacity, or "" (see capacity_sensitivity)."""
+    if sensitivity < SOFT_SENSITIVITY:
+        return ""
+    return (
+        f"the SLO attainment falls slowly past this rate: 0.05 of attainment is {sensitivity:.0%} of the rate. "
+        "A single measurement of this capacity is noisy (two runs of one such scenario gave 1.48 and "
+        "1.95 req/s); measure it several times, and expect it to vary with small changes in speed."
+    )
+
+
 def cpu_regime_warning(
     model: TwinModel, spec: EngineSpec, workload: Workload, rate: float, slo_ttft: float, slo_tpot: float
 ) -> str:

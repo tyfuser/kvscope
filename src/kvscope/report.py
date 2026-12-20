@@ -24,7 +24,15 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
 from kvscope.tune import Workload
-from kvscope.twin import EngineSpec, TwinModel, cpu_regime_warning, predict_many, simulate
+from kvscope.twin import (
+    EngineSpec,
+    TwinModel,
+    capacity_sensitivity,
+    cpu_regime_warning,
+    predict_many,
+    simulate,
+    soft_capacity_note,
+)
 from kvscope.validation import BUILTIN, ValidationPoint, interval
 
 # Pre-registered held-out set 4 (docs/validation/holdout4-results.md): twin version 2adbe74,
@@ -219,6 +227,9 @@ def diagnose(
     warn = cpu_regime_warning(m, spec, workload, cap, slo_ttft, slo_tpot)
     if warn:
         out.append("Caution: " + warn)
+    soft = soft_capacity_note(capacity_sensitivity(m, spec, workload, cap, slo_ttft, slo_tpot))
+    if soft:
+        out.append("Soft limit: " + soft)
     return key, out
 
 

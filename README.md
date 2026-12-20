@@ -455,6 +455,11 @@ kvscope validate score plan.json runs --out checks.json                     # sc
 kvscope twin report cal.json --validation checks.json ...                   # intervals from your checks
 ```
 
+The plan marks a scenario **soft** when the twin sees attainment falling slowly past its
+capacity. One measurement is noisy there (two runs of one scenario gave 1.48 and 1.95 req/s), so
+`validate run` measures it 4 times and the scorecard uses the mean
+([longprompt](docs/validation/longprompt/README.md)).
+
 With five or more checks, `--validation` also corrects the twin by its median error on your
 server. If a plan was edited after it was made, it is refused.
 

@@ -213,7 +213,7 @@ def make_plan(
 
     from kvscope import __version__
     from kvscope.tune import Workload
-    from kvscope.twin import predict_capacities, resolve_spec
+    from kvscope.twin import SOFT_SENSITIVITY, capacity_sensitivity, predict_capacities, resolve_spec
 
     say = progress or (lambda _m: None)
     rspec = resolve_spec(spec, models[0])
@@ -233,8 +233,14 @@ def make_plan(
         )  # fmt: skip
         pred = statistics.median(caps)
         iv = interval(pred)
-        out.append({**sc, "workload": w.describe(), "predicted": pred, "interval_80": list(iv) if iv else None})
-        say(f"  {sc['key']}: {pred:.2f} req/s")
+        # how noisy a measurement of it will be: `run` measures soft ones more times
+        sens = capacity_sensitivity(models[len(models) // 2], spec, w, pred, sc["slo_ttft"], sc["slo_tpot"])
+        out.append({**sc, "workload": w.describe(), "predicted": pred, "interval_80": list(iv) if iv else None,
+                    "sensitivity": round(sens, 4), "soft": sens >= SOFT_SENSITIVITY})  # fmt: skip
+        say(
+            f"  {sc['key']}: {pred:.2f} req/s"
+            + (f" (soft: 0.05 of attainment = {sens:.0%} of the rate)" if sens >= SOFT_SENSITIVITY else "")
+        )
     plan = {
         "kind": "kvscope-validation-plan",
         "version": PLAN_VERSION,
@@ -264,7 +270,9 @@ def score_plan(plan: dict, directory: str, model: str = "") -> Tuple[List[Valida
     for sc in plan["scenarios"]:
         truth = truth_in_dir(directory, sc["key"])
         iv = sc.get("interval_80")
-        row = {"key": sc["key"], "workload": sc["workload"], "predicted": sc["predicted"], "measured": truth}
+        runs = len(glob.glob(str(Path(directory) / f"{sc['key']}_s*.json")))
+        row = {"key": sc["key"], "workload": sc["workload"], "predicted": sc["predicted"], "measured": truth,
+               "soft": bool(sc.get("soft")), "runs": runs}  # fmt: skip
         if truth:
             row["error"] = sc["predicted"] / truth - 1
             row["inside_80"] = bool(iv and iv[0] <= truth <= iv[1])
@@ -281,8 +289,9 @@ def format_scorecard(rows: Sequence[dict], points: Sequence[ValidationPoint]) ->
             lines.append(f"  {r['key']:10s} {r['predicted']:10.2f} {'(not run)':>10s}")
             continue
         inside = "yes" if r["inside_80"] else "NO "
+        soft = f"  (soft, {r.get('runs', 1)} runs)" if r.get("soft") else ""
         lines.append(
-            f"  {r['key']:10s} {r['predicted']:10.2f} {r['measured']:10.2f} {r['error']:+8.1%}  {inside}  {r['workload']}"
+            f"  {r['key']:10s} {r['predicted']:10.2f} {r['measured']:10.2f} {r['error']:+8.1%}  {inside}  {r['workload']}{soft}"
         )
     s = summary(points)
     if points:
@@ -291,6 +300,10 @@ def format_scorecard(rows: Sequence[dict], points: Sequence[ValidationPoint]) ->
             f"{s['n']} measured: mean absolute error {s['mean_abs_error']:.1%}, {s['within_15pct']}/{s['n']} within 15%, "
             f"{inside}/{s['n']} inside the 80% interval"
         )
+        if any(r.get("soft") for r in rows):
+            lines.append(
+                "soft: attainment falls slowly past capacity there, so one run is noisy; the measured value is the mean of the runs"
+            )
         if s["bias"] is not None:
             lines.append(f"the twin's median bias here: x{s['bias']:.3f} (applied with --validation)")
     return "\n".join(lines) + "\n"

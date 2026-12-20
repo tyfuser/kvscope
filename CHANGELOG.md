@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Soft capacities are flagged.** Where SLO attainment falls slowly past the capacity (long
+  prompts with short outputs on a GPU with slow prefill), one measurement of the capacity is
+  noisy: two runs of one scenario on an RTX 5880 gave 1.48 and 1.95 req/s, while per-step
+  costs and the twin's attainment curve matched direct measurement (docs/validation/longprompt).
+  - The twin now estimates how far the capacity moves per 0.05 of attainment.
+    `twin predict`/`report` say so when it is 5% or more.
+  - `validate plan` marks those scenarios soft, and `validate run` measures them at least 4
+    times (`--soft-runs`).
+  - Post-hoc on 63 truths: the 16 soft ones missed by 13.4%, the rest by 9.0%.
+
 - **Mixed steps at large batches.** A step that prefills anything runs its decodes' attention at
   a cost that grows with the context read. At a large batch that cost is several times a pure
   decode step: Qwen2.5-1.5B on an RTX PRO 5000 at batch 512 took 25 ms pure and 87 ms with short

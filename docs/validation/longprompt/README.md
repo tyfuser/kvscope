@@ -57,3 +57,23 @@ request lifetime: a Poisson count.
 flat. Such a scenario needs several runs, or a truth defined by fitting the curve rather than
 from one crossing. The twin can tell beforehand which scenarios are flat: its own attainment
 curve shows it.
+
+## Follow-up: soft capacities are flagged and measured more often
+
+`capacity_sensitivity` (twin.py) measures how far the capacity moves, as a fraction of it, when
+attainment moves by 0.05. It comes from the slope of the twin's own attainment over 0.85-1.15x
+the predicted capacity (3 seeds). At 5% or more a capacity is called **soft**.
+
+On the 63 scored engconfirm2/3 scenarios ([soft_survey.py](soft_survey.py),
+[soft_survey.txt](soft_survey.txt); post-hoc):
+- 16 are soft; plan A missed them by 13.4% on average, the rest by 9.0%.
+- The soft ones are mostly the 5880's Llama-3-8B and Qwen2.5-7B scenarios with long prompts.
+  These include E2 (7.1%), E4 (7.5%) and engconfirm2's D2 (5.4%), the three whose truths moved
+  between runs.
+
+**What uses it:**
+- `kvscope validate plan` writes `sensitivity` and `soft` per scenario.
+- `validate run` measures a soft scenario at least 4 times (`--soft-runs`), adding seeds. The
+  truth is the mean, as with any several seeds.
+- The scorecard marks soft rows.
+- `twin predict` and `twin report` add a "Soft limit" note.

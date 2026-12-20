@@ -87,3 +87,43 @@ def test_validate_plan_score_and_feedback(tmp_path, capsys):
     fixed = json.loads((main(args + ["--validation", str(tmp_path / "mine.json")]), capsys.readouterr().out)[1])
     assert fixed["correction"] == pytest.approx(1.2)
     assert fixed["predictions"][0]["capacity"] == pytest.approx(plain["capacity"] * 1.2)
+
+
+def test_soft_scenarios_are_measured_more_times(tmp_path, monkeypatch, capsys):
+    # A scenario the plan marks soft (attainment falls slowly past capacity, so one run is
+    # noisy) gets seeds added after the last given, up to --soft-runs; the others do not.
+    from test_twin import _cal
+
+    import kvscope.tune as T
+    from kvscope.twin import SOFT_SENSITIVITY, soft_capacity_note
+
+    cal = tmp_path / "cal.json"
+    cal.write_text(json.dumps(_cal().to_dict()))
+    sc = tmp_path / "s.jsonl"
+    sc.write_text(
+        '{"key": "A", "input_len": 256, "output_len": 32}\n{"key": "B", "input_len": 512, "output_len": 32}\n'
+    )
+    plan = tmp_path / "plan.json"
+    assert main(["validate", "plan", str(cal), "--scenarios", str(sc), "--out", str(plan)]) == 0
+    p = json.loads(plan.read_text())
+    for s in p["scenarios"]:
+        assert s["sensitivity"] > 0 and s["soft"] == (s["sensitivity"] >= SOFT_SENSITIVITY)
+    p["scenarios"][0]["soft"], p["scenarios"][1]["soft"] = True, False
+    plan.write_text(json.dumps(p))
+
+    class Rep:
+        max_sustainable_rate = 1.0
+
+        def to_dict(self):
+            return {"max_sustainable_rate": 1.0, "sweep": []}
+
+    monkeypatch.setattr(T, "run_tune", lambda url, w, cfg, progress=None: Rep())
+    runs = tmp_path / "runs"
+    assert main(["validate", "run", str(plan), "http://localhost:1", "--out-dir", str(runs), "--seeds", "1"]) == 0
+    assert sorted(f.name for f in runs.iterdir()) == ["A_s1.json", "A_s2.json", "A_s3.json", "A_s4.json", "B_s1.json"]
+    capsys.readouterr()
+    assert main(["validate", "score", str(plan), str(runs)]) == 0
+    assert "(soft, 4 runs)" in capsys.readouterr().out
+
+    assert soft_capacity_note(SOFT_SENSITIVITY * 0.9) == ""
+    assert "noisy" in soft_capacity_note(SOFT_SENSITIVITY)

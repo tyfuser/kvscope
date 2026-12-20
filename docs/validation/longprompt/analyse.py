@@ -50,22 +50,35 @@ for f in sys.argv[2:]:
     for name, rs in (("full-chunk steps", heavy), ("prompt-finishing steps", last)):
         if rs:
             d = sorted(r[0] for r in rs)
-            print(f"  {name}: {len(rs)}, ms p10/50/90: " + " ".join(f"{pct(d, q)*1e3:.0f}" for q in (.1, .5, .9))
-                  + f", mean batch {statistics.mean(r[1] for r in rs):.1f}")
+            print(
+                f"  {name}: {len(rs)}, ms p10/50/90: "
+                + " ".join(f"{pct(d, q) * 1e3:.0f}" for q in (0.1, 0.5, 0.9))
+                + f", mean batch {statistics.mean(r[1] for r in rs):.1f}"
+            )
     puredec = [r for r in rows if r[2] == 0]
     tpot = [(r["tok"][-1] - r["tok"][0]) / (len(r["tok"]) - 1) for r in recs]
     ttft = [r["tok"][0] - r["t0"] for r in recs]
     print(f"== {Path(f).name}: {len(recs)} requests, {len(rows)} steps")
-    print(f"  TPOT p50/p90 {pct(tpot, .5)*1e3:.1f}/{pct(tpot, .9)*1e3:.1f} ms, TTFT p50/p90 {pct(ttft, .5):.2f}/{pct(ttft, .9):.2f} s")
+    print(
+        f"  TPOT p50/p90 {pct(tpot, 0.5) * 1e3:.1f}/{pct(tpot, 0.9) * 1e3:.1f} ms, TTFT p50/p90 {pct(ttft, 0.5):.2f}/{pct(ttft, 0.9):.2f} s"
+    )
     if puredec:
-        print(f"  pure decode steps: {len(puredec)}, mean {statistics.mean(r[0] for r in puredec)*1e3:.1f} ms"
-              f" vs twin {statistics.mean(r[4] for r in puredec)*1e3:.1f} ms (mean batch {statistics.mean(r[1] for r in puredec):.1f})")
+        print(
+            f"  pure decode steps: {len(puredec)}, mean {statistics.mean(r[0] for r in puredec) * 1e3:.1f} ms"
+            f" vs twin {statistics.mean(r[4] for r in puredec) * 1e3:.1f} ms (mean batch {statistics.mean(r[1] for r in puredec):.1f})"
+        )
     if mixed:
         tot = sum(r[0] for r in mixed)
-        print(f"  steps with a prompt in flight: {len(mixed)}, {tot:.1f} s of {sum(r[0] for r in rows):.1f} s,"
-              f" mean {tot/len(mixed)*1e3:.1f} ms, mean batch {statistics.mean(r[1] for r in mixed):.1f}")
+        print(
+            f"  steps with a prompt in flight: {len(mixed)}, {tot:.1f} s of {sum(r[0] for r in rows):.1f} s,"
+            f" mean {tot / len(mixed) * 1e3:.1f} ms, mean batch {statistics.mean(r[1] for r in mixed):.1f}"
+        )
         big = sorted(r[0] for r in mixed)
-        print("  their durations (ms) p10/50/90/99:", " ".join(f"{pct(big, q)*1e3:.0f}" for q in (.1, .5, .9, .99)))
+        print(
+            "  their durations (ms) p10/50/90/99:", " ".join(f"{pct(big, q) * 1e3:.0f}" for q in (0.1, 0.5, 0.9, 0.99))
+        )
     # prompt time: from the step a prompt entered to its first token, per request
-    print(f"  twin prefill(2079) {m.prefill(2079, 1, 0, 2079**2/2)*1e3:.0f} ms, two chunks"
-          f" {m.prefill(2079, 2, 0, 2048**2/2+31*2079)*1e3:.0f} ms; decode(8) {m.decode(8)*1e3:.1f} ms")
+    print(
+        f"  twin prefill(2079) {m.prefill(2079, 1, 0, 2079**2 / 2) * 1e3:.0f} ms, two chunks"
+        f" {m.prefill(2079, 2, 0, 2048**2 / 2 + 31 * 2079) * 1e3:.0f} ms; decode(8) {m.decode(8) * 1e3:.1f} ms"
+    )

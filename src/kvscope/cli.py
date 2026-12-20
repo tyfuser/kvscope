@@ -1257,7 +1257,7 @@ def _run_twin_report(args: argparse.Namespace) -> int:
 
 _VALIDATE_EPILOG = """steps:
   kvscope validate plan CAL.json --scenarios s.jsonl --out plan.json   # predict now; commit or share plan.json
-  kvscope validate run plan.json http://localhost:8000 --out-dir runs   # measure each scenario (tune, 2 seeds)
+  kvscope validate run plan.json http://localhost:8000 --out-dir runs   # measure each scenario (tune, 2 seeds; 4 if soft)
   kvscope validate score plan.json runs --out checks.json              # scorecard; checks.json feeds --validation
 
 A scenario is one JSON object per line: {"key": "A1", "input_len": 1024, "output_len": 256,
@@ -1299,6 +1299,13 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     r.add_argument("--out-dir", default="kvscope-validate", help="Where tune reports go (kvscope-validate).")
     r.add_argument("--seeds", default="1,2", help="Seeds per scenario (default: 1,2).")
     r.add_argument("--only", help="Comma-separated scenario keys (to split a plan across servers).")
+    r.add_argument(
+        "--soft-runs",
+        type=int,
+        default=4,
+        help="Measure scenarios the plan marks soft (one run is noisy there) at least N times, "
+        "adding seeds after the last of --seeds (4; 0 = off).",
+    )
     r.add_argument("--max-duration", type=float, default=90.0, help="Longest window per rate in tune (90).")
     r.add_argument(
         "--confirm-requests",
@@ -1350,7 +1357,11 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
         for sc in plan["scenarios"]:
             if only and sc["key"] not in only:
                 continue
-            for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
+            seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
+            if sc.get("soft") and seeds and len(seeds) < args.soft_runs:
+                say(f"{sc['key']}: soft capacity (one run is noisy there): {args.soft_runs} runs")
+                seeds += list(range(max(seeds) + 1, max(seeds) + 1 + args.soft_runs - len(seeds)))
+            for seed in seeds:
                 f = out / f"{sc['key']}_s{seed}.json"
                 if f.exists():
                     continue
