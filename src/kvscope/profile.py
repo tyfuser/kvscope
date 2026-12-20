@@ -352,8 +352,7 @@ def twin_check(points: Dict[int, Breakdown], model, prompt_len: int) -> List[Tup
     ctx = prompt_len + OUT_TOKENS / 2
     out = []
     for b, p in sorted(points.items()):
-        cc = model.ctx_cost_at(b) if model.ctx_cost_table else model.ctx_cost
-        eng = model.decode_scale * (model.decode(b) + cc * b * ctx)
+        eng = model.decode_scale * (model.decode(b) + model.ctx_term(b, b * ctx))
         eng = max(eng, model.cpu_step_per_seq * b)
         api = model.fe_step + model.fe_gen * b
         out.append((b, p.step_ms, 1000.0 * eng, 1000.0 * api))

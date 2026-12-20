@@ -191,7 +191,14 @@ def transfer(model, src: ModelShape, dst: ModelShape, src_gpu: str = "A800", dst
     lk = link or default_link(dst_gpu or src_gpu)
     ws, _pcs, kvs, ats = _per_gpu(src, src_tp)
     wd, _pcd, kvd, atd = _per_gpu(dst, dst_tp)
-    t = model.decode_table
+    kv = (kvd / gd[1]) / (kvs / gs[1])
+    # The measured steps also read each sequence's own context (TwinModel.ctx_ref): that part
+    # scales with KV bytes, not with the weight roofline.
+    def own_ctx(b: float) -> float:
+        cc = model.ctx_cost_at(b) if model.ctx_cost_table else model.ctx_cost
+        return cc * b * model.ref_ctx(b)
+
+    t = [(b, s - own_ctx(b)) for b, s in model.decode_table]
     b0 = min(b for b, _s in t)
     fixed = max(0.0, min(s for _b, s in t) - lk.step(src, src_tp, b0) - ws / (BW_EFFICIENCY * gs[1] * 1e12))
 
@@ -199,13 +206,12 @@ def transfer(model, src: ModelShape, dst: ModelShape, src_gpu: str = "A800", dst
         core = max(0.0, s - fixed - lk.step(src, src_tp, b))
         return fixed + core * _roof(dst, gd, b, dst_tp) / _roof(src, gs, b, src_tp) + lk.step(dst, dst_tp, b)
 
-    table = [(b, step(b, s)) for b, s in t]
+    table = [(b, step(b, s) + own_ctx(b) * kv) for b, s in t]
     tail = model.decode_tail
     if tail[1] > 0:
         b_last = t[-1][0]
         r = _roof(dst, gd, b_last, dst_tp) / _roof(src, gs, b_last, src_tp)
         tail = (fixed + (tail[0] - fixed) * r, tail[1] * r)  # comm grows ~linearly; folded into the ratio
-    kv = (kvd / gd[1]) / (kvs / gs[1])
     pf = (dst.compute_params / dst_tp / gd[0]) / (src.compute_params / src_tp / gs[0])
     at = (atd / gd[0]) / (ats / gs[0])
     dcomm = lk.per_token(dst, dst_tp) - lk.per_token(src, src_tp) * pf

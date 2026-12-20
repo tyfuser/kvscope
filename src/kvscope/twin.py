@@ -24,6 +24,7 @@ import bisect
 import dataclasses
 import json
 import math
+import os
 import random
 import statistics
 import threading
@@ -151,6 +152,11 @@ def _running_now(base_url: str) -> Optional[int]:
 
 
 # ----------------------------------------------------------------------------- calibration data
+
+
+# Charge the decode context cost only beyond the context the decode table already holds
+# (TwinModel.ctx_ref). KVSCOPE_CTX_REF=0 fits the twin as it was before 2026-12-20, for backtests.
+CTX_REF = os.environ.get("KVSCOPE_CTX_REF", "1") != "0"
 
 
 @dataclass
@@ -852,6 +858,28 @@ class TwinModel:
     mix_ctx_table: List[Tuple[float, float]] = field(default_factory=list)
     batch_cap: int = 0  # the calibrated server's limits (Calibration); 0 = not found
     max_batched_tokens: int = 0
+    # (batch, tokens): the context each sequence already had when the decode table's step at
+    # that batch was measured (prompt + half the output). The table's steps include reading it,
+    # so the context cost is charged only for context beyond it. Empty: charge all of it (the
+    # twin before 2026-12-20, which counted that context twice; docs/validation/ctxref).
+    ctx_ref: List[Tuple[float, float]] = field(default_factory=list)
+
+    def ref_ctx(self, b: float) -> float:
+        """Context per sequence already inside decode(b), interpolated; 0 when not recorded."""
+        t = self.ctx_ref
+        if not t:
+            return 0.0
+        if b <= t[0][0]:
+            return t[0][1]
+        for (b0, y0), (b1, y1) in zip(t, t[1:]):
+            if b <= b1:
+                return y0 + (y1 - y0) * (b - b0) / (b1 - b0)
+        return t[-1][1]
+
+    def ctx_term(self, b: float, ctx_total: float) -> float:
+        """Decode-step seconds for reading ctx_total cached tokens over b sequences, beyond decode(b)."""
+        cc = self.ctx_cost_at(b) if self.ctx_cost_table else self.ctx_cost
+        return cc * (ctx_total - b * self.ref_ctx(b))
 
     def mix_extra(self, b: float) -> float:
         return self._interp(self.mix_table, b)
@@ -919,6 +947,7 @@ class TwinModel:
         fe = _fit_frontend(cal.frontend)
         api = lambda b: fe.get("fe_step", 0.0) + fe.get("fe_gen", 0.0) * b  # noqa: E731
         paced_batch = 0.0
+        refs: Dict[float, float] = {}
         cpu_per_seq: List[float] = []
         for p in cal.decode:
             if p.running_max and p.running_max < 0.75 * p.batch and len(cal.decode) > 2:
@@ -933,6 +962,7 @@ class TwinModel:
                         cpu_per_seq.append(p.engine_step / b)
                     continue  # a jump the API server explains: it paces the client, not the GPU
             pts[b] = p.tpot
+            refs[b] = p.prompt_tokens + p.output_tokens / 2
         table = sorted(pts.items())
         tail = [(b, y) for b, y in table if b >= table[-1][0] / 4] if table else []
         decode_tail = (0.0, 0.0)
@@ -942,9 +972,13 @@ class TwinModel:
                 decode_tail = (a, k)
         ctx_short = statistics.mean(p.prompt_tokens + p.output_tokens / 2 for p in cal.decode) if cal.decode else 0
         tmp = cls(table, 0.0, 0.0, 0.0, 0.0, cal.kv_tokens, cal.block_size)
+        ctx_ref = sorted(refs.items()) if CTX_REF else []
+        tmp.ctx_ref = ctx_ref
+        if ctx_ref:
+            ctx_short = 0.0  # each point's own reference, below
         ctx_rows, ctx_ys = [], []
         for p in cal.context:
-            extra = p.batch * (p.prompt_tokens + p.output_tokens / 2 - ctx_short)
+            extra = p.batch * (p.prompt_tokens + p.output_tokens / 2 - ctx_short - tmp.ref_ctx(p.batch))
             if extra > 0:
                 ctx_rows.append([extra])
                 ctx_ys.append(max(0.0, p.tpot - tmp.decode(p.batch)))
@@ -953,7 +987,11 @@ class TwinModel:
         for row, y, p in zip(
             ctx_rows,
             ctx_ys,
-            [p for p in cal.context if p.batch * (p.prompt_tokens + p.output_tokens / 2 - ctx_short) > 0],
+            [
+                p
+                for p in cal.context
+                if p.batch * (p.prompt_tokens + p.output_tokens / 2 - ctx_short - tmp.ref_ctx(p.batch)) > 0
+            ],
         ):
             per_b.setdefault(p.batch, []).append(y / row[0])
         ctx_table = sorted((float(b), max(0.0, statistics.median(v))) for b, v in per_b.items())
@@ -1052,6 +1090,7 @@ class TwinModel:
         # ones: 12.6% -> 6.9% (docs/validation/confirm).
         m.arrival_cost = 0.0
         m.batch_cap, m.max_batched_tokens = cal.batch_cap, cal.max_batched_tokens
+        m.ctx_ref = ctx_ref
         # Mixed steps beyond the parts, from step 6's step rates (`_fit_mix_rate`). The earlier
         # table from vLLM's prefill histogram (`_fit_mix_table`, kept only to reproduce its plan)
         # made every prediction ~12% low and lost a pre-registered confirmation
@@ -1108,8 +1147,7 @@ def _fit_mix_rate(m: "TwinModel", samples: Sequence[ArrivalSample]) -> List[Tupl
             continue
         s = a.seconds / a.steps
         ctx = a.batch * a.context
-        cc = m.ctx_cost_at(a.batch) if m.ctx_cost_table else m.ctx_cost
-        pure = m.decode(a.batch) + cc * ctx
+        pure = m.decode(a.batch) + m.ctx_term(a.batch, ctx)
         r = a.arrivals / a.seconds + a.batch / 1000.0 / max(s, 1e-4)  # injected + background restarts
         f = 1.0 - math.exp(-r * s)
         k = r * s / max(f, 1e-9)  # prompts per mixed step
@@ -1464,8 +1502,8 @@ def simulate(
         if not sched and not dec_n:
             now = max(now + 1e-4, ready_q[0].ready if ready_q else now + 1e-3)
             continue
-        cc = model.ctx_cost_at(dec_n) if model.ctx_cost_table else model.ctx_cost
-        dt = model.decode_scale * (model.decode(max(1, dec_n)) + cc * dec_ctx)
+        base = model.decode(max(1, dec_n))
+        dt = model.decode_scale * max(0.5 * base, base + model.ctx_term(dec_n, dec_ctx))
         if pre_tok:
             dt += model.prefill_scale * (
                 model.prefill(pre_tok, n_chunks, attn_prior, attn)

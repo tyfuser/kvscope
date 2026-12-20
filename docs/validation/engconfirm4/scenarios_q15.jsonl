@@ -1,0 +1,4 @@
+{"key": "F1", "input_len": 288, "output_len": 576, "dist": "lognormal", "slo_ttft": 0.75, "slo_tpot": 0.032}
+{"key": "F3", "input_len": 160, "output_len": 512, "dist": "fixed", "slo_ttft": 0.45, "slo_tpot": 0.03}
+{"key": "F6", "input_len": 4608, "output_len": 320, "dist": "fixed", "slo_ttft": 3.2, "slo_tpot": 0.068}
+{"key": "F7", "input_len": 176, "output_len": 160, "dist": "fixed", "slo_ttft": 0.35, "slo_tpot": 0.024}

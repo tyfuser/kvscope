@@ -1,12 +1,16 @@
 """Time-ordered backtest of interval methods: each round's interval is built only from the
-rounds before it, then its coverage is counted. Run: python3 backtest.py"""
+rounds before it, then its coverage is counted. Run: python3 backtest.py [--all]"""
 
 import json
 import math
 import statistics as st
 from pathlib import Path
 
-R = json.loads((Path(__file__).parent / "points.json").read_text())["rounds"]
+import sys
+
+# points.json: the rounds behind the built-in interval. points_all.json (--all): those plus the
+# six engconfirm rounds on the RTX PRO 5000 and RTX 5880 (2026-12-17 to 12-20).
+R = json.loads((Path(__file__).parent / ("points_all.json" if "--all" in sys.argv else "points.json")).read_text())["rounds"]
 Z80 = 1.2816
 
 

@@ -1,0 +1,1136 @@
+{
+ "rounds": [
+  {
+   "source": "holdout-4 (2026-12-11)",
+   "points": [
+    {
+     "key": "BK",
+     "model": "7B",
+     "scenario": "512/512 lognormal",
+     "predicted": 8.29,
+     "measured": 8.16
+    },
+    {
+     "key": "BL",
+     "model": "7B",
+     "scenario": "1024/128, 4096-token budget",
+     "predicted": 7.36,
+     "measured": 7.81
+    }
+   ]
+  },
+  {
+   "source": "burst-prereg CV 1 (2026-12-14)",
+   "points": [
+    {
+     "key": "U1",
+     "model": "7B",
+     "scenario": "1024/256 lognormal",
+     "predicted": 7.22,
+     "measured": 7.1
+    },
+    {
+     "key": "U2",
+     "model": "7B",
+     "scenario": "512/512 lognormal",
+     "predicted": 8.29,
+     "measured": 7.83
+    }
+   ]
+  },
+  {
+   "source": "knobs-prereg (2026-12-14)",
+   "points": [
+    {
+     "key": "K1",
+     "model": "7B",
+     "scenario": "1024/256 lognormal, batch cap 256",
+     "predicted": 7.61,
+     "measured": 6.89
+    },
+    {
+     "key": "K2",
+     "model": "7B",
+     "scenario": "512/256 lognormal",
+     "predicted": 12.35,
+     "measured": 12.34
+    },
+    {
+     "key": "K3",
+     "model": "7B",
+     "scenario": "1024/256 lognormal, TPOT 60 ms",
+     "predicted": 8.29,
+     "measured": 7.38
+    },
+    {
+     "key": "K4",
+     "model": "7B",
+     "scenario": "1024/256 lognormal, 4096-token budget",
+     "predicted": 7.22,
+     "measured": 6.83
+    }
+   ]
+  },
+  {
+   "source": "arrival-cost confirmation (2026-12-15)",
+   "points": [
+    {
+     "key": "C1",
+     "model": "Llama-3-8B",
+     "scenario": "256/128 lognormal, TTFT 0.5 s",
+     "predicted": 18.94,
+     "measured": 20.36
+    },
+    {
+     "key": "C2",
+     "model": "Llama-3-8B",
+     "scenario": "128/512 lognormal",
+     "predicted": 8.95,
+     "measured": 10.59
+    },
+    {
+     "key": "C3",
+     "model": "Llama-3-8B",
+     "scenario": "512/256 lognormal, burst CV 1.5",
+     "predicted": 8.24,
+     "measured": 8.78
+    },
+    {
+     "key": "C4",
+     "model": "Llama-3-8B",
+     "scenario": "1024/128",
+     "predicted": 5.89,
+     "measured": 6.22
+    },
+    {
+     "key": "C5",
+     "model": "0.5B",
+     "scenario": "256/128 lognormal, TPOT 15 ms",
+     "predicted": 132.47,
+     "measured": 139.02
+    },
+    {
+     "key": "C6",
+     "model": "0.5B",
+     "scenario": "128/512 lognormal",
+     "predicted": 46.44,
+     "measured": 49.14
+    },
+    {
+     "key": "C7",
+     "model": "0.5B",
+     "scenario": "512/64, TTFT 0.3 s",
+     "predicted": 156.82,
+     "measured": 153.75
+    },
+    {
+     "key": "C8",
+     "model": "0.5B",
+     "scenario": "1024/256 lognormal",
+     "predicted": 46.44,
+     "measured": 51.1
+    }
+   ]
+  },
+  {
+   "source": "Vidur rematch (2026-12-15)",
+   "points": [
+    {
+     "key": "R1",
+     "model": "Llama-3-8B",
+     "scenario": "512/1024 lognormal, TTFT 1 s, TPOT 40 ms",
+     "predicted": 2.88,
+     "measured": 3.46
+    },
+    {
+     "key": "R2",
+     "model": "Llama-3-8B",
+     "scenario": "2048/128, TTFT 2 s, TPOT 50 ms",
+     "predicted": 3.84,
+     "measured": 4.49
+    },
+    {
+     "key": "R3",
+     "model": "Llama-3-8B",
+     "scenario": "1024/512 lognormal, burst CV 2, TTFT 1.5 s, TPOT 50 ms",
+     "predicted": 3.23,
+     "measured": 4.31
+    },
+    {
+     "key": "R4",
+     "model": "Llama-3-8B",
+     "scenario": "384/192 lognormal, TTFT 0.5 s, TPOT 25 ms",
+     "predicted": 10.45,
+     "measured": 10.27
+    },
+    {
+     "key": "R5",
+     "model": "Llama-3-8B",
+     "scenario": "6144/256, TTFT 4 s, TPOT 60 ms",
+     "predicted": 1.08,
+     "measured": 1.26
+    },
+    {
+     "key": "R6",
+     "model": "Llama-3-8B",
+     "scenario": "256/768 lognormal, TTFT 1 s, TPOT 35 ms",
+     "predicted": 4.74,
+     "measured": 5.25
+    },
+    {
+     "key": "R7",
+     "model": "Llama-3-8B",
+     "scenario": "1536/384 lognormal, TTFT 2 s, TPOT 45 ms",
+     "predicted": 3.47,
+     "measured": 3.46
+    },
+    {
+     "key": "R8",
+     "model": "Llama-3-8B",
+     "scenario": "768/96, TTFT 0.4 s, TPOT 30 ms",
+     "predicted": 8.58,
+     "measured": 8.63
+    }
+   ]
+  },
+  {
+   "source": "calibrate fix H3b (2026-12-15)",
+   "points": [
+    {
+     "key": "V1",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V1",
+     "predicted": 5.779,
+     "measured": 5.216
+    },
+    {
+     "key": "V2",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V2",
+     "predicted": 11.488,
+     "measured": 11.541
+    },
+    {
+     "key": "V3",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V3",
+     "predicted": 3.178,
+     "measured": 3.127
+    },
+    {
+     "key": "V4",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V4",
+     "predicted": 7.902,
+     "measured": 7.887
+    },
+    {
+     "key": "V5",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V5",
+     "predicted": 1.751,
+     "measured": 2.002
+    },
+    {
+     "key": "V6",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V6",
+     "predicted": 4.969,
+     "measured": 4.943
+    },
+    {
+     "key": "V7",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V7",
+     "predicted": 4.181,
+     "measured": 4.322
+    },
+    {
+     "key": "V8",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V8",
+     "predicted": 7.114,
+     "measured": 6.828
+    }
+   ]
+  },
+  {
+   "source": "TP=2 own calibrations (2026-12-15)",
+   "points": [
+    {
+     "key": "R2",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R2",
+     "predicted": 7.705111618292339,
+     "measured": 8.331
+    },
+    {
+     "key": "R4",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R4",
+     "predicted": 23.20322586192978,
+     "measured": 23.965
+    },
+    {
+     "key": "R6",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R6",
+     "predicted": 10.059687363807358,
+     "measured": 9.852
+    },
+    {
+     "key": "R8",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R8",
+     "predicted": 17.96882810856515,
+     "measured": 19.0685
+    }
+   ]
+  },
+  {
+   "source": "prefix caching (2026-12-15)",
+   "points": [
+    {
+     "key": "P1",
+     "model": "Llama-3-8B",
+     "scenario": "P1",
+     "predicted": 8.911125856121494,
+     "measured": 10.421
+    },
+    {
+     "key": "P2",
+     "model": "Llama-3-8B",
+     "scenario": "P2",
+     "predicted": 7.556984181906955,
+     "measured": 7.4990000000000006
+    },
+    {
+     "key": "P3",
+     "model": "Llama-3-8B",
+     "scenario": "P3",
+     "predicted": 3.2724260016781774,
+     "measured": 4.181
+    },
+    {
+     "key": "P4",
+     "model": "Llama-3-8B",
+     "scenario": "P4",
+     "predicted": 11.415559920260218,
+     "measured": 12.086500000000001
+    }
+   ]
+  },
+  {
+   "source": "RTX 5090 (2026-12-16)",
+   "points": [
+    {
+     "key": "L3R1",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R1",
+     "predicted": 2.999763947796793,
+     "measured": 3.1225
+    },
+    {
+     "key": "L3R2",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R2",
+     "predicted": 3.6758673356822364,
+     "measured": 3.73
+    },
+    {
+     "key": "L3R3",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R3",
+     "predicted": 3.7799048986850474,
+     "measured": 4.817
+    },
+    {
+     "key": "L3R4",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R4",
+     "predicted": 12.619744146453986,
+     "measured": 11.614
+    },
+    {
+     "key": "L3R5",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R5",
+     "predicted": 1.0258148987581839,
+     "measured": 1.1275
+    },
+    {
+     "key": "L3R6",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R6",
+     "predicted": 5.787090399901016,
+     "measured": 6.228
+    },
+    {
+     "key": "L3R7",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R7",
+     "predicted": 3.595159669629334,
+     "measured": 3.3535
+    },
+    {
+     "key": "L3R8",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R8",
+     "predicted": 8.907723957315994,
+     "measured": 8.526
+    },
+    {
+     "key": "Q7R2",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R2",
+     "predicted": 4.585490326712467,
+     "measured": 4.0975
+    },
+    {
+     "key": "Q7R4",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R4",
+     "predicted": 16.027858507880335,
+     "measured": 13.712
+    },
+    {
+     "key": "Q7R6",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R6",
+     "predicted": 8.545827213272478,
+     "measured": 8.0875
+    },
+    {
+     "key": "Q7R8",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R8",
+     "predicted": 10.640862508398648,
+     "measured": 10.091999999999999
+    },
+    {
+     "key": "Q15R1",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R1",
+     "predicted": 13.808604419251594,
+     "measured": 13.4345
+    },
+    {
+     "key": "Q15R3",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R3",
+     "predicted": 18.601611536914838,
+     "measured": 17.320999999999998
+    },
+    {
+     "key": "Q15R5",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R5",
+     "predicted": 5.79508644480067,
+     "measured": 5.35
+    },
+    {
+     "key": "Q15R7",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R7",
+     "predicted": 16.851220658640557,
+     "measured": 14.665
+    }
+   ]
+  },
+  {
+   "source": "engconfirm pro5000 (2026-12-17)",
+   "points": [
+    {
+     "key": "C1",
+     "model": "l3",
+     "predicted": 6.384774538095572,
+     "measured": 7.2855,
+     "soft": null
+    },
+    {
+     "key": "C2",
+     "model": "l3",
+     "predicted": 4.031296344705047,
+     "measured": 4.880000000000001,
+     "soft": null
+    },
+    {
+     "key": "C3",
+     "model": "l3",
+     "predicted": 2.9884291935252882,
+     "measured": 3.517,
+     "soft": null
+    },
+    {
+     "key": "C4",
+     "model": "l3",
+     "predicted": 1.9511803450063794,
+     "measured": 2.0435,
+     "soft": null
+    },
+    {
+     "key": "C5",
+     "model": "l3",
+     "predicted": 4.529103467499656,
+     "measured": 5.393,
+     "soft": null
+    },
+    {
+     "key": "C6",
+     "model": "l3",
+     "predicted": 1.0818645745106386,
+     "measured": 1.264,
+     "soft": null
+    },
+    {
+     "key": "C7",
+     "model": "l3",
+     "predicted": 10.997561944581411,
+     "measured": 11.939,
+     "soft": null
+    },
+    {
+     "key": "C8",
+     "model": "l3",
+     "predicted": 2.4478444328261846,
+     "measured": 2.9314999999999998,
+     "soft": null
+    },
+    {
+     "key": "C2",
+     "model": "q7",
+     "predicted": 4.956473821897434,
+     "measured": 4.884,
+     "soft": null
+    },
+    {
+     "key": "C3",
+     "model": "q7",
+     "predicted": 4.574656708093227,
+     "measured": 5.518,
+     "soft": null
+    },
+    {
+     "key": "C5",
+     "model": "q7",
+     "predicted": 6.450024600229193,
+     "measured": 6.7695,
+     "soft": null
+    },
+    {
+     "key": "C8",
+     "model": "q7",
+     "predicted": 3.6174774545960866,
+     "measured": 3.762,
+     "soft": null
+    },
+    {
+     "key": "C1",
+     "model": "q15",
+     "predicted": 23.65151349098617,
+     "measured": 28.4005,
+     "soft": null
+    },
+    {
+     "key": "C3",
+     "model": "q15",
+     "predicted": 13.436456097282052,
+     "measured": 15.5935,
+     "soft": null
+    },
+    {
+     "key": "C6",
+     "model": "q15",
+     "predicted": 5.745615945084417,
+     "measured": 5.7915,
+     "soft": null
+    },
+    {
+     "key": "C7",
+     "model": "q15",
+     "predicted": 42.54388097463975,
+     "measured": 62.038,
+     "soft": null
+    }
+   ]
+  },
+  {
+   "source": "engconfirm 5880 (2026-12-17)",
+   "points": [
+    {
+     "key": "C1",
+     "model": "l3",
+     "predicted": 3.1769413125453845,
+     "measured": 3.1255,
+     "soft": null
+    },
+    {
+     "key": "C2",
+     "model": "l3",
+     "predicted": 1.7838679428600774,
+     "measured": 1.688,
+     "soft": null
+    },
+    {
+     "key": "C3",
+     "model": "l3",
+     "predicted": 1.4598748335799354,
+     "measured": 1.921,
+     "soft": null
+    },
+    {
+     "key": "C4",
+     "model": "l3",
+     "predicted": 0.8157002986582406,
+     "measured": 0.8314999999999999,
+     "soft": null
+    },
+    {
+     "key": "C5",
+     "model": "l3",
+     "predicted": 2.0046989940646744,
+     "measured": 2.7885,
+     "soft": null
+    },
+    {
+     "key": "C6",
+     "model": "l3",
+     "predicted": 0.5202948166675225,
+     "measured": 0.592,
+     "soft": null
+    },
+    {
+     "key": "C7",
+     "model": "l3",
+     "predicted": 4.22334547155762,
+     "measured": 4.1955,
+     "soft": null
+    },
+    {
+     "key": "C8",
+     "model": "l3",
+     "predicted": 1.4230285584068993,
+     "measured": 1.421,
+     "soft": null
+    },
+    {
+     "key": "C2",
+     "model": "q7",
+     "predicted": 2.2245969668650343,
+     "measured": 2.076,
+     "soft": null
+    },
+    {
+     "key": "C3",
+     "model": "q7",
+     "predicted": 2.2890780383683684,
+     "measured": 2.4785,
+     "soft": null
+    },
+    {
+     "key": "C5",
+     "model": "q7",
+     "predicted": 2.7723054372049427,
+     "measured": 2.3155,
+     "soft": null
+    },
+    {
+     "key": "C8",
+     "model": "q7",
+     "predicted": 1.9106429364520547,
+     "measured": 1.9255,
+     "soft": null
+    },
+    {
+     "key": "C1",
+     "model": "q15",
+     "predicted": 17.122945455426944,
+     "measured": 18.53,
+     "soft": null
+    },
+    {
+     "key": "C3",
+     "model": "q15",
+     "predicted": 8.93224516867744,
+     "measured": 10.927499999999998,
+     "soft": null
+    },
+    {
+     "key": "C6",
+     "model": "q15",
+     "predicted": 3.364304569040822,
+     "measured": 3.1445,
+     "soft": null
+    },
+    {
+     "key": "C7",
+     "model": "q15",
+     "predicted": 31.242386148680602,
+     "measured": 36.1565,
+     "soft": null
+    }
+   ]
+  },
+  {
+   "source": "engconfirm2 pro5000 (2026-12-19)",
+   "points": [
+    {
+     "key": "D1",
+     "model": "l3",
+     "predicted": 4.436328984983906,
+     "measured": 5.000500000000001,
+     "soft": null
+    },
+    {
+     "key": "D2",
+     "model": "l3",
+     "predicted": 3.2594740917334244,
+     "measured": 3.621,
+     "soft": null
+    },
+    {
+     "key": "D3",
+     "model": "l3",
+     "predicted": 5.172643667316088,
+     "measured": 6.1905,
+     "soft": null
+    },
+    {
+     "key": "D4",
+     "model": "l3",
+     "predicted": 2.350128058894752,
+     "measured": 2.1985,
+     "soft": null
+    },
+    {
+     "key": "D5",
+     "model": "l3",
+     "predicted": 6.746033593341574,
+     "measured": 6.746499999999999,
+     "soft": null
+    },
+    {
+     "key": "D6",
+     "model": "l3",
+     "predicted": 0.9183295489416898,
+     "measured": 0.8734999999999999,
+     "soft": null
+    },
+    {
+     "key": "D7",
+     "model": "l3",
+     "predicted": 15.307461034449261,
+     "measured": 15.32,
+     "soft": null
+    },
+    {
+     "key": "D8",
+     "model": "l3",
+     "predicted": 2.258913520708658,
+     "measured": 2.769,
+     "soft": null
+    },
+    {
+     "key": "D2",
+     "model": "q7",
+     "predicted": 4.43302874395922,
+     "measured": 4.0145,
+     "soft": null
+    },
+    {
+     "key": "D4",
+     "model": "q7",
+     "predicted": 2.836845129319384,
+     "measured": 3.0645,
+     "soft": null
+    },
+    {
+     "key": "D5",
+     "model": "q7",
+     "predicted": 8.86605748791844,
+     "measured": 8.279,
+     "soft": null
+    },
+    {
+     "key": "D8",
+     "model": "q7",
+     "predicted": 3.453408552771803,
+     "measured": 3.924,
+     "soft": null
+    },
+    {
+     "key": "D1",
+     "model": "q15",
+     "predicted": 24.821974803762664,
+     "measured": 20.0075,
+     "soft": null
+    },
+    {
+     "key": "D3",
+     "model": "q15",
+     "predicted": 28.84030044631213,
+     "measured": 26.109,
+     "soft": null
+    },
+    {
+     "key": "D6",
+     "model": "q15",
+     "predicted": 5.772552279944806,
+     "measured": 5.6884999999999994,
+     "soft": null
+    },
+    {
+     "key": "D7",
+     "model": "q15",
+     "predicted": 105.72196171405619,
+     "measured": 86.90899999999999,
+     "soft": null
+    }
+   ]
+  },
+  {
+   "source": "engconfirm2 5880 (2026-12-19)",
+   "points": [
+    {
+     "key": "D1",
+     "model": "l3",
+     "predicted": 2.3596222830088944,
+     "measured": 2.311,
+     "soft": null
+    },
+    {
+     "key": "D2",
+     "model": "l3",
+     "predicted": 1.545676838903415,
+     "measured": 1.4729999999999999,
+     "soft": null
+    },
+    {
+     "key": "D3",
+     "model": "l3",
+     "predicted": 2.533274139334225,
+     "measured": 2.8415,
+     "soft": null
+    },
+    {
+     "key": "D4",
+     "model": "l3",
+     "predicted": 1.025324602921005,
+     "measured": 1.1965,
+     "soft": null
+    },
+    {
+     "key": "D5",
+     "model": "l3",
+     "predicted": 2.4530891124885046,
+     "measured": 2.718,
+     "soft": null
+    },
+    {
+     "key": "D6",
+     "model": "l3",
+     "predicted": 0.4432141252018549,
+     "measured": 0.4655,
+     "soft": null
+    },
+    {
+     "key": "D8",
+     "model": "l3",
+     "predicted": 1.2181166980467997,
+     "measured": 1.2195,
+     "soft": null
+    },
+    {
+     "key": "D2",
+     "model": "q7",
+     "predicted": 1.9886841784866562,
+     "measured": 1.401,
+     "soft": null
+    },
+    {
+     "key": "D4",
+     "model": "q7",
+     "predicted": 1.2665061841310683,
+     "measured": 1.2,
+     "soft": null
+    },
+    {
+     "key": "D5",
+     "model": "q7",
+     "predicted": 3.4353925782191004,
+     "measured": 2.9715,
+     "soft": null
+    },
+    {
+     "key": "D8",
+     "model": "q7",
+     "predicted": 1.80275029188018,
+     "measured": 1.7625,
+     "soft": null
+    },
+    {
+     "key": "D1",
+     "model": "q15",
+     "predicted": 15.586157251685645,
+     "measured": 12.889,
+     "soft": null
+    },
+    {
+     "key": "D3",
+     "model": "q15",
+     "predicted": 16.641469982268525,
+     "measured": 15.7195,
+     "soft": null
+    },
+    {
+     "key": "D6",
+     "model": "q15",
+     "predicted": 3.2514035543303663,
+     "measured": 2.718,
+     "soft": null
+    },
+    {
+     "key": "D7",
+     "model": "q15",
+     "predicted": 61.69520578792235,
+     "measured": 49.664,
+     "soft": null
+    }
+   ]
+  },
+  {
+   "source": "engconfirm3 pro5000 (2026-12-20)",
+   "points": [
+    {
+     "key": "E1",
+     "model": "l3",
+     "predicted": 6.101794080008225,
+     "measured": 6.548500000000001,
+     "soft": null
+    },
+    {
+     "key": "E2",
+     "model": "l3",
+     "predicted": 3.1795090175317853,
+     "measured": 3.4539999999999997,
+     "soft": null
+    },
+    {
+     "key": "E3",
+     "model": "l3",
+     "predicted": 5.934612731138886,
+     "measured": 7.314,
+     "soft": null
+    },
+    {
+     "key": "E4",
+     "model": "l3",
+     "predicted": 2.871312465074104,
+     "measured": 3.2394999999999996,
+     "soft": null
+    },
+    {
+     "key": "E5",
+     "model": "l3",
+     "predicted": 6.439392240711214,
+     "measured": 7.778499999999999,
+     "soft": null
+    },
+    {
+     "key": "E6",
+     "model": "l3",
+     "predicted": 1.3060696358546033,
+     "measured": 1.4555,
+     "soft": null
+    },
+    {
+     "key": "E7",
+     "model": "l3",
+     "predicted": 11.961572958149318,
+     "measured": 12.123,
+     "soft": null
+    },
+    {
+     "key": "E8",
+     "model": "l3",
+     "predicted": 2.29582553177567,
+     "measured": 2.6580000000000004,
+     "soft": null
+    },
+    {
+     "key": "E2",
+     "model": "q7",
+     "predicted": 4.055760429197173,
+     "measured": 4.230499999999999,
+     "soft": null
+    },
+    {
+     "key": "E4",
+     "model": "q7",
+     "predicted": 3.504027880287527,
+     "measured": 3.3345000000000002,
+     "soft": null
+    },
+    {
+     "key": "E5",
+     "model": "q7",
+     "predicted": 9.069248631332423,
+     "measured": 9.577,
+     "soft": null
+    },
+    {
+     "key": "E8",
+     "model": "q7",
+     "predicted": 3.5103370862292884,
+     "measured": 3.5410000000000004,
+     "soft": null
+    },
+    {
+     "key": "E1",
+     "model": "q15",
+     "predicted": 30.999707714599126,
+     "measured": 29.5935,
+     "soft": null
+    },
+    {
+     "key": "E3",
+     "model": "q15",
+     "predicted": 28.286584553066756,
+     "measured": 31.075,
+     "soft": null
+    },
+    {
+     "key": "E6",
+     "model": "q15",
+     "predicted": 7.214027726136765,
+     "measured": 6.9775,
+     "soft": null
+    },
+    {
+     "key": "E7",
+     "model": "q15",
+     "predicted": 74.08391192469861,
+     "measured": 69.714,
+     "soft": null
+    }
+   ]
+  },
+  {
+   "source": "engconfirm3 5880 (2026-12-20)",
+   "points": [
+    {
+     "key": "E1",
+     "model": "l3",
+     "predicted": 2.8604515663684777,
+     "measured": 2.6485,
+     "soft": null
+    },
+    {
+     "key": "E2",
+     "model": "l3",
+     "predicted": 1.4086625816754241,
+     "measured": 1.2985,
+     "soft": null
+    },
+    {
+     "key": "E3",
+     "model": "l3",
+     "predicted": 2.974393195337753,
+     "measured": 3.001,
+     "soft": null
+    },
+    {
+     "key": "E4",
+     "model": "l3",
+     "predicted": 1.305585417126177,
+     "measured": 1.423,
+     "soft": null
+    },
+    {
+     "key": "E5",
+     "model": "l3",
+     "predicted": 2.9398175617574074,
+     "measured": 2.5595,
+     "soft": null
+    },
+    {
+     "key": "E6",
+     "model": "l3",
+     "predicted": 0.638893962707693,
+     "measured": 0.705,
+     "soft": null
+    },
+    {
+     "key": "E7",
+     "model": "l3",
+     "predicted": 3.16981074831115,
+     "measured": 3.565,
+     "soft": null
+    },
+    {
+     "key": "E8",
+     "model": "l3",
+     "predicted": 1.268594500372802,
+     "measured": 1.238,
+     "soft": null
+    },
+    {
+     "key": "E2",
+     "model": "q7",
+     "predicted": 1.8190602211181242,
+     "measured": 1.4835,
+     "soft": null
+    },
+    {
+     "key": "E4",
+     "model": "q7",
+     "predicted": 1.6321282820855285,
+     "measured": 1.381,
+     "soft": null
+    },
+    {
+     "key": "E5",
+     "model": "q7",
+     "predicted": 3.7030868787047524,
+     "measured": 4.013,
+     "soft": null
+    },
+    {
+     "key": "E8",
+     "model": "q7",
+     "predicted": 1.8422625198568756,
+     "measured": 1.9545,
+     "soft": null
+    },
+    {
+     "key": "E1",
+     "model": "q15",
+     "predicted": 20.434635899786414,
+     "measured": 18.514,
+     "soft": null
+    },
+    {
+     "key": "E3",
+     "model": "q15",
+     "predicted": 18.205402892536988,
+     "measured": 19.221,
+     "soft": null
+    },
+    {
+     "key": "E6",
+     "model": "q15",
+     "predicted": 4.044355021832728,
+     "measured": 3.4435000000000002,
+     "soft": null
+    },
+    {
+     "key": "E7",
+     "model": "q15",
+     "predicted": 46.41655300974212,
+     "measured": 41.135999999999996,
+     "soft": null
+    }
+   ]
+  }
+ ]
+}

@@ -8,6 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Decode context was charged twice.** The measured decode step already reads each sequence's
+  own context, 100-230 tokens in calibration. The simulator charged the context cost on all of
+  the context again. Llama-3-8B, with the most KV bytes per token, paid the most: on an RTX PRO
+  5000 it was under-predicted in all 8 scenarios of a pre-registered round (bias −10.9%).
+  - The twin now charges only the context beyond what the decode table holds (`ctx_ref`).
+  - `transfer` scales that part by KV bytes, not by the weight roofline.
+  - Backtest on 124 truths: 9.2 → 8.8%. Llama-3-8B improves wherever it was biased low (PRO 5000
+    10.9 → 6.9%; A800 rounds 8.5 → 1.9%, 10.3 → 7.1%, 7.3 → 3.7%). Some Qwen2.5 rounds get a few
+    points worse. With the current calibrations: PRO 5000 8.5 → 7.4%, RTX 5880 9.9 → 9.8%
+    (docs/validation/ctxref).
+  - Pre-registered test: docs/validation/engconfirm4.
+
 - **Soft capacities are flagged.** Where SLO attainment falls slowly past the capacity (long
   prompts with short outputs on a GPU with slow prefill), one measurement of the capacity is
   noisy: two runs of one scenario on an RTX 5880 gave 1.48 and 1.95 req/s, while per-step

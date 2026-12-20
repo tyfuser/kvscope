@@ -458,3 +458,18 @@ def test_mixed_step_rate_samples_give_a_per_context_cost_that_grows_with_batch()
     assert TwinModel.fit(_cal(arrival=samples[:1])).mix_ctx_table == []  # one sample: older calibrations
     flooded = samples[:3] + [sample(512, 5e-8, 400.0)]  # ~10 prompts per step: mostly prefill
     assert [b for b, _ in _fit_mix_rate(base, flooded)] == [32.0, 128.0, 256.0]
+
+
+def test_context_in_the_decode_table_is_not_charged_twice():
+    from kvscope.twin import TwinModel
+
+    table = [(1.0, 0.010), (64.0, 0.012), (128.0, 0.020)]
+    m = TwinModel(table, 1e-7, 0, 0, 0, 1e9, ctx_ref=[(1.0, 100.0), (128.0, 200.0)])
+    # a batch at exactly the table's own context costs nothing beyond decode(b)
+    assert abs(m.ctx_term(128, 128 * 200.0)) < 1e-12
+    # context beyond it is charged per token; shorter context gives a little back
+    assert abs(m.ctx_term(128, 128 * 300.0) - 128 * 100 * 1e-7) < 1e-12
+    assert m.ctx_term(128, 128 * 150.0) < 0
+    # without a reference (older fits), all of it is charged, as before
+    old = TwinModel(table, 1e-7, 0, 0, 0, 1e9)
+    assert abs(old.ctx_term(128, 128 * 200.0) - 128 * 200 * 1e-7) < 1e-12

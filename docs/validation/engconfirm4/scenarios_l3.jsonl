@@ -1,0 +1,8 @@
+{"key": "F1", "input_len": 288, "output_len": 576, "dist": "lognormal", "slo_ttft": 0.75, "slo_tpot": 0.032}
+{"key": "F2", "input_len": 1408, "output_len": 224, "dist": "lognormal", "slo_ttft": 1.8, "slo_tpot": 0.048}
+{"key": "F3", "input_len": 160, "output_len": 512, "dist": "fixed", "slo_ttft": 0.45, "slo_tpot": 0.03}
+{"key": "F4", "input_len": 2816, "output_len": 112, "dist": "fixed", "slo_ttft": 2.4, "slo_tpot": 0.06}
+{"key": "F5", "input_len": 576, "output_len": 288, "dist": "lognormal", "slo_ttft": 1.0, "slo_tpot": 0.038, "burstiness": 2.0}
+{"key": "F6", "input_len": 4608, "output_len": 320, "dist": "fixed", "slo_ttft": 3.2, "slo_tpot": 0.068}
+{"key": "F7", "input_len": 176, "output_len": 160, "dist": "fixed", "slo_ttft": 0.35, "slo_tpot": 0.024}
+{"key": "F8", "input_len": 1152, "output_len": 704, "dist": "lognormal", "slo_ttft": 1.3, "slo_tpot": 0.046}

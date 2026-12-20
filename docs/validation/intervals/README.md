@@ -37,3 +37,25 @@ All rounds: method A 37 of 48 (77%), B 38 of 48 (79%). Built from all 56 points,
 rounds included, and the output says how many. Documentation says "80% nominal, 75% in a
 time-ordered backtest". The next pre-registered round (RTX 5090) is scored against the same
 interval.
+
+## Update 2026-12-20: six more rounds
+
+The engconfirm rounds on the RTX PRO 5000 and RTX 5880 add 95 pre-registered points
+([points_all.json](points_all.json), `python3 backtest.py --all`). In each, the twin was the one that
+round tested, and plan A was scored.
+
+| method | inside the "80%" interval, time-ordered |
+|---|---|
+| A. split-conformal over all earlier points (what kvscope uses) | **106 of 143 (74%)** |
+| B. round-aware | 107 of 143 (75%) |
+
+Per round, method A: engconfirm PRO 5000 7/16, engconfirm 5880 12/16, engconfirm2 12/16 and 11/15,
+engconfirm3 14/16 and 13/16.
+
+The shortfall is the same as before. Rounds share a bias (a calibration session, a GPU, a twin
+version), and a pooled interval cannot see a new round's bias in advance. Built from all 151
+points, A widens from ±14.3% to **±16.9%** (B: ±17.1%).
+
+**Proposed, not adopted:** build the built-in interval from all 151 points (±17%). This changes
+every interval kvscope prints, so it waits for the user's approval.
+[../engconfirm4](../engconfirm4/README.md) reports coverage under both widths.
