@@ -35,6 +35,14 @@ TWIN_VARIANTS = {
     "no_frontend": {"frontend": 0.0, "frontend_per_token": 0.0, "fe_req": 0.0, "fe_tok": 0.0, "fe_step": 0.0,
                     "fe_gen": 0.0, "cpu_step_per_seq": 0.0},  # no API-server / CPU time  # fmt: skip
 }
+# Simplified twins: several weak parts removed together (simplify.txt)
+FE0 = {"frontend": 0.0, "frontend_per_token": 0.0, "fe_req": 0.0, "fe_tok": 0.0, "fe_step": 0.0, "fe_gen": 0.0,
+       "cpu_step_per_seq": 0.0}  # fmt: skip
+TWIN_VARIANTS.update({
+    "simple_ctx": {"ctx_cost_table": [], "refit_ctx_ref": False},
+    "simple_ctx_fe": {"ctx_cost_table": [], "refit_ctx_ref": False, **FE0},
+    "simple_all": {"ctx_cost_table": [], "refit_ctx_ref": False, "prefill_table": [], **FE0},
+})  # fmt: skip
 BASELINES = ("throughput", "decode_only")
 
 
@@ -99,6 +107,8 @@ def mae(e):
 if __name__ == "__main__":
     n = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 4
     variants = list(TWIN_VARIANTS) + list(BASELINES)
+    if "--variants" in sys.argv:
+        variants = sys.argv[sys.argv.index("--variants") + 1].split(",")
     jobs = [(p, r, v) for p, r in PLANS for v in variants]
     res = {}
     with ProcessPoolExecutor(n) as ex:
@@ -114,4 +124,5 @@ if __name__ == "__main__":
         out[v] = {"n": len(e), "mae": mae(e), "median": 100 * statistics.median(map(abs, e)),
                   "bias": 100 * statistics.mean(e), "within15": sum(abs(x) <= 0.15 for x in e), "rows": res[v]}  # fmt: skip
         print(f"{v:18s} {len(e):4d} {mae(e):6.1f} {out[v]['median']:7.1f} {out[v]['bias']:+7.1f} {out[v]['within15']:6d}")
-    (H / "ablation.json").write_text(json.dumps(out, indent=1) + "\n")
+    name = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "ablation.json"
+    (H / name).write_text(json.dumps(out, indent=1) + "\n")

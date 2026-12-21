@@ -4,8 +4,11 @@ right after calibrating and before any truth (night.sh logs their sha256).
                    KVSCOPE_MIX_SEQ=1). The truth sweeps are centred on these, and soft scenarios
                    (`soft` in the plan) are measured 4 times.
   plan_B_<m>.json: the same calibrations fitted without it: the default twin, as engconfirm4's A.
+  plan_C_<m>.json: amendment (README): the default twin simplified, with neither ctx_ref nor the
+                   per-batch context cost (ctx_cost_table), one context cost for every batch.
 Usage: python3 make_plans.py DIR   (DIR holds cal/)"""
 
+import dataclasses
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -25,8 +28,11 @@ NAMES = {"l3": "Meta-Llama-3-8B-Instruct", "q7": "Qwen2.5-7B-Instruct", "q15": "
 def one(job) -> str:
     tag, name = job
     tw.MIX_SEQ = name == "A"
+    tw.CTX_REF = name != "C"
     files = [OUT / "cal" / f"{tag}cal{k}.json" for k in (1, 2, 3)]
     models = [TwinModel.fit(Calibration.load(str(f))) for f in files]
+    if name == "C":
+        models = [dataclasses.replace(m, ctx_cost_table=[]) for m in models]
     scen = read_scenarios(str(HERE / f"scenarios_{tag}.jsonl"))
     plan = make_plan(models, EngineSpec(), scen, [str(f) for f in files], f"{NAMES[tag]} on {OUT.name} ({name})", None)
     (OUT / f"plan_{name}_{tag}.json").write_text(json.dumps(plan, indent=1) + "\n")
@@ -37,5 +43,5 @@ def one(job) -> str:
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(6) as ex:
-        for line in ex.map(one, [(t, n) for t in NAMES for n in ("A", "B")]):
+        for line in ex.map(one, [(t, n) for t in NAMES for n in ("A", "B", "C")]):
             print(line, flush=True)

@@ -80,3 +80,29 @@ these; and the [backtest](../overpred/README.md)):
   before 11:00.
 - **Noise runs:** the spread of the 4 runs is under 10% for these steep scenarios (as in
   [../noise](../noise/README.md)).
+
+## Amendment, 2026-12-21 ~15:10 +0800 (before any calibration of this round)
+
+The round had not started: both hosts wait for 19:00, with no calibration, plan or truth. Added
+after the [ablation](../ablation/README.md) backtest, which found that two context-cost refinements
+can go together without loss: 8.3% mean error against 8.5% for the default twin, on 156 truths.
+- `ctx_ref`: charge only the context beyond the decode table's.
+- `ctx_cost_table`: a context cost per batch.
+
+**Plan C**, written by [make_plans.py](make_plans.py) next to A and B from the same calibrations:
+the default twin with neither refinement, so one context cost for every batch. Plans A and B,
+the truths and the criteria above are unchanged. Truths are still centred on plan A.
+
+**Criteria for C, fixed now:**
+- **S1.** Pooled over both targets, plan C's mean absolute error is at most 0.5 points above plan
+  B's.
+- **S2.** On each target, plan C's is at most 1 point above plan B's.
+
+**What changes:**
+- **S1 and S2 hold on both targets:** the default fit drops both refinements. They stay
+  available behind a flag, and the README says the simpler model did as well.
+- **Otherwise:** nothing changes.
+
+**Expectation:** in the dry run, C sits between A and B on Llama-3-8B and Qwen2.5-1.5B (G3 and G7
+lower than B by 4-14%), and equals B elsewhere. The backtest favours C slightly. Most likely S1
+and S2 both hold.

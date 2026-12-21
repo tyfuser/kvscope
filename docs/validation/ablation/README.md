@@ -43,6 +43,20 @@ By GPU (mean error):
   Each was adopted on the strength of a pre-registered round on particular hardware. This table
   says none of them generalises strongly. They are candidates for simplifying the model.
 
+## Simplified twins
+
+Weak parts removed together ([simplify.txt](simplify.txt)):
+
+| Variant | Mean error | Bias | A800 | RTX 5090 | PRO 5000 | RTX 5880 |
+|---|---|---|---|---|---|---|
+| Full twin | 8.5% | +2.7% | 6.2 | 9.6 | 8.0 | 10.7 |
+| No `ctx_ref`, no `ctx_cost_table` | **8.3%** | +0.3% | 7.1 | 8.7 | 7.7 | 9.8 |
+| ... and no CPU time | 8.4% | +0.6% | 7.5 | 8.7 | 7.8 | 9.8 |
+| ... and linear prefill | 9.6% | −7.2% | 10.7 | 7.5 | 11.2 | 7.8 |
+
+The first simplification is as good as the full twin in the backtest. It is tested as plan C of
+[engconfirm5](../engconfirm5/README.md), added before that round started.
+
 ## Against simple formulas
 
 The same calibrated costs, without the simulator:
