@@ -1,0 +1,4 @@
+{"key": "G1", "input_len": 352, "output_len": 512, "dist": "lognormal", "slo_ttft": 0.8, "slo_tpot": 0.031}
+{"key": "G3", "input_len": 144, "output_len": 384, "dist": "fixed", "slo_ttft": 0.4, "slo_tpot": 0.027}
+{"key": "G6", "input_len": 4096, "output_len": 256, "dist": "fixed", "slo_ttft": 3.0, "slo_tpot": 0.066}
+{"key": "G7", "input_len": 208, "output_len": 224, "dist": "fixed", "slo_ttft": 0.35, "slo_tpot": 0.025}
