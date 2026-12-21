@@ -1,0 +1,31 @@
+F1 seed 1: 288 in / 576 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.39 req/s,      267 tok/s
+  concurrency    2:   0.74 req/s,      410 tok/s
+  concurrency    4:   1.53 req/s,      739 tok/s
+  concurrency    8:   2.01 req/s,    1,147 tok/s
+  concurrency   16:   3.96 req/s,    2,469 tok/s
+  concurrency   32:   7.47 req/s,    4,530 tok/s
+  concurrency   64:  10.72 req/s,    6,684 tok/s
+  concurrency  128:  16.62 req/s,    9,087 tok/s
+  concurrency  256:  22.16 req/s,   12,591 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     6.65 req/s: attainment  100%, goodput   6.65 req/s (passed after 13s)
+    11.08 req/s: attainment  100%, goodput  11.08 req/s (passed after 18s)
+    15.51 req/s: attainment  100%, goodput  15.51 req/s (passed after 20s)
+    18.83 req/s: attainment  100%, goodput  18.83 req/s (passed after 23s)
+    22.16 req/s: attainment  100%, goodput  22.16 req/s (passed after 29s)
+    25.48 req/s: attainment  100%, goodput  25.48 req/s (passed after 29s)
+    33.12 req/s: attainment    0%, goodput   0.00 req/s (failed after 74s)
+    29.30 req/s: attainment    2%, goodput   0.55 req/s (failed after 82s)
+    27.39 req/s: attainment  100%, goodput  27.39 req/s (passed after 34s)
+  confirming 27.39 req/s with a 33s minimum window
+    27.39 req/s: attainment    8%, goodput   2.08 req/s (undecided after 90s)
+  confirming 25.48 req/s with a 32s minimum window
+    25.48 req/s: attainment   57%, goodput  14.61 req/s (undecided after 90s)
+  narrowing 22.16-25.48 req/s with a 30s minimum window
+    23.82 req/s: attainment  100%, goodput  23.82 req/s (passed after 54s)
+  narrowing 23.82-25.48 req/s with a 34s minimum window
+    24.65 req/s: attainment  100%, goodput  24.65 req/s (passed after 63s)
+  sustains 24.65 req/s -> /data/yifan/engconfirm4/pro5000/runs/q15/F1_s1.json
+measured -> /data/yifan/engconfirm4/pro5000/runs/q15; now: kvscope validate score /data/yifan/engconfirm4/pro5000/plan_A_q15.json /data/yifan/engconfirm4/pro5000/runs/q15

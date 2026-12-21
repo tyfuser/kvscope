@@ -18,7 +18,11 @@ All notable changes to this project are documented here. The format follows
     10.9 → 6.9%; A800 rounds 8.5 → 1.9%, 10.3 → 7.1%, 7.3 → 3.7%). Some Qwen2.5 rounds get a few
     points worse. With the current calibrations: PRO 5000 8.5 → 7.4%, RTX 5880 9.9 → 9.8%
     (docs/validation/ctxref).
-  - Pre-registered test: docs/validation/engconfirm4.
+  - Pre-registered test on 32 fresh scenarios (docs/validation/engconfirm4):
+    - RTX PRO 5000: passed, 5.0% (5.7% without the fix), 16 of 16 inside the 80% interval.
+    - RTX 5880 Ada: 9.3%, but 7.2% without the fix, and 11 of 16 inside. It over-predicts
+      with or without the fix, and the fix adds to that.
+    - Llama-3-8B pooled over both GPUs: 5.76% with the fix vs 5.80% without, a tie in practice.
 
 - **Soft capacities are flagged.** Where SLO attainment falls slowly past the capacity (long
   prompts with short outputs on a GPU with slow prefill), one measurement of the capacity is

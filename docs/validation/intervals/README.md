@@ -59,3 +59,8 @@ points, A widens from ±14.3% to **±16.9%** (B: ±17.1%).
 **Proposed, not adopted:** build the built-in interval from all 151 points (±17%). This changes
 every interval kvscope prints, so it waits for the user's approval.
 [../engconfirm4](../engconfirm4/README.md) reports coverage under both widths.
+
+**After engconfirm4 (2026-12-21, 183 points).** Its 32 points were added to `points_all.json`.
+Time-ordered coverage is now 136 of 175 (78%) for both methods. engconfirm4 itself got 16/16
+(PRO 5000) and 11/16 (5880) under ±14.3%, and 16/16 and 14/16 under ±17%. Built from all 183
+points: A ±16.7%, B ±16.2%. Still not adopted.

@@ -1,0 +1,41 @@
+== pro5000
+   l3 F1  truth   6.00  A   5.66 ( -5.7%)  B   5.18 (-13.6%)  in80 Y
+   l3 F2  truth   3.96  A   3.76 ( -5.2%)  B   3.67 ( -7.4%)  in80 Y
+   l3 F3  truth   7.89  A   8.33 ( +5.6%)  B   7.52 ( -4.7%)  in80 Y
+   l3 F4  truth   2.29  A   2.20 ( -4.2%)  B   2.12 ( -7.7%)  in80 Y
+   l3 F5  truth   6.70  A   6.52 ( -2.7%)  B   6.24 ( -6.9%)  in80 Y
+   l3 F6  truth   1.22  A   1.12 ( -8.5%)  B   1.07 (-12.8%)  in80 Y
+   l3 F7  truth  16.42  A  17.42 ( +6.1%)  B  16.45 ( +0.2%)  in80 Y
+   l3 F8  truth   2.41  A   2.46 ( +2.1%)  B   2.34 ( -3.0%)  in80 Y
+   q7 F2  truth   4.95  A   4.71 ( -4.8%)  B   4.71 ( -4.8%)  in80 Y
+   q7 F4  truth   2.74  A   2.55 ( -7.1%)  B   2.55 ( -7.1%)  in80 Y  soft runs 2.59/2.59/3.19/2.59
+   q7 F5  truth   7.96  A   8.00 ( +0.4%)  B   7.96 ( -0.0%)  in80 Y
+   q7 F8  truth   3.78  A   3.52 ( -6.9%)  B   3.52 ( -6.9%)  in80 Y
+  q15 F1  truth  25.07  A  26.54 ( +5.9%)  B  25.07 ( -0.0%)  in80 Y
+  q15 F3  truth  36.22  A  36.94 ( +2.0%)  B  33.35 ( -7.9%)  in80 Y
+  q15 F6  truth   6.58  A   6.43 ( -2.2%)  B   6.43 ( -2.2%)  in80 Y
+  q15 F7  truth  90.47  A 100.53 (+11.1%)  B  95.67 ( +5.7%)  in80 Y
+  {"n": 16, "maeA": 5.0, "maeB": 5.7, "biasA": -0.9, "inside": 16, "inside_wide": 16, "A1": true, "A2": true, "A3": true, "H2": true}
+  per model: {'l3': {'A': 5.0, 'B': 7.0}, 'q7': {'A': 4.8, 'B': 4.7}, 'q15': {'A': 5.3, 'B': 4.0}}
+  soft: {'n': 1, 'maeA_soft': 7.1, 'maeA_soft_first_run_only': 1.8, 'maeA_rest': 4.9, 'spread': [0.218]}
+== 5880
+   l3 F1  truth   2.58  A   2.83 ( +9.6%)  B   2.75 ( +6.5%)  in80 Y
+   l3 F2  truth   1.60  A   1.71 ( +6.6%)  B   1.69 ( +5.8%)  in80 Y  soft runs 1.46/1.80/1.71/1.44
+   l3 F3  truth   3.66  A   3.87 ( +5.7%)  B   3.80 ( +3.8%)  in80 Y
+   l3 F4  truth   0.95  A   0.94 ( -1.4%)  B   0.94 ( -1.4%)  in80 Y  soft runs 1.06/0.85/0.95/0.95
+   l3 F5  truth   2.45  A   2.62 ( +6.9%)  B   2.51 ( +2.4%)  in80 Y  soft runs 1.92/2.66/2.71/2.51
+   l3 F6  truth   0.52  A   0.53 ( +2.5%)  B   0.53 ( +2.5%)  in80 Y
+   l3 F7  truth   4.81  A   5.73 (+19.2%)  B   5.16 ( +7.4%)  in80 n
+   l3 F8  truth   1.37  A   1.37 ( -0.2%)  B   1.28 ( -6.6%)  in80 Y
+   q7 F2  truth   1.84  A   2.14 (+16.6%)  B   2.08 (+13.1%)  in80 n  soft runs 1.96/1.95/1.77/1.66
+   q7 F4  truth   1.11  A   1.19 ( +7.2%)  B   1.18 ( +6.7%)  in80 Y  soft runs 1.26/0.88/1.14/1.15
+   q7 F5  truth   2.92  A   3.35 (+14.6%)  B   3.35 (+14.6%)  in80 n  soft runs 2.65/2.63/3.23/3.17
+   q7 F8  truth   1.91  A   1.82 ( -4.8%)  B   1.82 ( -4.8%)  in80 Y
+  q15 F1  truth  15.23  A  17.87 (+17.4%)  B  17.35 (+13.9%)  in80 n
+  q15 F3  truth  21.22  A  22.89 ( +7.9%)  B  21.60 ( +1.8%)  in80 Y
+  q15 F6  truth   3.17  A   3.57 (+12.6%)  B   3.57 (+12.6%)  in80 Y
+  q15 F7  truth  51.13  A  59.25 (+15.9%)  B  57.17 (+11.8%)  in80 n
+  {"n": 16, "maeA": 9.3, "maeB": 7.2, "biasA": 8.5, "inside": 11, "inside_wide": 14, "A1": true, "A2": false, "A3": true, "H2": false}
+  per model: {'l3': {'A': 6.5, 'B': 4.5}, 'q7': {'A': 10.8, 'B': 9.8}, 'q15': {'A': 13.4, 'B': 10.0}}
+  soft: {'n': 6, 'maeA_soft': 8.9, 'maeA_soft_first_run_only': 17.7, 'maeA_rest': 9.6, 'spread': [0.225, 0.226, 0.323, 0.164, 0.348, 0.203]}
+== H1 (Llama-3-8B, both GPUs): {'l3_maeA': 5.8, 'l3_maeB': 5.8, 'H1': True}

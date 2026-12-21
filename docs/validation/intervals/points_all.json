@@ -1131,6 +1131,240 @@
      "soft": null
     }
    ]
+  },
+  {
+   "source": "engconfirm4 pro5000 (2026-12-21)",
+   "points": [
+    {
+     "key": "F1",
+     "model": "l3",
+     "predicted": 5.657731935406581,
+     "measured": 6.000500000000001,
+     "soft": false
+    },
+    {
+     "key": "F2",
+     "model": "l3",
+     "predicted": 3.758375925628961,
+     "measured": 3.9625,
+     "soft": false
+    },
+    {
+     "key": "F3",
+     "model": "l3",
+     "predicted": 8.332940838011782,
+     "measured": 7.8885,
+     "soft": false
+    },
+    {
+     "key": "F4",
+     "model": "l3",
+     "predicted": 2.1982953527263733,
+     "measured": 2.295,
+     "soft": false
+    },
+    {
+     "key": "F5",
+     "model": "l3",
+     "predicted": 6.523973304865368,
+     "measured": 6.702999999999999,
+     "soft": false
+    },
+    {
+     "key": "F6",
+     "model": "l3",
+     "predicted": 1.120421502357313,
+     "measured": 1.2245,
+     "soft": false
+    },
+    {
+     "key": "F7",
+     "model": "l3",
+     "predicted": 17.41761931758037,
+     "measured": 16.4205,
+     "soft": false
+    },
+    {
+     "key": "F8",
+     "model": "l3",
+     "predicted": 2.4628111412924567,
+     "measured": 2.412,
+     "soft": false
+    },
+    {
+     "key": "F2",
+     "model": "q7",
+     "predicted": 4.711303179321247,
+     "measured": 4.9475,
+     "soft": false
+    },
+    {
+     "key": "F4",
+     "model": "q7",
+     "predicted": 2.5481808061232702,
+     "measured": 2.742875,
+     "soft": true
+    },
+    {
+     "key": "F5",
+     "model": "q7",
+     "predicted": 7.99925515464952,
+     "measured": 7.965,
+     "soft": false
+    },
+    {
+     "key": "F8",
+     "model": "q7",
+     "predicted": 3.5170042964513497,
+     "measured": 3.7765,
+     "soft": false
+    },
+    {
+     "key": "F1",
+     "model": "q15",
+     "predicted": 26.539733714729067,
+     "measured": 25.0655,
+     "soft": false
+    },
+    {
+     "key": "F3",
+     "model": "q15",
+     "predicted": 36.93883472637019,
+     "measured": 36.2185,
+     "soft": false
+    },
+    {
+     "key": "F6",
+     "model": "q15",
+     "predicted": 6.4330006721571555,
+     "measured": 6.577999999999999,
+     "soft": false
+    },
+    {
+     "key": "F7",
+     "model": "q15",
+     "predicted": 100.53306339236156,
+     "measured": 90.47200000000001,
+     "soft": false
+    }
+   ]
+  },
+  {
+   "source": "engconfirm4 5880 (2026-12-21)",
+   "points": [
+    {
+     "key": "F1",
+     "model": "l3",
+     "predicted": 2.834328664285192,
+     "measured": 2.585,
+     "soft": false
+    },
+    {
+     "key": "F2",
+     "model": "l3",
+     "predicted": 1.7075258796928021,
+     "measured": 1.601375,
+     "soft": true
+    },
+    {
+     "key": "F3",
+     "model": "l3",
+     "predicted": 3.872410969342006,
+     "measured": 3.6645,
+     "soft": false
+    },
+    {
+     "key": "F4",
+     "model": "l3",
+     "predicted": 0.9374410023179283,
+     "measured": 0.951125,
+     "soft": true
+    },
+    {
+     "key": "F5",
+     "model": "l3",
+     "predicted": 2.6193200359250044,
+     "measured": 2.450625,
+     "soft": true
+    },
+    {
+     "key": "F6",
+     "model": "l3",
+     "predicted": 0.5298286106909591,
+     "measured": 0.517,
+     "soft": false
+    },
+    {
+     "key": "F7",
+     "model": "l3",
+     "predicted": 5.726848413624513,
+     "measured": 4.8055,
+     "soft": false
+    },
+    {
+     "key": "F8",
+     "model": "l3",
+     "predicted": 1.366751371710646,
+     "measured": 1.3695,
+     "soft": false
+    },
+    {
+     "key": "F2",
+     "model": "q7",
+     "predicted": 2.14139883641724,
+     "measured": 1.83625,
+     "soft": true
+    },
+    {
+     "key": "F4",
+     "model": "q7",
+     "predicted": 1.1860765106879971,
+     "measured": 1.10675,
+     "soft": true
+    },
+    {
+     "key": "F5",
+     "model": "q7",
+     "predicted": 3.3487579330163233,
+     "measured": 2.9210000000000003,
+     "soft": true
+    },
+    {
+     "key": "F8",
+     "model": "q7",
+     "predicted": 1.820860295856352,
+     "measured": 1.912,
+     "soft": false
+    },
+    {
+     "key": "F1",
+     "model": "q15",
+     "predicted": 17.873305703009912,
+     "measured": 15.2275,
+     "soft": false
+    },
+    {
+     "key": "F3",
+     "model": "q15",
+     "predicted": 22.8926250832893,
+     "measured": 21.2175,
+     "soft": false
+    },
+    {
+     "key": "F6",
+     "model": "q15",
+     "predicted": 3.5676762114203036,
+     "measured": 3.1695,
+     "soft": false
+    },
+    {
+     "key": "F7",
+     "model": "q15",
+     "predicted": 59.253268788912116,
+     "measured": 51.1325,
+     "soft": false
+    }
+   ]
   }
  ]
 }

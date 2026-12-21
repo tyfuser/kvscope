@@ -1,0 +1,30 @@
+F5 seed 1: 576 in / 288 out tokens (lognormal), bursty arrivals (CV 2)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.26 req/s,       78 tok/s
+  concurrency    2:   0.67 req/s,      139 tok/s
+  concurrency    4:   0.81 req/s,      230 tok/s
+  concurrency    8:   1.06 req/s,      320 tok/s
+  concurrency   16:   2.43 req/s,      700 tok/s
+  concurrency   32:   3.89 req/s,    1,133 tok/s
+  concurrency   64:   6.01 req/s,    1,785 tok/s
+  concurrency  128:   7.59 req/s,    2,181 tok/s
+  concurrency  256:   8.44 req/s,    2,417 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     2.53 req/s: attainment  100%, goodput   2.53 req/s (passed after 17s)
+     4.22 req/s: attainment  100%, goodput   4.22 req/s (passed after 21s)
+     5.91 req/s: attainment  100%, goodput   5.91 req/s (passed after 24s)
+     7.17 req/s: attainment  100%, goodput   7.14 req/s (passed after 32s)
+     8.44 req/s: attainment   96%, goodput   8.14 req/s (passed after 86s)
+     9.71 req/s: attainment   17%, goodput   1.62 req/s (failed after 44s)
+     9.07 req/s: attainment   76%, goodput   6.90 req/s (undecided after 90s)
+     8.76 req/s: attainment   60%, goodput   5.22 req/s (failed after 38s)
+  confirming 8.44 req/s with a 43s minimum window
+     8.44 req/s: attainment   79%, goodput   6.70 req/s (undecided after 90s)
+  confirming 7.17 req/s with a 31s minimum window
+     7.17 req/s: attainment   91%, goodput   6.55 req/s (undecided after 90s)
+  narrowing 7.17-8.44 req/s with a 42s minimum window
+     7.81 req/s: attainment   91%, goodput   7.09 req/s (undecided after 90s)
+  narrowing 7.81-8.44 req/s with a 48s minimum window
+     8.12 req/s: attainment   75%, goodput   6.09 req/s (undecided after 90s)
+  sustains 7.81 req/s -> /data/yifan/engconfirm4/pro5000/runs/q7/F5_s1.json
+measured -> /data/yifan/engconfirm4/pro5000/runs/q7; now: kvscope validate score /data/yifan/engconfirm4/pro5000/plan_A_q7.json /data/yifan/engconfirm4/pro5000/runs/q7

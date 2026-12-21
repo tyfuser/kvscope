@@ -85,3 +85,49 @@ engconfirm3's calibrations, not these):
   or bursty (Llama-3-8B F2/F4/F5/F6, Qwen2.5-7B F2/F4/F5). With 4 runs each, the 5880's round takes
   about 14 hours.
 - **Bias:** PRO 5000 near 0, 5880 about +5%.
+
+## Result (scored 2026-12-20, US time; runs ended 2026-12-21 01:35 and 08:52 +0800)
+
+Both hosts started at 18:17 +0800. Blender was never seen and no step was redone. All 32 truths
+are valid. No truth missed by more than 25%, so nothing was repeated. The plans' sha256 were logged
+at 19:08, before the first truth. Data: `pro5000/`, `5880/`; scorer output:
+[score_output.txt](score_output.txt).
+
+| Target | MAE A | MAE B | Bias A | Bias B | Inside ±14.3% | Inside ±17% | l3 / q7 / q15 A | l3 / q7 / q15 B | A1 | A2 | A3 | H2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| RTX PRO 5000 | **5.0%** | 5.7% | −0.9% | −4.9% | 16/16 | 16/16 | 5.0 / 4.8 / 5.3 | 7.0 / 4.7 / 4.0 | pass | pass | pass | pass |
+| RTX 5880 Ada | **9.3%** | 7.2% | +8.5% | +5.6% | **11/16** | 14/16 | 6.5 / 10.8 / 13.4 | 4.5 / 9.8 / 10.0 | pass | **fail** | pass | **fail** (+2.1) |
+
+**H1 (Llama-3-8B, 16 truths): holds only on paper, at 5.76% for A against 5.80% for B.** The
+0.04-point margin is far below the noise of one truth. The two GPUs pull opposite ways:
+- On the PRO 5000 the correction does what the backtest said: 7.0 → 5.0%, and the bias goes from
+  all 8 under-predicted to centred.
+- On the 5880, where the twin already over-predicts everything (B's bias +5.6%, also on the
+  Qwen scenarios that A and B predict alike), it adds more: 4.5 → 6.5%.
+
+**What changes, as fixed above.**
+- H1 holds: `ctx_ref` stays in the default fit. Given the margin, this round does not show the
+  correction helps in general. It shows that the correction helps on the PRO 5000 and that the
+  5880 has a separate over-prediction.
+- The RTX PRO 5000 passes every criterion: it joins the README's accuracy table (16 points). The
+  built-in 80% interval is unchanged.
+- The RTX 5880 Ada fails A2 (11/16) and H2 (A is 2.1 points worse than B): it is listed as not
+  meeting the bar, at 9.3% with a +8.5% bias. All five truths outside the interval are
+  over-predictions (Llama-3-8B F7 +19%, Qwen2.5-7B F2 +17% and F5 +15%, Qwen2.5-1.5B F1 +17% and F7 +16%).
+- **Soft flag: kept.** The 4 runs of each soft scenario spread by 16-35% of the truth (7
+  scenarios), against under 10% for non-soft repeats. On the 5880, a single first run would have
+  given 17.7% error on its 6 soft scenarios; the mean of 4 gives 8.9%. The PRO 5000's single soft
+  scenario went the other way (1.8% → 7.1%).
+
+**Against the expectation:**
+- A and B differed mostly on Llama-3-8B, as written. But Qwen2.5-1.5B moved more than expected
+  (A above B by 6-11% on F1, F3 and F7), and that cost the 5880's q15 three points.
+- H1 was expected to be carried by the PRO 5000. It was, but the 5880 nearly cancelled it.
+- H2 was expected to hold on both. It failed on the 5880.
+- A1 passed on both. The 5880 had been a coin flip.
+- A3: the 5880's Qwen2.5-7B was the expected risk, but it held at 10.8%.
+- A2: the PRO 5000 got 16/16 (expected 12-14). The 5880 got 11/16 (expected about 13).
+- Bias: the PRO 5000 was near 0, as expected. The 5880 was +8.5% (expected about +5%).
+
+**Open:** why the 5880 Ada vGPU over-predicts. It does not come from `ctx_ref` (B is +5.6%), and
+the 5880 over-predicts on the Qwen scenarios too, where A and B agree.

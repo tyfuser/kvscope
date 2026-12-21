@@ -1,0 +1,100 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-20T19:08:08+0800",
+ "calibrations": [
+  {
+   "file": "q15cal1.json",
+   "sha256": "9151c0b628ec6d3d77b855ca047fb9df3398db67964f6ab0682a768abfed5c7c"
+  },
+  {
+   "file": "q15cal2.json",
+   "sha256": "a8228937f133a1bb9b5ba74d67e20459713bbf396dafe58aa3da3f2b37098fb2"
+  },
+  {
+   "file": "q15cal3.json",
+   "sha256": "90bd2bd4bb605ee7cf21a80d76215338f1520ebaccab4f4fc0f4b78456704ad1"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 256,
+  "max_num_batched_tokens": 2048
+ },
+ "model": "Qwen2.5-1.5B-Instruct on 5880 (A)",
+ "scenarios": [
+  {
+   "key": "F1",
+   "input_len": 288,
+   "output_len": 576,
+   "dist": "lognormal",
+   "slo_ttft": 0.75,
+   "slo_tpot": 0.032,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "288 in / 576 out tokens (lognormal)",
+   "predicted": 17.873305703009912,
+   "interval_80": [
+    15.639142490133672,
+    20.426635089154185
+   ],
+   "sensitivity": 0.0181,
+   "soft": false
+  },
+  {
+   "key": "F3",
+   "input_len": 160,
+   "output_len": 512,
+   "dist": "fixed",
+   "slo_ttft": 0.45,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "160 in / 512 out tokens (fixed)",
+   "predicted": 22.8926250832893,
+   "interval_80": [
+    20.03104694787814,
+    26.16300009518777
+   ],
+   "sensitivity": 0.0165,
+   "soft": false
+  },
+  {
+   "key": "F6",
+   "input_len": 4608,
+   "output_len": 320,
+   "dist": "fixed",
+   "slo_ttft": 3.2,
+   "slo_tpot": 0.068,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "4608 in / 320 out tokens (fixed)",
+   "predicted": 3.5676762114203036,
+   "interval_80": [
+    3.1217166849927658,
+    4.077344241623204
+   ],
+   "sensitivity": 0.0147,
+   "soft": false
+  },
+  {
+   "key": "F7",
+   "input_len": 176,
+   "output_len": 160,
+   "dist": "fixed",
+   "slo_ttft": 0.35,
+   "slo_tpot": 0.024,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "176 in / 160 out tokens (fixed)",
+   "predicted": 59.253268788912116,
+   "interval_80": [
+    51.8466101902981,
+    67.71802147304241
+   ],
+   "sensitivity": 0.0143,
+   "soft": false
+  }
+ ],
+ "predictions_sha256": "ada39564dc4398e15338d9973f90e61f111b721611cb2f01a3da77978bafd176"
+}

@@ -83,9 +83,10 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
 | shared-prefix workloads (Llama-3-8B) | 4 | 10.6% | 21.7% |
 | **RTX 5090**, second machine (Llama-3-8B, Qwen2.5-7B/1.5B) | 16 | 8.5% | 21.5% |
 | **RTX PRO 5000**, third machine (same models) | 16 | 7.9% | 18.9% |
-| **all** | **72** | **7.5%** (median 5.8%) | 64 of 72 within 15% |
+| RTX PRO 5000 again, after the decode-context fix | 16 | 5.0% | 11.1% |
+| **all** | **88** | **7.0%** (median 5.7%) | 80 of 88 within 15% |
 
-- **The 80% interval** is built from the first 56 points (all but the RTX PRO 5000 round). In a
+- **The 80% interval** is built from the first 56 points (all but the RTX PRO 5000 rounds). In a
   time-ordered backtest (each round's
   interval built only from earlier rounds) it held 77% of the truths, not 80%
   ([intervals](docs/validation/intervals/README.md)). The twin under-predicts more often than
@@ -106,7 +107,10 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
   Ada), `--gpu` passed on one (14%) and failed on the other (67%)
   ([gpus2](docs/validation/gpus2/README.md)). On their own calibrations, after the
   large-batch and mixed-step fixes, the PRO 5000 passed (7.9%) and the 5880 missed the 10% bar
-  at 10.2% ([engconfirm3](docs/validation/engconfirm3/README.md)). Elsewhere, `kvscope twin check` and
+  at 10.2% ([engconfirm3](docs/validation/engconfirm3/README.md)). After the decode-context fix,
+  the PRO 5000 passed again (5.0%, 16 of 16 inside the interval). The 5880 came in at 9.3%, but with a
+  +8.5% bias and 11 of 16 inside the interval, so it still does not meet the bar
+  ([engconfirm4](docs/validation/engconfirm4/README.md)). Elsewhere, `kvscope twin check` and
   `kvscope validate` run the same kind of check on your server.
 
 Everything, with the scripts that score it, is in [docs/validation/](docs/validation/).
