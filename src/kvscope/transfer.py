@@ -192,6 +192,7 @@ def transfer(model, src: ModelShape, dst: ModelShape, src_gpu: str = "A800", dst
     ws, _pcs, kvs, ats = _per_gpu(src, src_tp)
     wd, _pcd, kvd, atd = _per_gpu(dst, dst_tp)
     kv = (kvd / gd[1]) / (kvs / gs[1])
+
     # The measured steps also read each sequence's own context (TwinModel.ctx_ref): that part
     # scales with KV bytes, not with the weight roofline.
     def own_ctx(b: float) -> float:

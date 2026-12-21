@@ -1,0 +1,63 @@
+### 5880 l3
+== run_l3_4.2.jsonl.gz: TPOT p50 20.7 ms; steps 4566, prefill steps 378 (8%), prompt waiting but none prefilled 680
+   pure decode: mean batch 14.0, measured 18.8 ms, twin 18.1 ms, ratio 1.04
+   prefill steps: mean batch 14.3, prompts/step 1.05, measured 36.0 ms = twin decode part 18.1 + extra 17.9; twin extra 23.3 ms
+   waiting-only steps: n 680, mean batch 14.3, measured 19.0 ms, twin 18.1 ms
+     pure b   1-16   n  2256 measured   18.1 twin   17.9
+     pure b  16-32   n  1252 measured   19.4 twin   18.4
+== run_l3_5.6.jsonl.gz: TPOT p50 22.6 ms; steps 4175, prefill steps 468 (11%), prompt waiting but none prefilled 791
+   pure decode: mean batch 18.9, measured 19.5 ms, twin 18.5 ms, ratio 1.05
+   prefill steps: mean batch 19.7, prompts/step 1.08, measured 43.7 ms = twin decode part 18.5 + extra 25.2; twin extra 24.3 ms
+   waiting-only steps: n 791, mean batch 19.6, measured 19.7 ms, twin 18.5 ms
+     pure b   1-16   n   835 measured   18.3 twin   17.9
+     pure b  16-32   n  1990 measured   19.8 twin   18.6
+     pure b  32-64   n    91 measured   21.0 twin   19.9
+== run_l3_7.0.jsonl.gz: TPOT p50 26.1 ms; steps 3601, prefill steps 580 (16%), prompt waiting but none prefilled 839
+   pure decode: mean batch 28.7, measured 20.5 ms, twin 19.3 ms, ratio 1.06
+   prefill steps: mean batch 29.3, prompts/step 1.14, measured 53.6 ms = twin decode part 19.4 + extra 34.2; twin extra 26.7 ms
+   waiting-only steps: n 839, mean batch 29.0, measured 20.6 ms, twin 19.4 ms
+     pure b   1-16   n    27 measured   18.1 twin   18.2
+     pure b  16-32   n  1471 measured   20.2 twin   19.0
+     pure b  32-64   n   684 measured   21.3 twin   20.0
+### 5880 q15
+== run_q15_30.jsonl.gz: TPOT p50 5.5 ms; steps 16407, prefill steps 2440 (15%), prompt waiting but none prefilled 4409
+   pure decode: mean batch 26.0, measured 5.0 ms, twin 4.8 ms, ratio 1.03
+   prefill steps: mean batch 26.5, prompts/step 1.11, measured 8.3 ms = twin decode part 4.8 + extra 3.5; twin extra 2.9 ms
+   waiting-only steps: n 4409, mean batch 26.2, measured 5.2 ms, twin 4.8 ms
+     pure b   1-16   n   135 measured    4.7 twin    4.7
+     pure b  16-32   n  7970 measured    4.9 twin    4.8
+     pure b  32-64   n  1447 measured    5.2 twin    4.9
+== run_q15_43.jsonl.gz: TPOT p50 7.1 ms; steps 12557, prefill steps 3240 (26%), prompt waiting but none prefilled 4389
+   pure decode: mean batch 48.0, measured 5.5 ms, twin 5.1 ms, ratio 1.08
+   prefill steps: mean batch 50.9, prompts/step 1.20, measured 11.7 ms = twin decode part 5.2 + extra 6.4; twin extra 3.7 ms
+   waiting-only steps: n 4389, mean batch 50.0, measured 5.9 ms, twin 5.2 ms
+     pure b  16-32   n   228 measured    5.0 twin    4.8
+     pure b  32-64   n  4161 measured    5.4 twin    5.1
+     pure b  64-128  n   539 measured    7.0 twin    5.7
+### pro5000 l3
+== run_l3_14.6.jsonl.gz: TPOT p50 18.5 ms; steps 4966, prefill steps 1158 (23%), prompt waiting but none prefilled 1541
+   pure decode: mean batch 43.5, measured 15.3 ms, twin 15.5 ms, ratio 0.99
+   prefill steps: mean batch 43.6, prompts/step 1.18, measured 29.4 ms = twin decode part 15.5 + extra 13.9; twin extra 11.8 ms
+   waiting-only steps: n 1541, mean batch 43.4, measured 15.4 ms, twin 15.5 ms
+     pure b  16-32   n    95 measured   14.8 twin   15.0
+     pure b  32-64   n  2115 measured   15.3 twin   15.4
+     pure b  64-128  n    57 measured   17.6 twin   16.8
+== run_l3_18.jsonl.gz: TPOT p50 21.1 ms; steps 4257, prefill steps 1348 (32%), prompt waiting but none prefilled 1507
+   pure decode: mean batch 60.5, measured 16.2 ms, twin 16.2 ms, ratio 1.00
+   prefill steps: mean batch 63.8, prompts/step 1.23, measured 33.4 ms = twin decode part 16.4 + extra 16.9; twin extra 13.8 ms
+   waiting-only steps: n 1507, mean batch 61.9, measured 16.3 ms, twin 16.3 ms
+     pure b  32-64   n  1011 measured   15.7 twin   15.8
+     pure b  64-128  n   391 measured   17.8 twin   17.1
+== run_l3_20.4.jsonl.gz: TPOT p50 26.9 ms; steps 3583, prefill steps 1372 (38%), prompt waiting but none prefilled 1269
+   pure decode: mean batch 79.9, measured 17.7 ms, twin 17.5 ms, ratio 1.01
+   prefill steps: mean batch 83.9, prompts/step 1.35, measured 38.7 ms = twin decode part 17.7 + extra 20.9; twin extra 16.6 ms
+   waiting-only steps: n 1269, mean batch 82.7, measured 17.9 ms, twin 17.7 ms
+     pure b  32-64   n   171 measured   15.8 twin   15.9
+     pure b  64-128  n   771 measured   18.2 twin   17.9
+### pro5000 q15
+== run_q15_60.jsonl.gz: TPOT p50 6.1 ms; steps 14792, prefill steps 4545 (31%), prompt waiting but none prefilled 5389
+   pure decode: mean batch 57.4, measured 5.4 ms, twin 5.3 ms, ratio 1.01
+   prefill steps: mean batch 59.2, prompts/step 1.19, measured 7.8 ms = twin decode part 5.4 + extra 2.5; twin extra 1.6 ms
+   waiting-only steps: n 5389, mean batch 58.5, measured 5.4 ms, twin 5.4 ms
+     pure b  32-64   n  3520 measured    5.3 twin    5.3
+     pure b  64-128  n  1330 measured    5.7 twin    5.5

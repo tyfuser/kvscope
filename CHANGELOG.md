@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Experimental: per-sequence cost of mixed steps** (`KVSCOPE_MIX_SEQ=1`, off by default). A step
+  that also prefills gets slower with each decoding sequence much faster than a pure decode step:
+  about 0.4 ms per sequence on an RTX 5880 Ada, 0.2 ms on an RTX PRO 5000, about 0 on an A800.
+  Calibration already measures this (mixed steps at batch 16 and 64), but the twin left it out.
+  It explains much of the over-prediction on the 5880 (docs/validation/overpred).
+  - Backtest on 156 truths: 8.5 → 7.9%, bias +2.7 → +0.6%. RTX 5880 10.7 → 9.4%, RTX 5090
+    9.6 → 6.7%, but RTX PRO 5000 8.0 → 8.8%: Llama-3-8B there gets worse in all three rounds.
+  - Off until a pre-registered round decides.
+
 ### Fixed
 
 - **Decode context was charged twice.** The measured decode step already reads each sequence's

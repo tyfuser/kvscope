@@ -473,3 +473,20 @@ def test_context_in_the_decode_table_is_not_charged_twice():
     # without a reference (older fits), all of it is charged, as before
     old = TwinModel(table, 1e-7, 0, 0, 0, 1e9)
     assert abs(old.ctx_term(128, 128 * 200.0) - 128 * 200 * 1e-7) < 1e-12
+
+
+def test_mix_seq_slope_from_batch_16_and_64_mixed_steps():
+    from kvscope.twin import MixedPoint, _fit_mix_seq
+
+    pts = [
+        MixedPoint(16, 264, 0.050, 0.018), MixedPoint(64, 264, 0.075, 0.0215),
+        MixedPoint(16, 1032, 0.159, 0.0187), MixedPoint(64, 1032, 0.190, 0.0223),
+        MixedPoint(16, 8008, 1.383, 0.0185), MixedPoint(64, 8008, 1.454, 0.0231),  # longer than a chunk: unused
+    ]  # fmt: skip
+    t = _fit_mix_seq(pts)
+    assert [n for n, _ in t] == [260.0, 1030.0]
+    assert 0.4e-3 < t[0][1] < 0.5e-3
+    # a batch-64 gap many times the batch-16 one is API delivery, not engine time (0.5B)
+    small = [MixedPoint(16, 290, 0.0058, 0.003), MixedPoint(64, 290, 0.170, 0.004),
+             MixedPoint(16, 2080, 0.0143, 0.003), MixedPoint(64, 2080, 0.299, 0.004)]  # fmt: skip
+    assert _fit_mix_seq(small) == []

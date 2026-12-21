@@ -157,6 +157,11 @@ def _running_now(base_url: str) -> Optional[int]:
 # Charge the decode context cost only beyond the context the decode table already holds
 # (TwinModel.ctx_ref). KVSCOPE_CTX_REF=0 fits the twin as it was before 2026-12-20, for backtests.
 CTX_REF = os.environ.get("KVSCOPE_CTX_REF", "1") != "0"
+# Mixed steps cost more per decoding sequence than pure ones (TwinModel.mix_seq_table).
+# Off by default: it helps the RTX 5880 and hurts Llama-3-8B on the RTX PRO 5000 in the
+# backtest; "1" turns it on (docs/validation/overpred).
+MIX_SEQ = os.environ.get("KVSCOPE_MIX_SEQ", "0") == "1"
+MIX_SEQ_REF = 16  # the decode batch the prefill table's mixed steps were measured at
 
 
 @dataclass
@@ -863,6 +868,24 @@ class TwinModel:
     # so the context cost is charged only for context beyond it. Empty: charge all of it (the
     # twin before 2026-12-20, which counted that context twice; docs/validation/ctxref).
     ctx_ref: List[Tuple[float, float]] = field(default_factory=list)
+    # (prefill tokens, s): how much longer a step that also prefills gets per decoding sequence
+    # beyond MIX_SEQ_REF, from calibration step 4's mixed steps at batch 16 and 64. A decode
+    # step's per-sequence cost is small (CUDA graphs, paged decode kernels); in a mixed step
+    # it is not: 0.4-0.6 ms per sequence on an RTX 5880 Ada, 0.2-0.3 ms on an RTX PRO 5000,
+    # about 0 on an A800. Empty: not charged (the twin before 2026-12-21).
+    mix_seq_table: List[Tuple[float, float]] = field(default_factory=list)
+
+    def mix_seq(self, tokens: float) -> float:
+        """Seconds per decoding sequence beyond MIX_SEQ_REF that a step prefilling `tokens` adds."""
+        t = self.mix_seq_table
+        if not t:
+            return 0.0
+        if tokens <= t[0][0]:
+            return t[0][1]
+        for (x0, y0), (x1, y1) in zip(t, t[1:]):
+            if tokens <= x1:
+                return y0 + (y1 - y0) * (tokens - x0) / (x1 - x0)
+        return t[-1][1]
 
     def ref_ctx(self, b: float) -> float:
         """Context per sequence already inside decode(b), interpolated; 0 when not recorded."""
@@ -1025,6 +1048,9 @@ class TwinModel:
         # only: on small models the gap a batch-64 stream sees also holds API delivery
         # hiccups (1.5B: 38-158 ms across three calibrations, vs 12-16 ms at batch 16-32),
         # which made this term 0 in some calibrations and 67 ns in others.
+        mix_seq_table = _fit_mix_seq(clean) if MIX_SEQ else []
+        tmp.mix_seq_table = mix_seq_table
+
         ctx_mixed = 0.0
         ref = [m for m in clean if m.context > 0 and abs(m.prefill_tokens - 1050) < 60 and m.batch <= 32]
         lo = [m for m in ref if m.bg_prompt <= 256]
@@ -1032,6 +1058,9 @@ class TwinModel:
         if lo and hi:
             x0, y0 = statistics.mean(m.batch * m.context for m in lo), min(m.step - m.base for m in lo)
             x1, y1 = statistics.mean(m.batch * m.context for m in hi), min(m.step - m.base for m in hi)
+            # the batch differs too (32 vs 16): take off what mix_seq charges for that
+            y1 -= statistics.mean(tmp.mix_seq(m.prefill_tokens) * (m.batch - MIX_SEQ_REF) for m in hi)
+            y0 -= statistics.mean(tmp.mix_seq(m.prefill_tokens) * (m.batch - MIX_SEQ_REF) for m in lo)
             if x1 > 2 * x0:
                 # Small models' steps are noisy: cap at a few times the plain decode cost per
                 # context token.
@@ -1091,6 +1120,7 @@ class TwinModel:
         m.arrival_cost = 0.0
         m.batch_cap, m.max_batched_tokens = cal.batch_cap, cal.max_batched_tokens
         m.ctx_ref = ctx_ref
+        m.mix_seq_table = mix_seq_table
         # Mixed steps beyond the parts, from step 6's step rates (`_fit_mix_rate`). The earlier
         # table from vLLM's prefill histogram (`_fit_mix_table`, kept only to reproduce its plan)
         # made every prediction ~12% low and lost a pre-registered confirmation
@@ -1131,6 +1161,27 @@ def _fit_mix_table(m: "TwinModel", mixed: Sequence[MixedPoint]) -> List[Tuple[fl
     return out
 
 
+def _fit_mix_seq(mixed: Sequence[MixedPoint]) -> List[Tuple[float, float]]:
+    """(prefill tokens, s per decoding sequence) from step 4's mixed steps of one prompt length
+    at batch 16 and 64 (short background prompts). Only lengths up to one chunk (2100 tokens),
+    since a step never prefills more. A length is left out where the batch-64 gap is more than
+    3x the batch-16 one: on small models that gap holds API delivery hiccups (0.5B: 160-280 ms
+    against 3 ms), not engine time. Needs two lengths; never negative."""
+    by: Dict[int, Dict[int, List[float]]] = {}
+    for p in mixed:
+        if p.bg_prompt > 256 or p.batch not in (16, 64) or p.prefill_tokens > 2100:
+            continue
+        by.setdefault(int(round(p.prefill_tokens, -1)), {}).setdefault(p.batch, []).append(max(0.0, p.step - p.base))
+    out: List[Tuple[float, float]] = []
+    for n, v in sorted(by.items()):
+        if 16 in v and 64 in v:
+            lo, hi = min(v[16]), min(v[64])
+            if hi > 3.0 * max(lo, 1e-4):
+                continue
+            out.append((float(n), max(0.0, (hi - lo) / 48.0)))
+    return out if len(out) >= 2 else []
+
+
 def _fit_mix_rate(m: "TwinModel", samples: Sequence[ArrivalSample]) -> List[Tuple[float, float]]:
     """What a mixed step costs beyond a pure decode step, its prefill and ctx_mixed, per token of
     decode context, by decode batch, from step 6's busy-engine samples: B streams decode while
@@ -1155,6 +1206,7 @@ def _fit_mix_rate(m: "TwinModel", samples: Sequence[ArrivalSample]) -> List[Tupl
             continue
         tok = a.prompt_tokens * (a.arrivals / a.seconds) * s / f
         pre = m.prefill(tok, max(1, round(k)), 0.0, tok * tok / (2 * max(1.0, k))) + m.ctx_mixed * ctx
+        pre += m.mix_seq(tok) * (a.batch - MIX_SEQ_REF)
         rows.append((a.batch, (s - pure) / f - pre, ctx))
     if len(rows) < 2:
         return []
@@ -1509,6 +1561,7 @@ def simulate(
                 model.prefill(pre_tok, n_chunks, attn_prior, attn)
                 + (model.ctx_mixed + model.mix_ctx(dec_n)) * dec_ctx
                 + model.mix_extra(dec_n)
+                + (model.mix_seq(pre_tok) * (dec_n - MIX_SEQ_REF) if dec_n else 0.0)
             )
         # vLLM schedules the next step on the CPU while the GPU runs this one, so the CPU's
         # per-sequence work bounds the whole step rather than adding to it.
