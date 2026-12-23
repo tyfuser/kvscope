@@ -556,7 +556,7 @@ The dashboard, `tune` and `prefix-xray` run against both engines. `autotune`, th
 - **The hints are rules of thumb.** They point at the usual cause, and your workload may
   have another.
 
-More: [what we learned measuring vLLM](docs/findings.md) · [where the twin sits among
+More: [the twin's technical report](docs/report/kvscope-twin.md) · [what we learned measuring vLLM](docs/findings.md) · [where the twin sits among
 simulators](docs/related-work.md) · [changelog](CHANGELOG.md) ·
 [contributing](CONTRIBUTING.md). Bug reports with the engine version and the relevant
 `/metrics` lines help the most.

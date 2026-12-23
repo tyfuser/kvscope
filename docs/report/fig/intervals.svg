@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 412" width="640" height="412" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Rematch interval coverage</title>
+<rect width="640" height="412" fill="#ffffff"/>
+<text x="56.0" y="26.0" font-size="15" fill="#191919" text-anchor="start" font-weight="600" >Rematch: kvscope 0.7.0's 80% intervals covered 3 of 8</text>
+<text x="56.0" y="44.0" font-size="12" fill="#666666" text-anchor="start" font-weight="normal" >each row scaled to its own prediction (= 1.0); bar = 80% interval, dot = measured</text>
+<line x1="130.7" y1="66" x2="130.7" y2="308" stroke="#e6e6e6"/>
+<text x="130.7" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >0.8×</text>
+<line x1="205.3" y1="66" x2="205.3" y2="308" stroke="#e6e6e6"/>
+<text x="205.3" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >0.9×</text>
+<line x1="280.0" y1="66" x2="280.0" y2="308" stroke="#b3b3b3"/>
+<text x="280.0" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >1.0×</text>
+<line x1="354.7" y1="66" x2="354.7" y2="308" stroke="#e6e6e6"/>
+<text x="354.7" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >1.1×</text>
+<line x1="429.3" y1="66" x2="429.3" y2="308" stroke="#e6e6e6"/>
+<text x="429.3" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >1.2×</text>
+<line x1="504.0" y1="66" x2="504.0" y2="308" stroke="#e6e6e6"/>
+<text x="504.0" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >1.3×</text>
+<line x1="578.7" y1="66" x2="578.7" y2="308" stroke="#e6e6e6"/>
+<text x="578.7" y="324.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="normal" >1.4×</text>
+<text x="336.0" y="344.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal" >value / kvscope prediction</text>
+<text x="48.0" y="80.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R1</text>
+<rect x="209.4" y="72" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R1: 80% interval 2.61-3.19 req/s</title></rect>
+<line x1="280.0" y1="69" x2="280.0" y2="83" stroke="#257de0" stroke-width="2"/>
+<circle cx="428.9" cy="76" r="5" fill="#ec4647" stroke="#ffffff" stroke-width="1.5"><title>R1: measured 3.46, predicted 2.88</title></circle>
+<text x="437.9" y="80.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >outside (-17%)</text>
+<text x="48.0" y="110.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R2</text>
+<rect x="209.3" y="102" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R2: 80% interval 3.47-4.24 req/s</title></rect>
+<line x1="280.0" y1="99" x2="280.0" y2="113" stroke="#257de0" stroke-width="2"/>
+<circle cx="407.1" cy="106" r="5" fill="#ec4647" stroke="#ffffff" stroke-width="1.5"><title>R2: measured 4.49, predicted 3.84</title></circle>
+<text x="416.1" y="110.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >outside (-15%)</text>
+<text x="48.0" y="140.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R3</text>
+<rect x="209.3" y="132" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R3: 80% interval 2.92-3.56 req/s</title></rect>
+<line x1="280.0" y1="129" x2="280.0" y2="143" stroke="#257de0" stroke-width="2"/>
+<circle cx="532.2" cy="136" r="5" fill="#ec4647" stroke="#ffffff" stroke-width="1.5"><title>R3: measured 4.31, predicted 3.23</title></circle>
+<text x="541.2" y="140.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >outside (-25%)</text>
+<text x="48.0" y="170.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R4</text>
+<rect x="209.3" y="162" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R4: 80% interval 9.46-11.54 req/s</title></rect>
+<line x1="280.0" y1="159" x2="280.0" y2="173" stroke="#257de0" stroke-width="2"/>
+<circle cx="267.2" cy="166" r="5" fill="#008a17" stroke="#ffffff" stroke-width="1.5"><title>R4: measured 10.27, predicted 10.45</title></circle>
+<text x="367.0" y="170.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >inside (+2%)</text>
+<text x="48.0" y="200.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R5</text>
+<rect x="209.5" y="192" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R5: 80% interval 0.98-1.20 req/s</title></rect>
+<line x1="280.0" y1="189" x2="280.0" y2="203" stroke="#257de0" stroke-width="2"/>
+<circle cx="402.5" cy="196" r="5" fill="#ec4647" stroke="#ffffff" stroke-width="1.5"><title>R5: measured 1.26, predicted 1.08</title></circle>
+<text x="411.5" y="200.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >outside (-14%)</text>
+<text x="48.0" y="230.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R6</text>
+<rect x="209.4" y="222" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R6: 80% interval 4.29-5.23 req/s</title></rect>
+<line x1="280.0" y1="219" x2="280.0" y2="233" stroke="#257de0" stroke-width="2"/>
+<circle cx="361.0" cy="226" r="5" fill="#ec4647" stroke="#ffffff" stroke-width="1.5"><title>R6: measured 5.25, predicted 4.74</title></circle>
+<text x="370.0" y="230.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >outside (-10%)</text>
+<text x="48.0" y="260.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R7</text>
+<rect x="209.3" y="252" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R7: 80% interval 3.14-3.83 req/s</title></rect>
+<line x1="280.0" y1="249" x2="280.0" y2="263" stroke="#257de0" stroke-width="2"/>
+<circle cx="278.4" cy="256" r="5" fill="#008a17" stroke="#ffffff" stroke-width="1.5"><title>R7: measured 3.46, predicted 3.47</title></circle>
+<text x="366.9" y="260.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >inside (+0%)</text>
+<text x="48.0" y="290.0" font-size="12" fill="#191919" text-anchor="end" font-weight="normal" >R8</text>
+<rect x="209.3" y="282" width="148.7" height="8" rx="4" fill="#257de0" fill-opacity="0.35"><title>R8: 80% interval 7.77-9.48 req/s</title></rect>
+<line x1="280.0" y1="279" x2="280.0" y2="293" stroke="#257de0" stroke-width="2"/>
+<circle cx="284.0" cy="286" r="5" fill="#008a17" stroke="#ffffff" stroke-width="1.5"><title>R8: measured 8.63, predicted 8.58</title></circle>
+<text x="367.0" y="290.0" font-size="11" fill="#666666" text-anchor="start" font-weight="normal" >inside (-1%)</text>
+<rect x="56" y="374" width="22" height="8" rx="4" fill="#257de0" fill-opacity="0.35"/>
+<text x="84.0" y="382.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >80% interval (split conformal, 0.7.0 built-in checks)</text>
+<circle cx="62" cy="396" r="5" fill="#008a17"/>
+<text x="72.0" y="400.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >measured, inside</text>
+<circle cx="192" cy="396" r="5" fill="#ec4647"/>
+<text x="202.0" y="400.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" >measured, outside</text>
+</svg>
