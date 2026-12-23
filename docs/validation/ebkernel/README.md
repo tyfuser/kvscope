@@ -37,3 +37,33 @@ vLLM, whose one-call path makes every decode row in a mixed step slower (../mixt
 
 Seen before writing: one 28 s smoke test of the scripts with Qwen2.5-1.5B on each host (EB split on one,
 MB stock on the other), not comparable with each other.
+
+## Results, 2026-12-23
+
+Scored with [score.py](score.py) ([score.json](score.json)). Total tokens/s; MB is the mean of its two runs.
+
+| GPU, model | MB stock | MB split | Best EB (theta) | EB edge, stock | EB edge, split |
+|---|---|---|---|---|---|
+| RTX PRO 5000, Llama-3-8B | 6087 | 9627 | 9481 (0.1) | **+55.8%** | **−1.5%** |
+| RTX PRO 5000, Qwen2.5-7B | 6757 | 11650 | 11793 (0.25) | +74.5% | +1.2% |
+| RTX 5880, Llama-3-8B | 3790 | 4688 | 4761 (0.1) | +25.7% | +1.6% |
+| RTX 5880, Qwen2.5-7B | 4028 | 5789 | 5761 (0.25) | +43.0% | −0.5% |
+
+- **R1, R2, R3 and R4 all hold.** R4: EB differs by 0.1-1.4% between kernels, so the split changes only mixed
+  steps. EB ran no mixed step and no cell preempted.
+- **Noise:** the two MB runs differ by 0.1-1.7%. EB's two 40 s windows differ by up to 9%, since one EB cycle is
+  long, so split edges of −1.5 to +1.6% are no difference.
+- **What EB still does.** At theta 0.5 it trades TTFT for TPOT: 126 vs 160 ms per token and 54 vs 44 s to first
+  token on the PRO 5000 with Llama-3-8B. That is a latency choice, not a throughput gain.
+
+**What it means.** On these two GPUs, exclusive batching's throughput gain over vLLM's mixed batching comes from
+FA2's one-call path. At the same bandwidth, fixing the call removes it. The paper's own low-bandwidth results may have the same
+cause, since its GPUs there also run FA2, but this does not show it: other GPUs, other models, a fixed theta
+instead of its controller, and one length mix.
+
+**Prior work check.** No paper, issue or PR found that makes this point about arXiv 2606.00516. vLLM issue
+[#64058](https://github.com/vllm-project/vllm/issues/64058) reports a related loss on FA3: long decodes
+lose split-KV when a prefill chunk shares the batch.
+
+**Next, by the rule above:** one H100, where bandwidth is high and FA3 is the default. Forcing FA2 there tests the
+other half: if EB starts to win, the kernel is enough to make the effect without low bandwidth.
