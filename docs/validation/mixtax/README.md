@@ -32,3 +32,24 @@ does not sort decodes first for this backend.
 direction by itself.
 
 Scripts: [micro.py](micro.py) (kernel), [serve.py](serve.py) (server), [run.sh](run.sh) (one host).
+
+## Amendment, 2026-12-23 ~11:55 +0800
+
+Written with the kernel test and the stock server's rows seen, and no split or FlashInfer serving row.
+
+**Rates.** The stock server did not collapse at the planned rates, so S3 has nothing to test there.
+[run2.sh](run2.sh) repeats all three arms at 28 and 34 req/s (PRO 5000) and 17 and 21 (5880).
+
+**A published claim this may explain.** "Threshold-Based Exclusive Batching for LLM Inference" (ICML 2026,
+[arXiv 2606.00516](https://arxiv.org/abs/2606.00516)) measures when a mixed batch's attention costs more
+than a pure-decode batch of the same token count: from about 20% decode tokens on an RTX PRO 6000,
+from about 80% on an H200. It puts the gap down to memory bandwidth. The authors'
+[repository](https://github.com/weifang231/eb-vllm) says vLLM uses FA2 on the former, and FA3 on
+Hopper, so bandwidth and kernel version change together. [crossover.py](crossover.py) keeps the GPU
+fixed and changes only the call: Qwen3-4B attention shape (32/8 heads), 4096 tokens, one prompt plus
+single-token decode rows.
+- **X1.** One mixed call (stock) crosses pure decode at a decode share of 30% or less, on both GPUs.
+- **X2.** The same batch split in two calls does not cross below 70%.
+
+If both hold, a low crossover on these GPUs comes from the kernel call, not from their bandwidth. That is a
+kernel-level test on other GPUs than the paper's, not a rerun of its serving results.
