@@ -1,0 +1,92 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-20T04:01:03+0800",
+ "calibrations": [
+  {
+   "file": "q15cal1.json",
+   "sha256": "bc1be854d3a8af05455ffcbc813e09f6388b3ba7b2bcc29c5a5b87627d7f1eff"
+  },
+  {
+   "file": "q15cal2.json",
+   "sha256": "99ce21a0006b0b6781ad8e46984fbefa76d097ca1ac9cf0b33d1ef129ba84a7a"
+  },
+  {
+   "file": "q15cal3.json",
+   "sha256": "02309a508a6d807df1c6222fb586386dd11ce6773bf0e091b6de60a9848f423c"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 1024,
+  "max_num_batched_tokens": 8192
+ },
+ "model": "Qwen2.5-1.5B-Instruct on pro5000 (A)",
+ "scenarios": [
+  {
+   "key": "E1",
+   "input_len": 320,
+   "output_len": 448,
+   "dist": "lognormal",
+   "slo_ttft": 0.7,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "320 in / 448 out tokens (lognormal)",
+   "predicted": 30.999707714599126,
+   "interval_80": [
+    27.124744250274233,
+    35.42823738811328
+   ]
+  },
+  {
+   "key": "E3",
+   "input_len": 128,
+   "output_len": 640,
+   "dist": "fixed",
+   "slo_ttft": 0.45,
+   "slo_tpot": 0.028,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "128 in / 640 out tokens (fixed)",
+   "predicted": 28.286584553066756,
+   "interval_80": [
+    24.750761483933413,
+    32.32752520350486
+   ]
+  },
+  {
+   "key": "E6",
+   "input_len": 3584,
+   "output_len": 448,
+   "dist": "fixed",
+   "slo_ttft": 3.0,
+   "slo_tpot": 0.065,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "3584 in / 448 out tokens (fixed)",
+   "predicted": 7.214027726136765,
+   "interval_80": [
+    6.312274260369669,
+    8.244603115584873
+   ]
+  },
+  {
+   "key": "E7",
+   "input_len": 224,
+   "output_len": 192,
+   "dist": "fixed",
+   "slo_ttft": 0.35,
+   "slo_tpot": 0.022,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "224 in / 192 out tokens (fixed)",
+   "predicted": 74.08391192469861,
+   "interval_80": [
+    64.82342293411128,
+    84.66732791394126
+   ]
+  }
+ ],
+ "predictions_sha256": "63131696f08140c01b7931d72d5358cf0ab14c4ea59f9922d078a318d6f0dae7"
+}

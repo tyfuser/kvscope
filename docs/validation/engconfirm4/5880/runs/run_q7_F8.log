@@ -1,0 +1,31 @@
+F8 seed 1: 1152 in / 704 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.08 req/s,       61 tok/s
+  concurrency    2:   0.10 req/s,      107 tok/s
+  concurrency    4:   0.28 req/s,      200 tok/s
+  concurrency    8:   0.58 req/s,      352 tok/s
+  concurrency   16:   0.90 req/s,      572 tok/s
+  concurrency   32:   1.28 req/s,      773 tok/s
+  concurrency   64:   1.58 req/s,    1,161 tok/s
+  concurrency  128:   1.80 req/s,    1,261 tok/s
+  concurrency  256:   1.81 req/s,    1,229 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.54 req/s: attainment  100%, goodput   0.54 req/s (passed after 32s)
+     0.91 req/s: attainment  100%, goodput   0.91 req/s (passed after 47s)
+     1.27 req/s: attainment  100%, goodput   1.27 req/s (passed after 64s)
+     1.54 req/s: attainment  100%, goodput   1.54 req/s (passed after 74s)
+     1.81 req/s: attainment  100%, goodput   1.81 req/s (passed after 77s)
+     2.08 req/s: attainment   99%, goodput   2.07 req/s (undecided after 90s)
+     2.71 req/s: attainment    0%, goodput   0.00 req/s (undecided after 90s)
+     2.39 req/s: attainment   17%, goodput   0.42 req/s (undecided after 90s)
+     2.24 req/s: attainment   12%, goodput   0.26 req/s (undecided after 90s)
+  confirming 2.08 req/s with a 90s minimum window
+     2.08 req/s: attainment   16%, goodput   0.32 req/s (undecided after 90s)
+  confirming 1.81 req/s with a 90s minimum window
+     1.81 req/s: attainment   99%, goodput   1.80 req/s (undecided after 90s)
+  narrowing 1.81-2.08 req/s with a 90s minimum window
+     1.95 req/s: attainment   23%, goodput   0.45 req/s (undecided after 90s)
+  narrowing 1.81-1.95 req/s with a 90s minimum window
+     1.88 req/s: attainment  100%, goodput   1.88 req/s (undecided after 90s)
+  sustains 1.88 req/s -> /data/yifan/engconfirm4/5880/runs/q7/F8_s1.json
+measured -> /data/yifan/engconfirm4/5880/runs/q7; now: kvscope validate score /data/yifan/engconfirm4/5880/plan_A_q7.json /data/yifan/engconfirm4/5880/runs/q7

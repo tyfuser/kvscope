@@ -1,0 +1,156 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-16T00:52:54-0800",
+ "calibrations": [
+  {
+   "file": "l3cal1.json",
+   "sha256": "a58525cc1bd4ea111289181f612590d1572c07fabbb7c1dde8881ecd6cc8007f"
+  },
+  {
+   "file": "l3cal2.json",
+   "sha256": "561371bf5957e5282231a448c3566d6fe3d98b44b8189570e4c624d35a5316d1"
+  },
+  {
+   "file": "l3cal3.json",
+   "sha256": "c2004770ac2cb44c3f3352c78e213fedf7a89b24e43cd66f8b779a67fed0654e"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 1024,
+  "max_num_batched_tokens": 8192
+ },
+ "model": "l3 from RTX5090, m1 -> RTX5880ADA",
+ "scenarios": [
+  {
+   "key": "R1",
+   "input_len": 512,
+   "output_len": 1024,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.04,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "512 in / 1024 out tokens (lognormal)",
+   "predicted": 1.5901613438516176,
+   "interval_80": [
+    1.3913911758701654,
+    1.8173272501161342
+   ]
+  },
+  {
+   "key": "R2",
+   "input_len": 2048,
+   "output_len": 128,
+   "dist": "fixed",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "2048 in / 128 out tokens (fixed)",
+   "predicted": 2.915295797061299,
+   "interval_80": [
+    2.550883822428637,
+    3.331766625212913
+   ]
+  },
+  {
+   "key": "R3",
+   "input_len": 1024,
+   "output_len": 512,
+   "dist": "lognormal",
+   "slo_ttft": 1.5,
+   "slo_tpot": 0.05,
+   "burstiness": 2.0,
+   "target": 0.9,
+   "workload": "1024 in / 512 out tokens (lognormal), bursty arrivals (CV 2)",
+   "predicted": 2.5820815936446744,
+   "interval_80": [
+    2.25932139443909,
+    2.9509503927367704
+   ]
+  },
+  {
+   "key": "R4",
+   "input_len": 384,
+   "output_len": 192,
+   "dist": "lognormal",
+   "slo_ttft": 0.5,
+   "slo_tpot": 0.025,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "384 in / 192 out tokens (lognormal)",
+   "predicted": 3.26063386668564,
+   "interval_80": [
+    2.853054633349935,
+    3.7264387047835883
+   ]
+  },
+  {
+   "key": "R5",
+   "input_len": 6144,
+   "output_len": 256,
+   "dist": "fixed",
+   "slo_ttft": 4.0,
+   "slo_tpot": 0.06,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "6144 in / 256 out tokens (fixed)",
+   "predicted": 0.8023758223241627,
+   "interval_80": [
+    0.7020788445336423,
+    0.9170009397990431
+   ]
+  },
+  {
+   "key": "R6",
+   "input_len": 256,
+   "output_len": 768,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.035,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "256 in / 768 out tokens (lognormal)",
+   "predicted": 2.5538954916404766,
+   "interval_80": [
+    2.2346585551854172,
+    2.918737704731973
+   ]
+  },
+  {
+   "key": "R7",
+   "input_len": 1536,
+   "output_len": 384,
+   "dist": "lognormal",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.045,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "1536 in / 384 out tokens (lognormal)",
+   "predicted": 2.241121675920923,
+   "interval_80": [
+    1.9609814664308076,
+    2.5612819153381974
+   ]
+  },
+  {
+   "key": "R8",
+   "input_len": 768,
+   "output_len": 96,
+   "dist": "fixed",
+   "slo_ttft": 0.4,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "768 in / 96 out tokens (fixed)",
+   "predicted": 4.2243680144745,
+   "interval_80": [
+    3.6963220126651875,
+    4.827849159399428
+   ]
+  }
+ ],
+ "predictions_sha256": "d11db8a39d6bdf1c784872fb9a0d3c3da7e1df3ba7c12a24b94a223e42b153d8"
+}

@@ -1,0 +1,194 @@
+[
+ {
+  "window": 511,
+  "ctx": 512,
+  "decode_share": 0.1,
+  "one_call_ms": 0.818943977355957,
+  "split_ms": 0.8023999929428101,
+  "pure_decode_ms": 7.201087951660156
+ },
+ {
+  "window": 511,
+  "ctx": 512,
+  "decode_share": 0.2,
+  "one_call_ms": 1.5458240509033203,
+  "split_ms": 1.514016032218933,
+  "pure_decode_ms": 7.201087951660156
+ },
+ {
+  "window": 511,
+  "ctx": 512,
+  "decode_share": 0.3,
+  "one_call_ms": 2.285183906555176,
+  "split_ms": 2.2544960975646973,
+  "pure_decode_ms": 7.201087951660156
+ },
+ {
+  "window": 511,
+  "ctx": 512,
+  "decode_share": 0.5,
+  "one_call_ms": 3.66595196723938,
+  "split_ms": 3.6349759101867676,
+  "pure_decode_ms": 7.201087951660156
+ },
+ {
+  "window": 511,
+  "ctx": 512,
+  "decode_share": 0.7,
+  "one_call_ms": 5.083615779876709,
+  "split_ms": 5.065055847167969,
+  "pure_decode_ms": 7.201087951660156
+ },
+ {
+  "window": 511,
+  "ctx": 512,
+  "decode_share": 0.9,
+  "one_call_ms": 6.514272212982178,
+  "split_ms": 6.514272212982178,
+  "pure_decode_ms": 7.201087951660156
+ },
+ {
+  "window": 511,
+  "ctx": 2048,
+  "decode_share": 0.1,
+  "one_call_ms": 0.8230400085449219,
+  "split_ms": 0.8027200102806091,
+  "pure_decode_ms": 7.253664016723633
+ },
+ {
+  "window": 511,
+  "ctx": 2048,
+  "decode_share": 0.2,
+  "one_call_ms": 1.5380799770355225,
+  "split_ms": 1.5055359601974487,
+  "pure_decode_ms": 7.253664016723633
+ },
+ {
+  "window": 511,
+  "ctx": 2048,
+  "decode_share": 0.3,
+  "one_call_ms": 2.280832052230835,
+  "split_ms": 2.2441599369049072,
+  "pure_decode_ms": 7.253664016723633
+ },
+ {
+  "window": 511,
+  "ctx": 2048,
+  "decode_share": 0.5,
+  "one_call_ms": 3.6931519508361816,
+  "split_ms": 3.6716160774230957,
+  "pure_decode_ms": 7.253664016723633
+ },
+ {
+  "window": 511,
+  "ctx": 2048,
+  "decode_share": 0.7,
+  "one_call_ms": 5.129439830780029,
+  "split_ms": 5.105152130126953,
+  "pure_decode_ms": 7.253664016723633
+ },
+ {
+  "window": 511,
+  "ctx": 2048,
+  "decode_share": 0.9,
+  "one_call_ms": 6.559360027313232,
+  "split_ms": 6.561888217926025,
+  "pure_decode_ms": 7.253664016723633
+ },
+ {
+  "window": -1,
+  "ctx": 512,
+  "decode_share": 0.1,
+  "one_call_ms": 0.9719679951667786,
+  "split_ms": 0.44918400049209595,
+  "pure_decode_ms": 1.8450239896774292
+ },
+ {
+  "window": -1,
+  "ctx": 512,
+  "decode_share": 0.2,
+  "one_call_ms": 1.6733759641647339,
+  "split_ms": 0.5924479961395264,
+  "pure_decode_ms": 1.8450239896774292
+ },
+ {
+  "window": -1,
+  "ctx": 512,
+  "decode_share": 0.3,
+  "one_call_ms": 2.3830718994140625,
+  "split_ms": 0.7387840151786804,
+  "pure_decode_ms": 1.8450239896774292
+ },
+ {
+  "window": -1,
+  "ctx": 512,
+  "decode_share": 0.5,
+  "one_call_ms": 3.7512640953063965,
+  "split_ms": 1.0306240320205688,
+  "pure_decode_ms": 1.8450239896774292
+ },
+ {
+  "window": -1,
+  "ctx": 512,
+  "decode_share": 0.7,
+  "one_call_ms": 5.142560005187988,
+  "split_ms": 1.34716796875,
+  "pure_decode_ms": 1.8450239896774292
+ },
+ {
+  "window": -1,
+  "ctx": 512,
+  "decode_share": 0.9,
+  "one_call_ms": 6.514175891876221,
+  "split_ms": 1.6768640279769897,
+  "pure_decode_ms": 1.8450239896774292
+ },
+ {
+  "window": -1,
+  "ctx": 2048,
+  "decode_share": 0.1,
+  "one_call_ms": 3.0519039630889893,
+  "split_ms": 0.9918079972267151,
+  "pure_decode_ms": 7.282015800476074
+ },
+ {
+  "window": -1,
+  "ctx": 2048,
+  "decode_share": 0.2,
+  "one_call_ms": 5.899648189544678,
+  "split_ms": 1.6665279865264893,
+  "pure_decode_ms": 7.282015800476074
+ },
+ {
+  "window": -1,
+  "ctx": 2048,
+  "decode_share": 0.3,
+  "one_call_ms": 8.84659194946289,
+  "split_ms": 2.3885440826416016,
+  "pure_decode_ms": 7.282015800476074
+ },
+ {
+  "window": -1,
+  "ctx": 2048,
+  "decode_share": 0.5,
+  "one_call_ms": 14.611743927001953,
+  "split_ms": 3.7243518829345703,
+  "pure_decode_ms": 7.282015800476074
+ },
+ {
+  "window": -1,
+  "ctx": 2048,
+  "decode_share": 0.7,
+  "one_call_ms": 20.433088302612305,
+  "split_ms": 5.160128116607666,
+  "pure_decode_ms": 7.282015800476074
+ },
+ {
+  "window": -1,
+  "ctx": 2048,
+  "decode_share": 0.9,
+  "one_call_ms": 26.279199600219727,
+  "split_ms": 6.552608013153076,
+  "pure_decode_ms": 7.282015800476074
+ }
+]

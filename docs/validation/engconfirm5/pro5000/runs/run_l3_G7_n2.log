@@ -1,0 +1,21 @@
+G7 seed 1: 208 in / 224 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.34 req/s,       75 tok/s
+  concurrency    2:   0.63 req/s,      140 tok/s
+  concurrency    4:   1.24 req/s,      277 tok/s
+  concurrency    8:   2.39 req/s,      535 tok/s
+  concurrency   16:   4.48 req/s,    1,003 tok/s
+  concurrency   32:   8.10 req/s,    1,816 tok/s
+  concurrency   64:  13.32 req/s,    2,984 tok/s
+  concurrency  128:  18.69 req/s,    4,187 tok/s
+  concurrency  256:  21.65 req/s,    4,849 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     6.49 req/s: attainment  100%, goodput   6.49 req/s (passed after 14s)
+    10.82 req/s: attainment  100%, goodput  10.82 req/s (passed after 15s)
+    15.15 req/s: attainment   17%, goodput   2.53 req/s (failed after 21s)
+    12.99 req/s: attainment  100%, goodput  12.99 req/s (passed after 17s)
+    14.07 req/s: attainment   28%, goodput   3.96 req/s (failed after 29s)
+  confirming 12.99 req/s with a 31s minimum window
+    12.99 req/s: attainment   92%, goodput  11.89 req/s (undecided after 90s)
+  sustains 12.99 req/s -> /data/yifan/engconfirm5/pro5000/runs/noise/l3/r2/G7_s1.json
+measured -> /data/yifan/engconfirm5/pro5000/runs/noise/l3/r2; now: kvscope validate score /data/yifan/engconfirm5/pro5000/plan_A_l3.json /data/yifan/engconfirm5/pro5000/runs/noise/l3/r2

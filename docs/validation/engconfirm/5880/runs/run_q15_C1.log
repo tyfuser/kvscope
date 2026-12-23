@@ -1,0 +1,31 @@
+C1 seed 1: 256 in / 512 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.43 req/s,      229 tok/s
+  concurrency    2:   0.98 req/s,      425 tok/s
+  concurrency    4:   1.36 req/s,      708 tok/s
+  concurrency    8:   2.18 req/s,    1,216 tok/s
+  concurrency   16:   4.22 req/s,    2,166 tok/s
+  concurrency   32:   7.31 req/s,    3,977 tok/s
+  concurrency   64:  11.95 req/s,    6,003 tok/s
+  concurrency  128:  15.22 req/s,    7,787 tok/s
+  concurrency  256:  16.38 req/s,    8,607 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     4.91 req/s: attainment  100%, goodput   4.91 req/s (passed after 15s)
+     8.19 req/s: attainment  100%, goodput   8.19 req/s (passed after 16s)
+    11.47 req/s: attainment  100%, goodput  11.47 req/s (passed after 17s)
+    13.92 req/s: attainment  100%, goodput  13.92 req/s (passed after 16s)
+    16.38 req/s: attainment  100%, goodput  16.38 req/s (passed after 28s)
+    18.84 req/s: attainment  100%, goodput  18.84 req/s (passed after 35s)
+    24.49 req/s: attainment    0%, goodput   0.00 req/s (failed after 68s)
+    21.66 req/s: attainment    5%, goodput   1.11 req/s (failed after 67s)
+    20.25 req/s: attainment   38%, goodput   7.74 req/s (failed after 57s)
+  confirming 18.84 req/s with a 35s minimum window
+    18.84 req/s: attainment   90%, goodput  16.93 req/s (failed after 81s)
+  confirming 16.38 req/s with a 30s minimum window
+    16.38 req/s: attainment  100%, goodput  16.38 req/s (passed after 50s)
+  narrowing 16.38-18.84 req/s with a 30s minimum window
+    17.61 req/s: attainment  100%, goodput  17.61 req/s (passed after 53s)
+  narrowing 17.61-18.84 req/s with a 37s minimum window
+    18.22 req/s: attainment  100%, goodput  18.22 req/s (passed after 62s)
+  sustains 18.22 req/s -> /data/yifan/engconfirm/5880/runs/q15/C1_s1.json
+measured -> /data/yifan/engconfirm/5880/runs/q15; now: kvscope validate score /data/yifan/engconfirm/5880/plan_A_q15.json /data/yifan/engconfirm/5880/runs/q15

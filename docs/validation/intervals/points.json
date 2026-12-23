@@ -1,0 +1,442 @@
+{
+ "note": "Every pre-registered check of the twin as it now is, by round, in time order. Transfer predictions (--tp, --gpu) are excluded.",
+ "rounds": [
+  {
+   "source": "holdout-4 (2026-12-11)",
+   "points": [
+    {
+     "key": "BK",
+     "model": "7B",
+     "scenario": "512/512 lognormal",
+     "predicted": 8.29,
+     "measured": 8.16
+    },
+    {
+     "key": "BL",
+     "model": "7B",
+     "scenario": "1024/128, 4096-token budget",
+     "predicted": 7.36,
+     "measured": 7.81
+    }
+   ]
+  },
+  {
+   "source": "burst-prereg CV 1 (2026-12-14)",
+   "points": [
+    {
+     "key": "U1",
+     "model": "7B",
+     "scenario": "1024/256 lognormal",
+     "predicted": 7.22,
+     "measured": 7.1
+    },
+    {
+     "key": "U2",
+     "model": "7B",
+     "scenario": "512/512 lognormal",
+     "predicted": 8.29,
+     "measured": 7.83
+    }
+   ]
+  },
+  {
+   "source": "knobs-prereg (2026-12-14)",
+   "points": [
+    {
+     "key": "K1",
+     "model": "7B",
+     "scenario": "1024/256 lognormal, batch cap 256",
+     "predicted": 7.61,
+     "measured": 6.89
+    },
+    {
+     "key": "K2",
+     "model": "7B",
+     "scenario": "512/256 lognormal",
+     "predicted": 12.35,
+     "measured": 12.34
+    },
+    {
+     "key": "K3",
+     "model": "7B",
+     "scenario": "1024/256 lognormal, TPOT 60 ms",
+     "predicted": 8.29,
+     "measured": 7.38
+    },
+    {
+     "key": "K4",
+     "model": "7B",
+     "scenario": "1024/256 lognormal, 4096-token budget",
+     "predicted": 7.22,
+     "measured": 6.83
+    }
+   ]
+  },
+  {
+   "source": "arrival-cost confirmation (2026-12-15)",
+   "points": [
+    {
+     "key": "C1",
+     "model": "Llama-3-8B",
+     "scenario": "256/128 lognormal, TTFT 0.5 s",
+     "predicted": 18.94,
+     "measured": 20.36
+    },
+    {
+     "key": "C2",
+     "model": "Llama-3-8B",
+     "scenario": "128/512 lognormal",
+     "predicted": 8.95,
+     "measured": 10.59
+    },
+    {
+     "key": "C3",
+     "model": "Llama-3-8B",
+     "scenario": "512/256 lognormal, burst CV 1.5",
+     "predicted": 8.24,
+     "measured": 8.78
+    },
+    {
+     "key": "C4",
+     "model": "Llama-3-8B",
+     "scenario": "1024/128",
+     "predicted": 5.89,
+     "measured": 6.22
+    },
+    {
+     "key": "C5",
+     "model": "0.5B",
+     "scenario": "256/128 lognormal, TPOT 15 ms",
+     "predicted": 132.47,
+     "measured": 139.02
+    },
+    {
+     "key": "C6",
+     "model": "0.5B",
+     "scenario": "128/512 lognormal",
+     "predicted": 46.44,
+     "measured": 49.14
+    },
+    {
+     "key": "C7",
+     "model": "0.5B",
+     "scenario": "512/64, TTFT 0.3 s",
+     "predicted": 156.82,
+     "measured": 153.75
+    },
+    {
+     "key": "C8",
+     "model": "0.5B",
+     "scenario": "1024/256 lognormal",
+     "predicted": 46.44,
+     "measured": 51.1
+    }
+   ]
+  },
+  {
+   "source": "Vidur rematch (2026-12-15)",
+   "points": [
+    {
+     "key": "R1",
+     "model": "Llama-3-8B",
+     "scenario": "512/1024 lognormal, TTFT 1 s, TPOT 40 ms",
+     "predicted": 2.88,
+     "measured": 3.46
+    },
+    {
+     "key": "R2",
+     "model": "Llama-3-8B",
+     "scenario": "2048/128, TTFT 2 s, TPOT 50 ms",
+     "predicted": 3.84,
+     "measured": 4.49
+    },
+    {
+     "key": "R3",
+     "model": "Llama-3-8B",
+     "scenario": "1024/512 lognormal, burst CV 2, TTFT 1.5 s, TPOT 50 ms",
+     "predicted": 3.23,
+     "measured": 4.31
+    },
+    {
+     "key": "R4",
+     "model": "Llama-3-8B",
+     "scenario": "384/192 lognormal, TTFT 0.5 s, TPOT 25 ms",
+     "predicted": 10.45,
+     "measured": 10.27
+    },
+    {
+     "key": "R5",
+     "model": "Llama-3-8B",
+     "scenario": "6144/256, TTFT 4 s, TPOT 60 ms",
+     "predicted": 1.08,
+     "measured": 1.26
+    },
+    {
+     "key": "R6",
+     "model": "Llama-3-8B",
+     "scenario": "256/768 lognormal, TTFT 1 s, TPOT 35 ms",
+     "predicted": 4.74,
+     "measured": 5.25
+    },
+    {
+     "key": "R7",
+     "model": "Llama-3-8B",
+     "scenario": "1536/384 lognormal, TTFT 2 s, TPOT 45 ms",
+     "predicted": 3.47,
+     "measured": 3.46
+    },
+    {
+     "key": "R8",
+     "model": "Llama-3-8B",
+     "scenario": "768/96, TTFT 0.4 s, TPOT 30 ms",
+     "predicted": 8.58,
+     "measured": 8.63
+    }
+   ]
+  },
+  {
+   "source": "calibrate fix H3b (2026-12-15)",
+   "points": [
+    {
+     "key": "V1",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V1",
+     "predicted": 5.779,
+     "measured": 5.216
+    },
+    {
+     "key": "V2",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V2",
+     "predicted": 11.488,
+     "measured": 11.541
+    },
+    {
+     "key": "V3",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V3",
+     "predicted": 3.178,
+     "measured": 3.127
+    },
+    {
+     "key": "V4",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V4",
+     "predicted": 7.902,
+     "measured": 7.887
+    },
+    {
+     "key": "V5",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V5",
+     "predicted": 1.751,
+     "measured": 2.002
+    },
+    {
+     "key": "V6",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V6",
+     "predicted": 4.969,
+     "measured": 4.943
+    },
+    {
+     "key": "V7",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V7",
+     "predicted": 4.181,
+     "measured": 4.322
+    },
+    {
+     "key": "V8",
+     "model": "Llama-3-8B",
+     "scenario": "rematch V8",
+     "predicted": 7.114,
+     "measured": 6.828
+    }
+   ]
+  },
+  {
+   "source": "TP=2 own calibrations (2026-12-15)",
+   "points": [
+    {
+     "key": "R2",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R2",
+     "predicted": 7.705111618292339,
+     "measured": 8.331
+    },
+    {
+     "key": "R4",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R4",
+     "predicted": 23.20322586192978,
+     "measured": 23.965
+    },
+    {
+     "key": "R6",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R6",
+     "predicted": 10.059687363807358,
+     "measured": 9.852
+    },
+    {
+     "key": "R8",
+     "model": "Llama-3-8B TP2",
+     "scenario": "R8",
+     "predicted": 17.96882810856515,
+     "measured": 19.0685
+    }
+   ]
+  },
+  {
+   "source": "prefix caching (2026-12-15)",
+   "points": [
+    {
+     "key": "P1",
+     "model": "Llama-3-8B",
+     "scenario": "P1",
+     "predicted": 8.911125856121494,
+     "measured": 10.421
+    },
+    {
+     "key": "P2",
+     "model": "Llama-3-8B",
+     "scenario": "P2",
+     "predicted": 7.556984181906955,
+     "measured": 7.4990000000000006
+    },
+    {
+     "key": "P3",
+     "model": "Llama-3-8B",
+     "scenario": "P3",
+     "predicted": 3.2724260016781774,
+     "measured": 4.181
+    },
+    {
+     "key": "P4",
+     "model": "Llama-3-8B",
+     "scenario": "P4",
+     "predicted": 11.415559920260218,
+     "measured": 12.086500000000001
+    }
+   ]
+  },
+  {
+   "source": "RTX 5090 (2026-12-16)",
+   "points": [
+    {
+     "key": "L3R1",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R1",
+     "predicted": 2.999763947796793,
+     "measured": 3.1225
+    },
+    {
+     "key": "L3R2",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R2",
+     "predicted": 3.6758673356822364,
+     "measured": 3.73
+    },
+    {
+     "key": "L3R3",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R3",
+     "predicted": 3.7799048986850474,
+     "measured": 4.817
+    },
+    {
+     "key": "L3R4",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R4",
+     "predicted": 12.619744146453986,
+     "measured": 11.614
+    },
+    {
+     "key": "L3R5",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R5",
+     "predicted": 1.0258148987581839,
+     "measured": 1.1275
+    },
+    {
+     "key": "L3R6",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R6",
+     "predicted": 5.787090399901016,
+     "measured": 6.228
+    },
+    {
+     "key": "L3R7",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R7",
+     "predicted": 3.595159669629334,
+     "measured": 3.3535
+    },
+    {
+     "key": "L3R8",
+     "model": "Llama-3-8B",
+     "scenario": "RTX 5090, rematch R8",
+     "predicted": 8.907723957315994,
+     "measured": 8.526
+    },
+    {
+     "key": "Q7R2",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R2",
+     "predicted": 4.585490326712467,
+     "measured": 4.0975
+    },
+    {
+     "key": "Q7R4",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R4",
+     "predicted": 16.027858507880335,
+     "measured": 13.712
+    },
+    {
+     "key": "Q7R6",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R6",
+     "predicted": 8.545827213272478,
+     "measured": 8.0875
+    },
+    {
+     "key": "Q7R8",
+     "model": "Qwen2.5-7B",
+     "scenario": "RTX 5090, rematch R8",
+     "predicted": 10.640862508398648,
+     "measured": 10.091999999999999
+    },
+    {
+     "key": "Q15R1",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R1",
+     "predicted": 13.808604419251594,
+     "measured": 13.4345
+    },
+    {
+     "key": "Q15R3",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R3",
+     "predicted": 18.601611536914838,
+     "measured": 17.320999999999998
+    },
+    {
+     "key": "Q15R5",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R5",
+     "predicted": 5.79508644480067,
+     "measured": 5.35
+    },
+    {
+     "key": "Q15R7",
+     "model": "Qwen2.5-1.5B",
+     "scenario": "RTX 5090, rematch R7",
+     "predicted": 16.851220658640557,
+     "measured": 14.665
+    }
+   ]
+  }
+ ]
+}

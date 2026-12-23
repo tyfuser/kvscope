@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
+from kvscope import net as _net
 from kvscope.scraper import MetricsScraper
 
 # (KV memory flag, batch-size cap flag, prefill chunk flag) per engine.
@@ -86,12 +87,19 @@ class Workload:
         seed: int = 0,
         burstiness: float = 1.0,
         trace: Optional[str] = None,
+        prefix_len: int = 0,
+        prefix_groups: int = 1,
     ):
         if dist not in ("fixed", "lognormal"):
             raise ValueError(f"unknown length distribution: {dist}")
         if not burstiness > 0:
             raise ValueError("burstiness (the CV of inter-arrival times) must be positive")
         self.burstiness = burstiness
+        # Shared prefixes: every prompt starts with one of `prefix_groups` fixed texts of
+        # `prefix_len` tokens (a system prompt, a few-shot block), then its own text.
+        if prefix_len < 0 or prefix_groups < 1:
+            raise ValueError("prefix length must be >= 0 and prefix groups >= 1")
+        self.prefix_len, self.prefix_groups = prefix_len, prefix_groups
         self.input_len = input_len
         self.output_len = output_len
         self.dist = dist
@@ -126,7 +134,11 @@ class Workload:
                     f"{self.output_len} out, arrivals CV {cv:.1f}, recorded at {self.trace_rate:.2f} req/s)")  # fmt: skip
         if self.rows:
             return f"dataset ({len(self.rows)} rows){bursty}"
-        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist}){bursty}"
+        pre = ""
+        if self.prefix_len:
+            groups = f", {self.prefix_groups} of them" if self.prefix_groups > 1 else ""
+            pre = f", shared {self.prefix_len}-token prefix{groups}"
+        return f"{self.input_len} in / {self.output_len} out tokens ({self.dist}){pre}{bursty}"
 
     def _cur(self, rng: random.Random) -> List[int]:
         # Each rate level has its own rng: it replays the trace from its own random start.
@@ -168,9 +180,21 @@ class Workload:
             return rng.choice(self.rows)
         n_in = max(8, self._length(self.input_len, rng))
         n_out = max(2, self._length(self.output_len, rng))
+        if self.prefix_len:
+            g = rng.randrange(self.prefix_groups)
+            own = max(8, n_in - self.prefix_len)
+            head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
+            body = " ".join(rng.choice(_WORDS) for _ in range(own - 8))
+            return f"{shared_prefix(g, self.prefix_len)} {head} {body}", n_out
         head = " ".join(str(rng.randint(0, 10**9)) for _ in range(4))
         body = " ".join(rng.choice(_WORDS) for _ in range(n_in - 8))
         return f"{head} {body}", n_out
+
+
+def shared_prefix(group: int, n_tokens: int) -> str:
+    """The same text for the same group, about n_tokens long, different across groups from its first token."""
+    r = random.Random(group * 1_000_033 + 17)
+    return f"p{group} " + " ".join(r.choice(_WORDS) for _ in range(max(1, n_tokens - 1)))
 
 
 @dataclass
@@ -292,16 +316,43 @@ def _base_url(url: str) -> str:
 
 def _get_json(url: str, timeout: float = 5.0) -> Dict[str, object]:
     req = urllib.request.Request(url, headers=_UA)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _net.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     return data if isinstance(data, dict) else {}
+
+
+def _connect_hint(exc: BaseException) -> str:
+    """One line on what to try, for the usual reasons a server cannot be reached."""
+    reason = getattr(exc, "reason", exc)
+    text = str(reason).lower()
+    if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+        return "\n  hint: this is not an OpenAI-compatible server; give the base URL (http://host:port), not a path"
+    if isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
+        return "\n  hint: the server wants an API key; kvscope sends none, so serve without --api-key to measure it"
+    if "refused" in text:
+        return (
+            "\n  hint: nothing listens there. Is the server up and its port right? A vLLM server in docker "
+            "needs --network host or -p PORT:PORT"
+        )
+    if "timed out" in text or isinstance(reason, TimeoutError):
+        return "\n  hint: no answer; a firewall, a wrong host, or a server still loading the model (wait and retry)"
+    if "nodename nor servname" in text or "name or service not known" in text:
+        return "\n  hint: the host name does not resolve; check the URL"
+    if "closed connection" in text or "connection reset" in text:
+        return (
+            "\n  hint: the connection was cut without an answer: not an HTTP server, or a VPN / proxy in "
+            "TUN mode intercepting the address"
+        )
+    if isinstance(exc, ValueError):
+        return "\n  hint: the answer was not JSON; is this a vLLM / SGLang server?"
+    return ""
 
 
 def fetch_model(base_url: str) -> str:
     try:
         data = _get_json(base_url + "/v1/models")
     except (urllib.error.URLError, OSError, ValueError) as exc:
-        raise ConnectionError(f"could not list models at {base_url}/v1/models: {exc}") from exc
+        raise ConnectionError(f"could not list models at {base_url}/v1/models: {exc}{_connect_hint(exc)}") from exc
     models = data.get("data") or []
     if not isinstance(models, list) or not models:
         raise ConnectionError(f"{base_url}/v1/models lists no models")
@@ -351,7 +402,7 @@ def stream_completion(
     usage_tokens: Optional[int] = None
     prompt_tokens = 0
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _net.urlopen(req, timeout=timeout) as resp:
             for raw in resp:
                 line = raw.decode("utf-8", errors="replace").strip()
                 if not line.startswith("data:"):
@@ -1090,6 +1141,7 @@ class TuneConfig:
     min_duration: float = 10.0
     max_duration: float = 90.0
     confirm: int = 2  # adaptive: long re-runs of the answer before reporting it (0 = off)
+    confirm_requests: int = 150  # adaptive: a confirmation window holds at least this many arrivals (0 = off)
     max_concurrency: int = 256
     probe_requests: int = 0  # per concurrency level; 0 = max(8, 3 * concurrency)
     rate_fractions: Tuple[float, ...] = (0.3, 0.5, 0.7, 0.85, 1.0, 1.15)
@@ -1099,6 +1151,18 @@ class TuneConfig:
     timeout: float = 300.0
     client_procs: int = 1  # processes sending open-loop requests (see RequestPool)
     power_gpus: Optional[List[int]] = None  # sample GPU power with nvidia-smi ([] = every GPU)
+
+
+def confirm_window(rate: float, e2e_p50: float, cfg: TuneConfig) -> float:
+    """Minimum window for a confirmation re-run: three minimum windows, six request lifetimes,
+    and, with `confirm_requests`, that many arrivals; never past `max_duration`.
+
+    Near a KV-memory limit with heavy-tailed outputs, whether a window meets the SLO depends on
+    a few long requests, so a window of a few dozen arrivals passes rates that do not hold."""
+    w = max(3 * cfg.min_duration, 6 * e2e_p50)
+    if cfg.confirm_requests and rate > 0:
+        w = max(w, cfg.confirm_requests / rate)
+    return min(cfg.max_duration, w)
 
 
 @dataclass
@@ -1539,7 +1603,7 @@ def _sweep_inner(cfg, report, workload, client, pool, rates, say, scraper, power
         if cfg.adaptive:
 
             def long_window(lv: RateLevel) -> float:
-                return min(cfg.max_duration, max(3 * cfg.min_duration, 6 * lv.e2e_p50))
+                return confirm_window(lv.rate, lv.e2e_p50, cfg)
 
             confirms = rebisects = 0
             reopened = False  # a confirmation failed, so the gap above the candidate is unnarrowed

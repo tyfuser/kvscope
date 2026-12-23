@@ -91,3 +91,26 @@ scenarios, MAE was 6.9% against 12.6%, closer in 7 of 8.
 
 The calibration-to-calibration spread is itself large. On the same servers, fresh
 calibrations moved Llama's MAE from 9.8% to 7.8% with no model change.
+
+## 2026-12-15: decode context counted twice? (not adopted)
+
+The decode table is measured with short prompts: about 150 tokens of context per
+sequence (`ctx_short`). The simulator charges `ctx_cost` on each sequence's full context,
+so in principle it counts those ~150 tokens twice: about 1.3 ms at batch 90.
+
+Charging only context beyond `ctx_short`:
+
+| calibrations | before | after | Llama | signed mean error |
+|---|---|---|---|---|
+| original | 7.6% | 7.4% | 7.3% → 4.8% (8/8 within 15%) | −3.5% → −1.3% |
+| fresh (12-15) | 7.1% | 7.5% | 6.8% → 5.6% | |
+
+It fixes most of the twin's low bias, and Llama's decode-heavy V4 goes from −16% to −7%.
+
+It also pushes 7B/1.5B Qwen scenarios over the truth: BT +5% → +12%, BG +6% → +11%,
+BK +2% → +8%. Over-prediction is the costly direction (too few replicas), and the change
+does not help every set, so it is not adopted.
+
+The likely reason: on Qwen, the decode table's large-batch points (384 output tokens) and
+the batch-32 context points disagree about how much context costs. A per-batch context
+cost would need a large-batch long-context calibration point. That is the next experiment.

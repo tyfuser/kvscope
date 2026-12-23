@@ -1,0 +1,10 @@
+
+kvscope headroom · fleet of 3 replicas
+  vllm-r0                        2.77 req/s  capacity    7.61  headroom  +64%  OK
+  vllm-r1                        7.00 req/s  capacity    6.35  headroom  -10%  OVER
+  vllm-r2                        1.77 req/s  capacity    7.88  headroom  +78%  OK
+  fleet      11.55 req/s of 21.8 sustainable (80% interval 18.7-25.5)
+  headroom   +47%
+  replicas   2 needed for this traffic with 20% spare (3 if capacity is at the interval's low end); running 3
+OK: room to grow.
+  - vllm-r1 is near capacity while the fleet is not: the load is unevenly spread (router, session affinity, or one slow replica)

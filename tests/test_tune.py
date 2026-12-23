@@ -356,7 +356,14 @@ def test_t_quantile_is_conservative_and_monotone():
 
 def _adaptive_cfg():
     return TuneConfig(
-        slo_ttft=0.2, slo_tpot=0.05, warmup=0.3, min_duration=1.5, max_duration=8.0, max_concurrency=16, bisect_steps=0
+        slo_ttft=0.2,
+        slo_tpot=0.05,
+        warmup=0.3,
+        min_duration=1.5,
+        max_duration=8.0,
+        max_concurrency=16,
+        bisect_steps=0,
+        confirm_requests=0,  # window-length logic on its own; the arrivals floor is tested below
     )
 
 
@@ -581,3 +588,60 @@ def test_power_sampler_window_mean():
     p.samples = [(10.0, 200.0), (11.0, 300.0), (12.0, 400.0), (20.0, 900.0)]
     assert p.mean_watts(10.5, 12.5) == pytest.approx(350.0)
     assert p.mean_watts(13, 14) is None and p.available()
+
+
+def test_confirmation_window_counts_arrivals_when_asked():
+    from kvscope.tune import TuneConfig, confirm_window
+
+    assert TuneConfig().confirm_requests == 150  # default since docs/validation/window (H1, H3 hold)
+    cfg = TuneConfig(confirm_requests=0)
+    assert confirm_window(2.0, 3.3, cfg) == 30.0  # three minimum windows
+    assert confirm_window(2.0, 8.0, cfg) == 48.0  # six request lifetimes
+    on = TuneConfig(confirm_requests=150)
+    assert confirm_window(2.2, 3.3, on) == 150 / 2.2  # a KV-bound, low-rate server: about 68 s
+    assert confirm_window(50.0, 0.5, on) == 30.0  # a fast server: unchanged
+    assert confirm_window(1.0, 3.0, on) == 90.0  # never past max_duration
+
+
+def test_server_requests_bypass_system_proxies(monkeypatch):
+    """A proxy set on the laptop must not sit between kvscope and the server it measures."""
+    import http.server
+    import threading
+
+    import pytest
+
+    from kvscope import net
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"data":[{"id":"m"}]}')
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")  # nothing listens: a proxied request fails
+    monkeypatch.setenv("NO_PROXY", "")
+    monkeypatch.delenv("KVSCOPE_USE_PROXY", raising=False)
+    url = f"http://127.0.0.1:{srv.server_port}/v1/models"
+    try:
+        import urllib.request
+
+        with pytest.raises(OSError):  # plain urllib goes to the dead proxy: the test is meaningful
+            urllib.request.build_opener().open(url, timeout=5)  # a fresh opener reads the env now
+        with net.urlopen(url, timeout=5) as r:
+            assert b'"m"' in r.read()
+    finally:
+        srv.shutdown()
+
+
+def test_connection_errors_carry_a_hint():
+    import pytest
+
+    from kvscope.tune import fetch_model
+
+    with pytest.raises(ConnectionError, match="hint: nothing listens"):
+        fetch_model("http://127.0.0.1:9")

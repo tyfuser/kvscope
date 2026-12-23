@@ -143,6 +143,8 @@ class LiveWorkload:
     burstiness: Optional[float]
     ttft_ok: Optional[float]  # share of finished requests that met the TTFT SLO
     tpot_ok: Optional[float]
+    ttft_mean: Optional[float] = None  # s, from the histograms' _sum / _count
+    tpot_mean: Optional[float] = None
 
     @property
     def dist(self) -> str:
@@ -183,6 +185,8 @@ def infer_workload(samples: Sequence[Sample], slo_ttft: float, slo_tpot: float) 
         burstiness=arrival_burstiness(samples),
         ttft_ok=fraction_below(hb.get(_TTFT, []), slo_ttft, mean_of(_TTFT)),
         tpot_ok=fraction_below(tpot, slo_tpot, mean_of(tpot_name) if tpot_name else None),
+        ttft_mean=mean_of(_TTFT),
+        tpot_mean=mean_of(tpot_name) if tpot_name else None,
     )
 
 
@@ -196,6 +200,7 @@ class Headroom:
     notes: List[str] = field(default_factory=list)
     slo_ttft: float = 0.0
     slo_tpot: float = 0.0
+    decode_correction: Optional[float] = None  # live / simulated mean TPOT, applied (--online)
 
     def to_dict(self) -> Dict[str, object]:
         d = asdict(self)
@@ -230,33 +235,77 @@ class CapacityModel:
     """The twin's capacity for a live workload, cached by rounded workload (a prediction takes seconds)."""
 
     def __init__(self, models, spec, slo_ttft: float, slo_tpot: float, target: float = 0.9, factor: float = 1.0,
-                 points=None):  # fmt: skip
+                 points=None, online: bool = False):  # fmt: skip
         from kvscope.validation import BUILTIN
 
         self.models, self.spec, self.factor = list(models), spec, factor
         self.slo_ttft, self.slo_tpot, self.target = slo_ttft, slo_tpot, target
         self.points = BUILTIN if points is None else points
         self._cache: Dict[tuple, float] = {}
+        # Online correction: the calibration drifts (another GPU of the same type, a driver,
+        # thermal state, a co-tenant). Each window compares the live mean TPOT with what the
+        # twin simulates for the same traffic at the same rate, and scales decode by the
+        # ratio, smoothed over windows and kept within [0.67, 1.5].
+        self.online = online
+        self.decode_corr: Optional[float] = None
+
+    def _workload(self, w: LiveWorkload):
+        from kvscope.tune import Workload
+
+        b = round(w.burstiness or 1.0, 1)
+        return Workload(max(8, int(w.input_len)), max(2, int(w.output_len)), w.dist, burstiness=b), b
+
+    def _scaled(self, c: float):
+        import dataclasses
+
+        return [dataclasses.replace(m, decode_scale=m.decode_scale * c) for m in self.models]
+
+    def observe(self, w: LiveWorkload, alpha: float = 0.5, min_requests: int = 30) -> Optional[float]:
+        """Update the decode correction from one window; returns this window's raw ratio."""
+        from kvscope.twin import simulate
+
+        if not self.models or not w.tpot_mean or w.completed < min_requests or w.rate < 0.05:
+            return None
+        wl, _b = self._workload(w)
+        sims = sorted(simulate(m, self.spec, wl, w.rate, self.slo_ttft, self.slo_tpot, 1500, 0).tpot_mean
+                      for m in self.models)  # fmt: skip
+        sim = sims[len(sims) // 2]
+        if sim <= 0:
+            return None
+        r = min(1.5, max(0.67, w.tpot_mean / sim))
+        self.decode_corr = r if self.decode_corr is None else (1 - alpha) * self.decode_corr + alpha * r
+        return r
 
     def __call__(self, w: LiveWorkload) -> Optional[float]:
-        from kvscope.tune import Workload
         from kvscope.twin import predict_capacities
 
         if not self.models or w.rate < 0.05:
             return None
-        b = round(w.burstiness or 1.0, 1)
-        key = (round(w.input_len, -1), round(w.output_len, -1), w.dist, b)
+        wl, b = self._workload(w)
+        corr = round(self.decode_corr or 1.0, 2)
+        key = (round(w.input_len, -1), round(w.output_len, -1), w.dist, b, corr)
         if key not in self._cache:
-            wl = Workload(max(8, int(w.input_len)), max(2, int(w.output_len)), w.dist, burstiness=b)
-            caps = predict_capacities(self.models, self.spec, wl, self.slo_ttft, self.slo_tpot, target=self.target)
+            models = self._scaled(corr) if corr != 1.0 else self.models
+            caps = predict_capacities(models, self.spec, wl, self.slo_ttft, self.slo_tpot, target=self.target)
             self._cache[key] = caps[len(caps) // 2] * self.factor
         return self._cache[key]
 
     def assess(self, w: LiveWorkload) -> Headroom:
         from kvscope.validation import interval
 
+        raw = self.observe(w) if self.online else None
         cap = self(w)
-        return assess(w, cap, interval(cap, self.points) if cap else None, self.slo_ttft, self.slo_tpot)
+        h = assess(w, cap, interval(cap, self.points) if cap else None, self.slo_ttft, self.slo_tpot)
+        if self.online and self.decode_corr is not None:
+            h.decode_correction = self.decode_corr
+            if abs(self.decode_corr - 1) >= 0.05:
+                way = "slower" if self.decode_corr > 1 else "faster"
+                now = f" (this window {raw:.2f}x)" if raw else ""
+                h.notes.append(
+                    f"online: live decode runs {abs(self.decode_corr - 1):.0%} {way} than the calibration{now}; "
+                    "capacity corrected"
+                )
+        return h
 
 
 def watch(url: str, window_s: float, every: float = 1.0, now: Callable[[], float] = time.time,

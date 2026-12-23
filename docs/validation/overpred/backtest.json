@@ -1,0 +1,2494 @@
+{
+ "engconfirm3/pro5000/plan_A_l3.json": {
+  "n": 8,
+  "mae_old": 6.864107428131662,
+  "mae_ref": 10.744913899061784,
+  "bias_old": -5.539528085919017,
+  "bias_ref": -10.744913899061784,
+  "rows_old": [
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E1",
+    "truth": 6.548500000000001,
+    "pred": 6.463707126453359,
+    "plan_pred": 6.101794080008225
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E2",
+    "truth": 3.4539999999999997,
+    "pred": 3.1795090175317853,
+    "plan_pred": 3.1795090175317853
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E3",
+    "truth": 7.314,
+    "pred": 6.814866294130779,
+    "plan_pred": 5.934612731138886
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E4",
+    "truth": 3.2394999999999996,
+    "pred": 2.871312465074104,
+    "plan_pred": 2.871312465074104
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E5",
+    "truth": 7.778499999999999,
+    "pred": 7.485411600491694,
+    "plan_pred": 6.439392240711214
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E6",
+    "truth": 1.4555,
+    "pred": 1.317056311032816,
+    "plan_pred": 1.3060696358546033
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E7",
+    "truth": 12.123,
+    "pred": 12.765315014625754,
+    "plan_pred": 11.961572958149318
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E8",
+    "truth": 2.6580000000000004,
+    "pred": 2.4213573718218697,
+    "plan_pred": 2.29582553177567
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E1",
+    "truth": 6.548500000000001,
+    "pred": 6.101794080008225,
+    "plan_pred": 6.101794080008225
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E2",
+    "truth": 3.4539999999999997,
+    "pred": 3.1795090175317853,
+    "plan_pred": 3.1795090175317853
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E3",
+    "truth": 7.314,
+    "pred": 6.104984388492156,
+    "plan_pred": 5.934612731138886
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E4",
+    "truth": 3.2394999999999996,
+    "pred": 2.871312465074104,
+    "plan_pred": 2.871312465074104
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E5",
+    "truth": 7.778499999999999,
+    "pred": 6.439392240711214,
+    "plan_pred": 6.439392240711214
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E6",
+    "truth": 1.4555,
+    "pred": 1.3213751393997744,
+    "plan_pred": 1.3060696358546033
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E7",
+    "truth": 12.123,
+    "pred": 11.157830901672883,
+    "plan_pred": 11.961572958149318
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_l3.json",
+    "key": "E8",
+    "truth": 2.6580000000000004,
+    "pred": 2.4213573718218697,
+    "plan_pred": 2.29582553177567
+   }
+  ]
+ },
+ "engconfirm3/pro5000/plan_A_q7.json": {
+  "n": 4,
+  "mae_old": 3.655951458040638,
+  "mae_ref": 4.965505281922053,
+  "bias_old": -0.3085547191705146,
+  "bias_ref": -2.4234767875821657,
+  "rows_old": [
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E2",
+    "truth": 4.230499999999999,
+    "pred": 4.155988456078082,
+    "plan_pred": 4.055760429197173
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E4",
+    "truth": 3.3345000000000002,
+    "pred": 3.5577378885152484,
+    "plan_pred": 3.504027880287527
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E5",
+    "truth": 9.577,
+    "pred": 9.069248631332423,
+    "plan_pred": 9.069248631332423
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E8",
+    "truth": 3.5410000000000004,
+    "pred": 3.5103370862292884,
+    "plan_pred": 3.5103370862292884
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E2",
+    "truth": 4.230499999999999,
+    "pred": 4.055760429197173,
+    "plan_pred": 4.055760429197173
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E4",
+    "truth": 3.3345000000000002,
+    "pred": 3.504027880287527,
+    "plan_pred": 3.504027880287527
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E5",
+    "truth": 9.577,
+    "pred": 8.640220586394175,
+    "plan_pred": 9.069248631332423
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q7.json",
+    "key": "E8",
+    "truth": 3.5410000000000004,
+    "pred": 3.5103370862292884,
+    "plan_pred": 3.5103370862292884
+   }
+  ]
+ },
+ "engconfirm3/pro5000/plan_A_q15.json": {
+  "n": 4,
+  "mae_old": 6.226234649356329,
+  "mae_ref": 5.036156786329429,
+  "bias_old": 4.727868323527576,
+  "bias_ref": 3.5377904605006756,
+  "rows_old": [
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E1",
+    "truth": 29.5935,
+    "pred": 31.595681775628123,
+    "plan_pred": 30.999707714599126
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E3",
+    "truth": 31.075,
+    "pred": 30.14376532849743,
+    "plan_pred": 28.286584553066756
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E6",
+    "truth": 6.9775,
+    "pred": 7.115215543467169,
+    "plan_pred": 7.214027726136765
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E7",
+    "truth": 69.714,
+    "pred": 78.89455555617255,
+    "plan_pred": 74.08391192469861
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E1",
+    "truth": 29.5935,
+    "pred": 31.337907085030217,
+    "plan_pred": 30.999707714599126
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E3",
+    "truth": 31.075,
+    "pred": 30.14376532849743,
+    "plan_pred": 28.286584553066756
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E6",
+    "truth": 6.9775,
+    "pred": 7.110970187191953,
+    "plan_pred": 7.214027726136765
+   },
+   {
+    "plan": "engconfirm3/pro5000/plan_A_q15.json",
+    "key": "E7",
+    "truth": 69.714,
+    "pred": 76.22561347436132,
+    "plan_pred": 74.08391192469861
+   }
+  ]
+ },
+ "engconfirm3/5880/plan_A_l3.json": {
+  "n": 8,
+  "mae_old": 8.573675136631561,
+  "mae_ref": 7.070041782824334,
+  "bias_old": 3.0301537548525355,
+  "bias_ref": 2.6595555513795097,
+  "rows_old": [
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E1",
+    "truth": 2.6485,
+    "pred": 2.974815389873566,
+    "plan_pred": 2.8604515663684777
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E2",
+    "truth": 1.2985,
+    "pred": 1.4341818313434573,
+    "plan_pred": 1.4086625816754241
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E3",
+    "truth": 3.001,
+    "pred": 3.037811480482654,
+    "plan_pred": 2.974393195337753
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E4",
+    "truth": 1.423,
+    "pred": 1.3229179027908335,
+    "plan_pred": 1.305585417126177
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E5",
+    "truth": 2.5595,
+    "pred": 2.9398175617574074,
+    "plan_pred": 2.9398175617574074
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E6",
+    "truth": 0.705,
+    "pred": 0.638893962707693,
+    "plan_pred": 0.638893962707693
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E7",
+    "truth": 3.565,
+    "pred": 3.3595074658084823,
+    "plan_pred": 3.16981074831115
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E8",
+    "truth": 1.238,
+    "pred": 1.3315895222749812,
+    "plan_pred": 1.268594500372802
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E1",
+    "truth": 2.6485,
+    "pred": 2.8604515663684777,
+    "plan_pred": 2.8604515663684777
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E2",
+    "truth": 1.2985,
+    "pred": 1.4749057166964068,
+    "plan_pred": 1.4086625816754241
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E3",
+    "truth": 3.001,
+    "pred": 2.974393195337753,
+    "plan_pred": 2.974393195337753
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E4",
+    "truth": 1.423,
+    "pred": 1.3474163824721452,
+    "plan_pred": 1.305585417126177
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E5",
+    "truth": 2.5595,
+    "pred": 2.9398175617574074,
+    "plan_pred": 2.9398175617574074
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E6",
+    "truth": 0.705,
+    "pred": 0.6649587342070324,
+    "plan_pred": 0.638893962707693
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E7",
+    "truth": 3.565,
+    "pred": 3.3595074658084823,
+    "plan_pred": 3.16981074831115
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_l3.json",
+    "key": "E8",
+    "truth": 1.238,
+    "pred": 1.268594500372802,
+    "plan_pred": 1.268594500372802
+   }
+  ]
+ },
+ "engconfirm3/5880/plan_A_q7.json": {
+  "n": 4,
+  "mae_old": 13.267058764702705,
+  "mae_ref": 15.291061415302885,
+  "bias_old": 7.134951370877768,
+  "bias_ref": 6.44119298707985,
+  "rows_old": [
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E2",
+    "truth": 1.4835,
+    "pred": 1.8190602211181242,
+    "plan_pred": 1.8190602211181242
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E4",
+    "truth": 1.381,
+    "pred": 1.6321282820855285,
+    "plan_pred": 1.6321282820855285
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E5",
+    "truth": 4.013,
+    "pred": 3.7417563968963155,
+    "plan_pred": 3.7030868787047524
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E8",
+    "truth": 1.9545,
+    "pred": 1.846902979604626,
+    "plan_pred": 1.8422625198568756
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E2",
+    "truth": 1.4835,
+    "pred": 1.8515434393523762,
+    "plan_pred": 1.8190602211181242
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E4",
+    "truth": 1.381,
+    "pred": 1.638630785201407,
+    "plan_pred": 1.6321282820855285
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E5",
+    "truth": 4.013,
+    "pred": 3.53315673713903,
+    "plan_pred": 3.7030868787047524
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q7.json",
+    "key": "E8",
+    "truth": 1.9545,
+    "pred": 1.8422625198568756,
+    "plan_pred": 1.8422625198568756
+   }
+  ]
+ },
+ "engconfirm3/5880/plan_A_q15.json": {
+  "n": 4,
+  "mae_old": 11.933088426282124,
+  "mae_ref": 10.031539007246302,
+  "bias_old": 10.559714545820121,
+  "bias_ref": 8.517218384408833,
+  "rows_old": [
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E1",
+    "truth": 18.514,
+    "pred": 20.744251595237724,
+    "plan_pred": 20.434635899786414
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E3",
+    "truth": 19.221,
+    "pred": 18.693047612872796,
+    "plan_pred": 18.205402892536988
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E6",
+    "truth": 3.4435000000000002,
+    "pred": 4.044019167529583,
+    "plan_pred": 4.044355021832728
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E7",
+    "truth": 41.135999999999996,
+    "pred": 47.51212067123797,
+    "plan_pred": 46.41655300974212
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E1",
+    "truth": 18.514,
+    "pred": 20.434635899786414,
+    "plan_pred": 20.434635899786414
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E3",
+    "truth": 19.221,
+    "pred": 18.63886486616882,
+    "plan_pred": 18.205402892536988
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E6",
+    "truth": 3.4435000000000002,
+    "pred": 4.010763433286322,
+    "plan_pred": 4.044355021832728
+   },
+   {
+    "plan": "engconfirm3/5880/plan_A_q15.json",
+    "key": "E7",
+    "truth": 41.135999999999996,
+    "pred": 45.352478822545336,
+    "plan_pred": 46.41655300974212
+   }
+  ]
+ },
+ "engconfirm4/pro5000/plan_A_l3.json": {
+  "n": 8,
+  "mae_old": 5.0076233629447495,
+  "mae_ref": 6.496317657995624,
+  "bias_old": -1.5543638465432412,
+  "bias_ref": -5.969668183571322,
+  "rows_old": [
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F1",
+    "truth": 6.000500000000001,
+    "pred": 5.657731935406581,
+    "plan_pred": 5.657731935406581
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F2",
+    "truth": 3.9625,
+    "pred": 3.758375925628961,
+    "plan_pred": 3.758375925628961
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F3",
+    "truth": 7.8885,
+    "pred": 8.332940838011782,
+    "plan_pred": 8.332940838011782
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F4",
+    "truth": 2.295,
+    "pred": 2.1982953527263733,
+    "plan_pred": 2.1982953527263733
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F5",
+    "truth": 6.702999999999999,
+    "pred": 6.523973304865368,
+    "plan_pred": 6.523973304865368
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F6",
+    "truth": 1.2245,
+    "pred": 1.120421502357313,
+    "plan_pred": 1.120421502357313
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F7",
+    "truth": 16.4205,
+    "pred": 17.41761931758037,
+    "plan_pred": 17.41761931758037
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F8",
+    "truth": 2.412,
+    "pred": 2.4628111412924567,
+    "plan_pred": 2.4628111412924567
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F1",
+    "truth": 6.000500000000001,
+    "pred": 5.5469531480980905,
+    "plan_pred": 5.657731935406581
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F2",
+    "truth": 3.9625,
+    "pred": 3.7482455322984247,
+    "plan_pred": 3.758375925628961
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F3",
+    "truth": 7.8885,
+    "pred": 7.516751851257923,
+    "plan_pred": 8.332940838011782
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F4",
+    "truth": 2.295,
+    "pred": 2.1982953527263733,
+    "plan_pred": 2.1982953527263733
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F5",
+    "truth": 6.702999999999999,
+    "pred": 6.240840797830101,
+    "plan_pred": 6.523973304865368
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F6",
+    "truth": 1.2245,
+    "pred": 1.1205145977922228,
+    "plan_pred": 1.120421502357313
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F7",
+    "truth": 16.4205,
+    "pred": 14.353933835009233,
+    "plan_pred": 17.41761931758037
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_l3.json",
+    "key": "F8",
+    "truth": 2.412,
+    "pred": 2.4628111412924567,
+    "plan_pred": 2.4628111412924567
+   }
+  ]
+ },
+ "engconfirm4/pro5000/plan_A_q7.json": {
+  "n": 4,
+  "mae_old": 4.793410682410296,
+  "mae_ref": 5.2658240476367055,
+  "bias_old": -4.578375185552044,
+  "bias_ref": -5.2658240476367055,
+  "rows_old": [
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F2",
+    "truth": 4.9475,
+    "pred": 4.711303179321247,
+    "plan_pred": 4.711303179321247
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F4",
+    "truth": 2.742875,
+    "pred": 2.5481808061232702,
+    "plan_pred": 2.5481808061232702
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F5",
+    "truth": 7.965,
+    "pred": 7.99925515464952,
+    "plan_pred": 7.99925515464952
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F8",
+    "truth": 3.7765,
+    "pred": 3.5170042964513497,
+    "plan_pred": 3.5170042964513497
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F2",
+    "truth": 4.9475,
+    "pred": 4.64286671952254,
+    "plan_pred": 4.711303179321247
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F4",
+    "truth": 2.742875,
+    "pred": 2.55923872832218,
+    "plan_pred": 2.5481808061232702
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F5",
+    "truth": 7.965,
+    "pred": 7.858299116682126,
+    "plan_pred": 7.99925515464952
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q7.json",
+    "key": "F8",
+    "truth": 3.7765,
+    "pred": 3.5170042964513497,
+    "plan_pred": 3.5170042964513497
+   }
+  ]
+ },
+ "engconfirm4/pro5000/plan_A_q15.json": {
+  "n": 4,
+  "mae_old": 5.298832188309169,
+  "mae_ref": 4.114788355275397,
+  "bias_old": 4.196678586584909,
+  "bias_ref": 3.012634753551138,
+  "rows_old": [
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F1",
+    "truth": 25.0655,
+    "pred": 26.539733714729067,
+    "plan_pred": 26.539733714729067
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F3",
+    "truth": 36.2185,
+    "pred": 36.93883472637019,
+    "plan_pred": 36.93883472637019
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F6",
+    "truth": 6.577999999999999,
+    "pred": 6.4330006721571555,
+    "plan_pred": 6.4330006721571555
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F7",
+    "truth": 90.47200000000001,
+    "pred": 100.53306339236156,
+    "plan_pred": 100.53306339236156
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F1",
+    "truth": 25.0655,
+    "pred": 26.190959339060576,
+    "plan_pred": 26.539733714729067
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F3",
+    "truth": 36.2185,
+    "pred": 36.93883472637019,
+    "plan_pred": 36.93883472637019
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F6",
+    "truth": 6.577999999999999,
+    "pred": 6.4330006721571555,
+    "plan_pred": 6.4330006721571555
+   },
+   {
+    "plan": "engconfirm4/pro5000/plan_A_q15.json",
+    "key": "F7",
+    "truth": 90.47200000000001,
+    "pred": 97.50702520766357,
+    "plan_pred": 100.53306339236156
+   }
+  ]
+ },
+ "engconfirm4/5880/plan_A_l3.json": {
+  "n": 8,
+  "mae_old": 6.515614524312446,
+  "mae_ref": 4.45651949523938,
+  "bias_old": 6.105759495267915,
+  "bias_ref": 2.808508188140979,
+  "rows_old": [
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F1",
+    "truth": 2.585,
+    "pred": 2.834328664285192,
+    "plan_pred": 2.834328664285192
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F2",
+    "truth": 1.601375,
+    "pred": 1.7075258796928021,
+    "plan_pred": 1.7075258796928021
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F3",
+    "truth": 3.6645,
+    "pred": 3.872410969342006,
+    "plan_pred": 3.872410969342006
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F4",
+    "truth": 0.951125,
+    "pred": 0.9374410023179283,
+    "plan_pred": 0.9374410023179283
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F5",
+    "truth": 2.450625,
+    "pred": 2.6193200359250044,
+    "plan_pred": 2.6193200359250044
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F6",
+    "truth": 0.517,
+    "pred": 0.5298286106909591,
+    "plan_pred": 0.5298286106909591
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F7",
+    "truth": 4.8055,
+    "pred": 5.726848413624513,
+    "plan_pred": 5.726848413624513
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F8",
+    "truth": 1.3695,
+    "pred": 1.366751371710646,
+    "plan_pred": 1.366751371710646
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F1",
+    "truth": 2.585,
+    "pred": 2.75217421024794,
+    "plan_pred": 2.834328664285192
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F2",
+    "truth": 1.601375,
+    "pred": 1.7165365703508115,
+    "plan_pred": 1.7075258796928021
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F3",
+    "truth": 3.6645,
+    "pred": 3.604526670884429,
+    "plan_pred": 3.872410969342006
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F4",
+    "truth": 0.951125,
+    "pred": 0.9521238126099867,
+    "plan_pred": 0.9374410023179283
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F5",
+    "truth": 2.450625,
+    "pred": 2.509610296200397,
+    "plan_pred": 2.6193200359250044
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F6",
+    "truth": 0.517,
+    "pred": 0.5455973193424757,
+    "plan_pred": 0.5298286106909591
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F7",
+    "truth": 4.8055,
+    "pred": 5.159100510549669,
+    "plan_pred": 5.726848413624513
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_l3.json",
+    "key": "F8",
+    "truth": 1.3695,
+    "pred": 1.3016352232342827,
+    "plan_pred": 1.366751371710646
+   }
+  ]
+ },
+ "engconfirm4/5880/plan_A_q7.json": {
+  "n": 4,
+  "mae_old": 10.799128180793996,
+  "mae_ref": 9.442417926678463,
+  "bias_old": 8.415767716786467,
+  "bias_ref": 6.751853336632271,
+  "rows_old": [
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F2",
+    "truth": 1.83625,
+    "pred": 2.14139883641724,
+    "plan_pred": 2.14139883641724
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F4",
+    "truth": 1.10675,
+    "pred": 1.1860765106879971,
+    "plan_pred": 1.1860765106879971
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F5",
+    "truth": 2.9210000000000003,
+    "pred": 3.3487579330163233,
+    "plan_pred": 3.3487579330163233
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F8",
+    "truth": 1.912,
+    "pred": 1.820860295856352,
+    "plan_pred": 1.820860295856352
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F2",
+    "truth": 1.83625,
+    "pred": 2.076787664628789,
+    "plan_pred": 2.14139883641724
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F4",
+    "truth": 1.10675,
+    "pred": 1.1906915943871723,
+    "plan_pred": 1.1860765106879971
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F5",
+    "truth": 2.9210000000000003,
+    "pred": 3.262892344990264,
+    "plan_pred": 3.3487579330163233
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q7.json",
+    "key": "F8",
+    "truth": 1.912,
+    "pred": 1.8091128100766336,
+    "plan_pred": 1.820860295856352
+   }
+  ]
+ },
+ "engconfirm4/5880/plan_A_q15.json": {
+  "n": 4,
+  "mae_old": 13.428689289616901,
+  "mae_ref": 9.790917497106527,
+  "bias_old": 13.428689289616901,
+  "bias_ref": 9.790917497106527,
+  "rows_old": [
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F1",
+    "truth": 15.2275,
+    "pred": 17.873305703009912,
+    "plan_pred": 17.873305703009912
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F3",
+    "truth": 21.2175,
+    "pred": 22.8926250832893,
+    "plan_pred": 22.8926250832893
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F6",
+    "truth": 3.1695,
+    "pred": 3.5676762114203036,
+    "plan_pred": 3.5676762114203036
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F7",
+    "truth": 51.1325,
+    "pred": 59.253268788912116,
+    "plan_pred": 59.253268788912116
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F1",
+    "truth": 15.2275,
+    "pred": 17.34812010986352,
+    "plan_pred": 17.873305703009912
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F3",
+    "truth": 21.2175,
+    "pred": 22.51841258919279,
+    "plan_pred": 22.8926250832893
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F6",
+    "truth": 3.1695,
+    "pred": 3.5676762114203036,
+    "plan_pred": 3.5676762114203036
+   },
+   {
+    "plan": "engconfirm4/5880/plan_A_q15.json",
+    "key": "F7",
+    "truth": 51.1325,
+    "pred": 54.47828009530014,
+    "plan_pred": 59.253268788912116
+   }
+  ]
+ },
+ "gpus2/pro5000/plan_own_l3.json": {
+  "n": 8,
+  "mae_old": 5.470849431211687,
+  "mae_ref": 7.558883848988826,
+  "bias_old": -4.42906999155122,
+  "bias_ref": -7.221445432323667,
+  "rows_old": [
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R1",
+    "truth": 3.092,
+    "pred": 3.0363562110243696,
+    "plan_pred": 2.617884040915242
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R2",
+    "truth": 3.2199999999999998,
+    "pred": 2.953159567324449,
+    "plan_pred": 2.8556955552015295
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R3",
+    "truth": 3.8689999999999998,
+    "pred": 3.610538956057825,
+    "plan_pred": 3.2991178062091713
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R4",
+    "truth": 9.229,
+    "pred": 8.914708308843,
+    "plan_pred": 8.74574395824968
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R5",
+    "truth": 0.917,
+    "pred": 0.765092495164915,
+    "plan_pred": 0.7639741133237614
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R6",
+    "truth": 4.720000000000001,
+    "pred": 4.852979585141515,
+    "plan_pred": 4.418368549572333
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R7",
+    "truth": 2.872,
+    "pred": 2.7898144673941863,
+    "plan_pred": 2.7159971378253456
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R8",
+    "truth": 6.4879999999999995,
+    "pred": 6.5755720178929415,
+    "plan_pred": 6.508662575849187
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R1",
+    "truth": 3.092,
+    "pred": 2.734666972108487,
+    "plan_pred": 2.617884040915242
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R2",
+    "truth": 3.2199999999999998,
+    "pred": 2.953159567324449,
+    "plan_pred": 2.8556955552015295
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R3",
+    "truth": 3.8689999999999998,
+    "pred": 3.4031574138967553,
+    "plan_pred": 3.2991178062091713
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R4",
+    "truth": 9.229,
+    "pred": 8.680794679747994,
+    "plan_pred": 8.74574395824968
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R5",
+    "truth": 0.917,
+    "pred": 0.8036610802496711,
+    "plan_pred": 0.7639741133237614
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R6",
+    "truth": 4.720000000000001,
+    "pred": 4.5545343165365555,
+    "plan_pred": 4.418368549572333
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R7",
+    "truth": 2.872,
+    "pred": 2.7159971378253456,
+    "plan_pred": 2.7159971378253456
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_l3.json",
+    "key": "R8",
+    "truth": 6.4879999999999995,
+    "pred": 6.5755720178929415,
+    "plan_pred": 6.508662575849187
+   }
+  ]
+ },
+ "gpus2/pro5000/plan_own_q7.json": {
+  "n": 4,
+  "mae_old": 13.560532890488311,
+  "mae_ref": 12.096855667252685,
+  "bias_old": 5.4124219639177324,
+  "bias_ref": -4.667206377581726,
+  "rows_old": [
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R2",
+    "truth": 4.103999999999999,
+    "pred": 3.4352030551470865,
+    "plan_pred": 3.4352030551470865
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R4",
+    "truth": 10.205,
+    "pred": 11.99737191677247,
+    "plan_pred": 11.99737191677247
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R6",
+    "truth": 6.992,
+    "pred": 7.1319389731947185,
+    "plan_pred": 6.439588565424243
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R8",
+    "truth": 6.9465,
+    "pred": 8.223324365236593,
+    "plan_pred": 7.9424680984801
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R2",
+    "truth": 4.103999999999999,
+    "pred": 3.4352030551470865,
+    "plan_pred": 3.4352030551470865
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R4",
+    "truth": 10.205,
+    "pred": 10.871819450391012,
+    "plan_pred": 11.99737191677247
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R6",
+    "truth": 6.992,
+    "pred": 5.787145395621986,
+    "plan_pred": 6.439588565424243
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q7.json",
+    "key": "R8",
+    "truth": 6.9465,
+    "pred": 7.524800018328326,
+    "plan_pred": 7.9424680984801
+   }
+  ]
+ },
+ "gpus2/pro5000/plan_own_q15.json": {
+  "n": 4,
+  "mae_old": 27.250193016563795,
+  "mae_ref": 24.80577076421707,
+  "bias_old": 25.781869024741756,
+  "bias_ref": 23.337446772395023,
+  "rows_old": [
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R1",
+    "truth": 11.906500000000001,
+    "pred": 16.12466022418089,
+    "plan_pred": 14.226714551828232
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R3",
+    "truth": 15.9525,
+    "pred": 21.550526185017915,
+    "plan_pred": 21.520297230742905
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R5",
+    "truth": 5.5645,
+    "pred": 5.401090222950124,
+    "plan_pred": 5.401090222950124
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R7",
+    "truth": 13.024000000000001,
+    "pred": 17.653368822093793,
+    "plan_pred": 16.47647756728754
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R1",
+    "truth": 11.906500000000001,
+    "pred": 16.12466022418089,
+    "plan_pred": 14.226714551828232
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R3",
+    "truth": 15.9525,
+    "pred": 21.520297230742905,
+    "plan_pred": 21.520297230742905
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R5",
+    "truth": 5.5645,
+    "pred": 5.401090222950124,
+    "plan_pred": 5.401090222950124
+   },
+   {
+    "plan": "gpus2/pro5000/plan_own_q15.json",
+    "key": "R7",
+    "truth": 13.024000000000001,
+    "pred": 16.40460224196181,
+    "plan_pred": 16.47647756728754
+   }
+  ]
+ },
+ "gpus2/5880/plan_own_l3.json": {
+  "n": 8,
+  "mae_old": 9.842251450414459,
+  "mae_ref": 10.65004225322361,
+  "bias_old": -1.1094341234618068,
+  "bias_ref": -0.5978395890234939,
+  "rows_old": [
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R1",
+    "truth": 1.6305,
+    "pred": 1.516108164737175,
+    "plan_pred": 1.4691301652664457
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R2",
+    "truth": 1.383,
+    "pred": 1.2904869817399522,
+    "plan_pred": 1.2735893982657587
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R3",
+    "truth": 1.7795,
+    "pred": 1.6314177998016925,
+    "plan_pred": 1.6314177998016925
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R4",
+    "truth": 2.5135,
+    "pred": 3.0977008135850643,
+    "plan_pred": 2.87877865157374
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R5",
+    "truth": 0.42000000000000004,
+    "pred": 0.3650679708383934,
+    "plan_pred": 0.3650679708383934
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R6",
+    "truth": 2.6414999999999997,
+    "pred": 2.4116611406899926,
+    "plan_pred": 2.3895358091240295
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R7",
+    "truth": 1.24,
+    "pred": 1.3780213178080618,
+    "plan_pred": 1.3385825597407757
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R8",
+    "truth": 2.2705,
+    "pred": 2.2831692753860695,
+    "plan_pred": 2.2721394721233352
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R1",
+    "truth": 1.6305,
+    "pred": 1.4768658820280458,
+    "plan_pred": 1.4691301652664457
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R2",
+    "truth": 1.383,
+    "pred": 1.2984803962774674,
+    "plan_pred": 1.2735893982657587
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R3",
+    "truth": 1.7795,
+    "pred": 1.6314177998016925,
+    "plan_pred": 1.6314177998016925
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R4",
+    "truth": 2.5135,
+    "pred": 3.0977008135850643,
+    "plan_pred": 2.87877865157374
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R5",
+    "truth": 0.42000000000000004,
+    "pred": 0.3712907203413205,
+    "plan_pred": 0.3650679708383934
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R6",
+    "truth": 2.6414999999999997,
+    "pred": 2.3895358091240295,
+    "plan_pred": 2.3895358091240295
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R7",
+    "truth": 1.24,
+    "pred": 1.3780213178080618,
+    "plan_pred": 1.3385825597407757
+   },
+   {
+    "plan": "gpus2/5880/plan_own_l3.json",
+    "key": "R8",
+    "truth": 2.2705,
+    "pred": 2.402995851714884,
+    "plan_pred": 2.2721394721233352
+   }
+  ]
+ },
+ "gpus2/5880/plan_own_q7.json": {
+  "n": 4,
+  "mae_old": 12.63999636223394,
+  "mae_ref": 11.042968137528963,
+  "bias_old": 12.63999636223394,
+  "bias_ref": 11.042968137528963,
+  "rows_old": [
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R2",
+    "truth": 1.4605000000000001,
+    "pred": 1.5394491375068013,
+    "plan_pred": 1.493746464729094
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R4",
+    "truth": 3.89,
+    "pred": 4.3045930168761615,
+    "plan_pred": 4.133745764582679
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R6",
+    "truth": 2.6525,
+    "pred": 3.0973650600719225,
+    "plan_pred": 3.0738109531512237
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R8",
+    "truth": 2.5810000000000004,
+    "pred": 3.0384797927701745,
+    "plan_pred": 3.0384797927701745
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R2",
+    "truth": 1.4605000000000001,
+    "pred": 1.5394491375068013,
+    "plan_pred": 1.493746464729094
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R4",
+    "truth": 3.89,
+    "pred": 4.133745764582679,
+    "plan_pred": 4.133745764582679
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R6",
+    "truth": 2.6525,
+    "pred": 2.9993480601306413,
+    "plan_pred": 3.0738109531512237
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q7.json",
+    "key": "R8",
+    "truth": 2.5810000000000004,
+    "pred": 3.082333974837813,
+    "plan_pred": 3.0384797927701745
+   }
+  ]
+ },
+ "gpus2/5880/plan_own_q15.json": {
+  "n": 4,
+  "mae_old": 16.349007625441562,
+  "mae_ref": 13.384303358176494,
+  "bias_old": 12.248024636957197,
+  "bias_ref": 9.283320369692131,
+  "rows_old": [
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R1",
+    "truth": 7.968500000000001,
+    "pred": 9.402800626521035,
+    "plan_pred": 8.921660354412356
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R3",
+    "truth": 10.661,
+    "pred": 9.786588407195364,
+    "plan_pred": 9.786588407195364
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R5",
+    "truth": 2.4675000000000002,
+    "pred": 3.053214050742479,
+    "plan_pred": 3.053214050742479
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R7",
+    "truth": 8.9085,
+    "pred": 10.28551252207199,
+    "plan_pred": 9.799381333217841
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R1",
+    "truth": 7.968500000000001,
+    "pred": 8.95978710806369,
+    "plan_pred": 8.921660354412356
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R3",
+    "truth": 10.661,
+    "pred": 9.786588407195364,
+    "plan_pred": 9.786588407195364
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R5",
+    "truth": 2.4675000000000002,
+    "pred": 3.053214050742479,
+    "plan_pred": 3.053214050742479
+   },
+   {
+    "plan": "gpus2/5880/plan_own_q15.json",
+    "key": "R7",
+    "truth": 8.9085,
+    "pred": 9.724343183555984,
+    "plan_pred": 9.799381333217841
+   }
+  ]
+ },
+ "rtx5090/plan_l3.json": {
+  "n": 8,
+  "mae_old": 7.903602000462994,
+  "mae_ref": 6.90020063165284,
+  "bias_old": 0.8018681633553959,
+  "bias_ref": -2.0308188124115265,
+  "rows_old": [
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R1",
+    "truth": 3.1225,
+    "pred": 3.177796153761765,
+    "plan_pred": 2.999763947796793
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R2",
+    "truth": 3.73,
+    "pred": 3.735969751834834,
+    "plan_pred": 3.6758673356822364
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R3",
+    "truth": 4.817,
+    "pred": 3.8458512151240933,
+    "plan_pred": 3.7799048986850474
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R4",
+    "truth": 11.614,
+    "pred": 13.595999724324415,
+    "plan_pred": 12.619744146453986
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R5",
+    "truth": 1.1275,
+    "pred": 1.0345255375872164,
+    "plan_pred": 1.0258148987581839
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R6",
+    "truth": 6.228,
+    "pred": 6.485961526433329,
+    "plan_pred": 5.787090399901016
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R7",
+    "truth": 3.3535,
+    "pred": 3.595159669629334,
+    "plan_pred": 3.595159669629334
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R8",
+    "truth": 8.526,
+    "pred": 8.907723957315994,
+    "plan_pred": 8.907723957315994
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R1",
+    "truth": 3.1225,
+    "pred": 3.153597996401756,
+    "plan_pred": 2.999763947796793
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R2",
+    "truth": 3.73,
+    "pred": 3.735969751834834,
+    "plan_pred": 3.6758673356822364
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R3",
+    "truth": 4.817,
+    "pred": 3.7799048986850474,
+    "plan_pred": 3.7799048986850474
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R4",
+    "truth": 11.614,
+    "pred": 12.38495820884554,
+    "plan_pred": 12.619744146453986
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R5",
+    "truth": 1.1275,
+    "pred": 1.0345255375872164,
+    "plan_pred": 1.0258148987581839
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R6",
+    "truth": 6.228,
+    "pred": 5.857551740735137,
+    "plan_pred": 5.787090399901016
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R7",
+    "truth": 3.3535,
+    "pred": 3.595159669629334,
+    "plan_pred": 3.595159669629334
+   },
+   {
+    "plan": "rtx5090/plan_l3.json",
+    "key": "R8",
+    "truth": 8.526,
+    "pred": 8.907723957315994,
+    "plan_pred": 8.907723957315994
+   }
+  ]
+ },
+ "rtx5090/plan_q7.json": {
+  "n": 4,
+  "mae_old": 13.178172431075657,
+  "mae_ref": 5.532102504449074,
+  "bias_old": 13.178172431075657,
+  "bias_ref": 4.8193603184325005,
+  "rows_old": [
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R2",
+    "truth": 4.0975,
+    "pred": 4.707296940090963,
+    "plan_pred": 4.585490326712467
+   },
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R4",
+    "truth": 13.712,
+    "pred": 16.38245714743521,
+    "plan_pred": 16.027858507880335
+   },
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R6",
+    "truth": 8.0875,
+    "pred": 9.10603993561261,
+    "plan_pred": 8.545827213272478
+   },
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R8",
+    "truth": 10.091999999999999,
+    "pred": 10.673419050601726,
+    "plan_pred": 10.640862508398648
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R2",
+    "truth": 4.0975,
+    "pred": 4.585490326712467,
+    "plan_pred": 4.585490326712467
+   },
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R4",
+    "truth": 13.712,
+    "pred": 14.71685390992084,
+    "plan_pred": 16.027858507880335
+   },
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R6",
+    "truth": 8.0875,
+    "pred": 7.9722139514118195,
+    "plan_pred": 8.545827213272478
+   },
+   {
+    "plan": "rtx5090/plan_q7.json",
+    "key": "R8",
+    "truth": 10.091999999999999,
+    "pred": 10.239865919813404,
+    "plan_pred": 10.640862508398648
+   }
+  ]
+ },
+ "rtx5090/plan_q15.json": {
+  "n": 4,
+  "mae_old": 9.26641895688713,
+  "mae_ref": 7.462594368593062,
+  "bias_old": 9.26641895688713,
+  "bias_ref": 7.462594368593062,
+  "rows_old": [
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R1",
+    "truth": 13.4345,
+    "pred": 14.234009899028976,
+    "plan_pred": 13.808604419251594
+   },
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R3",
+    "truth": 17.320999999999998,
+    "pred": 18.601611536914838,
+    "plan_pred": 18.601611536914838
+   },
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R5",
+    "truth": 5.35,
+    "pred": 5.79508644480067,
+    "plan_pred": 5.79508644480067
+   },
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R7",
+    "truth": 14.665,
+    "pred": 16.923663574217038,
+    "plan_pred": 16.851220658640557
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R1",
+    "truth": 13.4345,
+    "pred": 13.928957921182644,
+    "plan_pred": 13.808604419251594
+   },
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R3",
+    "truth": 17.320999999999998,
+    "pred": 18.601611536914838,
+    "plan_pred": 18.601611536914838
+   },
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R5",
+    "truth": 5.35,
+    "pred": 5.79508644480067,
+    "plan_pred": 5.79508644480067
+   },
+   {
+    "plan": "rtx5090/plan_q15.json",
+    "key": "R7",
+    "truth": 14.665,
+    "pred": 16.19853253453828,
+    "plan_pred": 16.851220658640557
+   }
+  ]
+ },
+ "confirm/plan_l3.json": {
+  "n": 4,
+  "mae_old": 1.8953860901589263,
+  "mae_ref": 1.699381666464486,
+  "bias_old": -0.3743770167347532,
+  "bias_ref": 0.1666714527809504,
+  "rows_old": [
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C1",
+    "truth": 20.3575,
+    "pred": 19.987763729518782,
+    "plan_pred": 16.496451287681438
+   },
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C2",
+    "truth": 10.59,
+    "pred": 10.362980565905994,
+    "plan_pred": 8.592091481858766
+   },
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C3",
+    "truth": 8.783999999999999,
+    "pred": 9.051210874019159,
+    "plan_pred": 8.242286230688944
+   },
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C4",
+    "truth": 6.22325,
+    "pred": 6.187180380066236,
+    "plan_pred": 5.837375128896413
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C1",
+    "truth": 20.3575,
+    "pred": 19.85144800388743,
+    "plan_pred": 16.496451287681438
+   },
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C2",
+    "truth": 10.59,
+    "pred": 10.663080328904943,
+    "plan_pred": 8.592091481858766
+   },
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C3",
+    "truth": 8.783999999999999,
+    "pred": 9.051210874019159,
+    "plan_pred": 8.242286230688944
+   },
+   {
+    "plan": "confirm/plan_l3.json",
+    "key": "C4",
+    "truth": 6.22325,
+    "pred": 6.187180380066236,
+    "plan_pred": 5.837375128896413
+   }
+  ]
+ },
+ "confirm/plan_05b.json": {
+  "n": 4,
+  "mae_old": 5.8618918432885465,
+  "mae_ref": 5.8618918432885465,
+  "bias_old": -2.9299869068471374,
+  "bias_ref": -2.9299869068471374,
+  "rows_old": [
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C5",
+    "truth": 139.0215,
+    "pred": 132.470534742282,
+    "plan_pred": 120.95970380192234
+   },
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C6",
+    "truth": 49.14475,
+    "pred": 46.568140199505265,
+    "plan_pred": 43.19989421497227
+   },
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C7",
+    "truth": 153.74699999999999,
+    "pred": 162.76243176526114,
+    "plan_pred": 135.66748973814953
+   },
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C8",
+    "truth": 51.098,
+    "pred": 47.19990612562998,
+    "plan_pred": 44.10483031411326
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C5",
+    "truth": 139.0215,
+    "pred": 132.470534742282,
+    "plan_pred": 120.95970380192234
+   },
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C6",
+    "truth": 49.14475,
+    "pred": 46.568140199505265,
+    "plan_pred": 43.19989421497227
+   },
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C7",
+    "truth": 153.74699999999999,
+    "pred": 162.76243176526114,
+    "plan_pred": 135.66748973814953
+   },
+   {
+    "plan": "confirm/plan_05b.json",
+    "key": "C8",
+    "truth": 51.098,
+    "pred": 47.19990612562998,
+    "plan_pred": 44.10483031411326
+   }
+  ]
+ },
+ "rematch/plan.json": {
+  "n": 8,
+  "mae_old": 7.131369088745056,
+  "mae_ref": 6.570919985743003,
+  "bias_old": -2.4541962633235674,
+  "bias_ref": -2.8957571741499057,
+  "rows_old": [
+   {
+    "plan": "rematch/plan.json",
+    "key": "R1",
+    "truth": 3.4602500000000003,
+    "pred": 3.148247260528403,
+    "plan_pred": 2.885175027265432
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R2",
+    "truth": 4.49,
+    "pred": 3.836926348768991,
+    "plan_pred": 3.836926348768991
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R3",
+    "truth": 4.3142499999999995,
+    "pred": 4.276857741250743,
+    "plan_pred": 3.2247671592218015
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R4",
+    "truth": 10.266,
+    "pred": 10.902263661459472,
+    "plan_pred": 10.444843055163382
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R5",
+    "truth": 1.2595,
+    "pred": 1.0910351380741692,
+    "plan_pred": 1.0822099958066387
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R6",
+    "truth": 5.25325,
+    "pred": 5.675274578347214,
+    "plan_pred": 4.739146812846641
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R7",
+    "truth": 3.45975,
+    "pred": 3.614654262088167,
+    "plan_pred": 3.466598131619303
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R8",
+    "truth": 8.629249999999999,
+    "pred": 8.582809752850132,
+    "plan_pred": 8.582809752850132
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "rematch/plan.json",
+    "key": "R1",
+    "truth": 3.4602500000000003,
+    "pred": 3.148247260528403,
+    "plan_pred": 2.885175027265432
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R2",
+    "truth": 4.49,
+    "pred": 3.836926348768991,
+    "plan_pred": 3.836926348768991
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R3",
+    "truth": 4.3142499999999995,
+    "pred": 4.276857741250743,
+    "plan_pred": 3.2247671592218015
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R4",
+    "truth": 10.266,
+    "pred": 10.756511473472045,
+    "plan_pred": 10.444843055163382
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R5",
+    "truth": 1.2595,
+    "pred": 1.0970247251959817,
+    "plan_pred": 1.0822099958066387
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R6",
+    "truth": 5.25325,
+    "pred": 5.675274578347214,
+    "plan_pred": 4.739146812846641
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R7",
+    "truth": 3.45975,
+    "pred": 3.5251061169630886,
+    "plan_pred": 3.466598131619303
+   },
+   {
+    "plan": "rematch/plan.json",
+    "key": "R8",
+    "truth": 8.629249999999999,
+    "pred": 8.582809752850132,
+    "plan_pred": 8.582809752850132
+   }
+  ]
+ },
+ "vidur/plan.json": {
+  "n": 8,
+  "mae_old": 3.7411358376376254,
+  "mae_ref": 3.7475287704150153,
+  "bias_old": -0.6044511343209089,
+  "bias_ref": -0.8817177737354243,
+  "rows_old": [
+   {
+    "plan": "vidur/plan.json",
+    "key": "V1",
+    "truth": 5.2162500000000005,
+    "pred": 5.524562382298024,
+    "plan_pred": 5.33258917210234
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V2",
+    "truth": 11.541250000000002,
+    "pred": 11.561053325117872,
+    "plan_pred": 10.385806247764952
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V3",
+    "truth": 3.127,
+    "pred": 3.2269991998619454,
+    "plan_pred": 3.0832862298052204
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V4",
+    "truth": 7.887250000000001,
+    "pred": 8.035441716212526,
+    "plan_pred": 6.339669230406523
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V5",
+    "truth": 2.0015,
+    "pred": 1.7597544267937724,
+    "plan_pred": 1.7096684502579829
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V6",
+    "truth": 4.943,
+    "pred": 4.958038505748155,
+    "plan_pred": 4.637475671324779
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V7",
+    "truth": 4.32175,
+    "pred": 4.09251885280505,
+    "plan_pred": 3.9271329874361225
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V8",
+    "truth": 6.828250000000001,
+    "pred": 6.902233735493798,
+    "plan_pred": 5.6952052358052985
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "vidur/plan.json",
+    "key": "V1",
+    "truth": 5.2162500000000005,
+    "pred": 5.524562382298024,
+    "plan_pred": 5.33258917210234
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V2",
+    "truth": 11.541250000000002,
+    "pred": 11.561053325117872,
+    "plan_pred": 10.385806247764952
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V3",
+    "truth": 3.127,
+    "pred": 3.2269991998619454,
+    "plan_pred": 3.0832862298052204
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V4",
+    "truth": 7.887250000000001,
+    "pred": 8.035441716212526,
+    "plan_pred": 6.339669230406523
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V5",
+    "truth": 2.0015,
+    "pred": 1.7597544267937724,
+    "plan_pred": 1.7096684502579829
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V6",
+    "truth": 4.943,
+    "pred": 4.958038505748155,
+    "plan_pred": 4.637475671324779
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V7",
+    "truth": 4.32175,
+    "pred": 4.09251885280505,
+    "plan_pred": 3.9271329874361225
+   },
+   {
+    "plan": "vidur/plan.json",
+    "key": "V8",
+    "truth": 6.828250000000001,
+    "pred": 6.750774061047226,
+    "plan_pred": 5.6952052358052985
+   }
+  ]
+ },
+ "prefix/plan.json": {
+  "n": 4,
+  "mae_old": 11.573469766877789,
+  "mae_ref": 10.645824281229066,
+  "bias_old": -7.983083940063132,
+  "bias_ref": -9.120315787341216,
+  "rows_old": [
+   {
+    "plan": "prefix/plan.json",
+    "key": "P1",
+    "truth": 10.421,
+    "pred": 8.911125856121494,
+    "plan_pred": 8.911125856121494
+   },
+   {
+    "plan": "prefix/plan.json",
+    "key": "P2",
+    "truth": 7.4990000000000006,
+    "pred": 8.037486066305663,
+    "plan_pred": 7.556984181906955
+   },
+   {
+    "plan": "prefix/plan.json",
+    "key": "P3",
+    "truth": 4.181,
+    "pred": 3.2821178031393137,
+    "plan_pred": 3.2724260016781774
+   },
+   {
+    "plan": "prefix/plan.json",
+    "key": "P4",
+    "truth": 12.086500000000001,
+    "pred": 11.7087814604747,
+    "plan_pred": 11.415559920260218
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "prefix/plan.json",
+    "key": "P1",
+    "truth": 10.421,
+    "pred": 8.867443866630703,
+    "plan_pred": 8.911125856121494
+   },
+   {
+    "plan": "prefix/plan.json",
+    "key": "P2",
+    "truth": 7.4990000000000006,
+    "pred": 7.727795763913301,
+    "plan_pred": 7.556984181906955
+   },
+   {
+    "plan": "prefix/plan.json",
+    "key": "P3",
+    "truth": 4.181,
+    "pred": 3.2821178031393137,
+    "plan_pred": 3.2724260016781774
+   },
+   {
+    "plan": "prefix/plan.json",
+    "key": "P4",
+    "truth": 12.086500000000001,
+    "pred": 11.7087814604747,
+    "plan_pred": 11.415559920260218
+   }
+  ]
+ },
+ "genconfig/plan_a.json": {
+  "n": 8,
+  "mae_old": 5.413413999206605,
+  "mae_ref": 4.776287712698533,
+  "bias_old": -0.6718710801142045,
+  "bias_ref": -1.3089973666222763,
+  "rows_old": [
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R1",
+    "truth": 5.0545,
+    "pred": 5.1373418199889604,
+    "plan_pred": 4.951013360196615
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R2",
+    "truth": 5.0105,
+    "pred": 4.722772248711333,
+    "plan_pred": 4.722772248711333
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R3",
+    "truth": 6.0085,
+    "pred": 5.598342384708378,
+    "plan_pred": 5.598342384708378
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R4",
+    "truth": 13.9785,
+    "pred": 14.906276783387655,
+    "plan_pred": 13.801414453924249
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R5",
+    "truth": 1.552,
+    "pred": 1.4373909755409526,
+    "plan_pred": 1.4373909755409526
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R6",
+    "truth": 7.457,
+    "pred": 7.950014284473417,
+    "plan_pred": 7.66608520288508
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R7",
+    "truth": 4.5615000000000006,
+    "pred": 4.747545381209236,
+    "plan_pred": 4.747545381209236
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R8",
+    "truth": 10.838999999999999,
+    "pred": 10.363411477974275,
+    "plan_pred": 10.363411477974275
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R1",
+    "truth": 5.0545,
+    "pred": 5.107492459982762,
+    "plan_pred": 4.951013360196615
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R2",
+    "truth": 5.0105,
+    "pred": 4.722772248711333,
+    "plan_pred": 4.722772248711333
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R3",
+    "truth": 6.0085,
+    "pred": 5.598342384708378,
+    "plan_pred": 5.598342384708378
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R4",
+    "truth": 13.9785,
+    "pred": 14.409400890608065,
+    "plan_pred": 13.801414453924249
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R5",
+    "truth": 1.552,
+    "pred": 1.4373909755409526,
+    "plan_pred": 1.4373909755409526
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R6",
+    "truth": 7.457,
+    "pred": 7.879032014076333,
+    "plan_pred": 7.66608520288508
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R7",
+    "truth": 4.5615000000000006,
+    "pred": 4.747545381209236,
+    "plan_pred": 4.747545381209236
+   },
+   {
+    "plan": "genconfig/plan_a.json",
+    "key": "R8",
+    "truth": 10.838999999999999,
+    "pred": 10.363411477974275,
+    "plan_pred": 10.363411477974275
+   }
+  ]
+ },
+ "genconfig/plan_b.json": {
+  "n": 8,
+  "mae_old": 8.03677394357453,
+  "mae_ref": 6.778643300896907,
+  "bias_old": 3.3196410274501558,
+  "bias_ref": 2.061510384772532,
+  "rows_old": [
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R1",
+    "truth": 4.8515,
+    "pred": 5.174129364270783,
+    "plan_pred": 5.027054715062747
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R2",
+    "truth": 4.753,
+    "pred": 4.91916157892574,
+    "plan_pred": 4.875554435978665
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R3",
+    "truth": 5.8395,
+    "pred": 6.142647679227357,
+    "plan_pred": 6.142647679227357
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R4",
+    "truth": 14.596,
+    "pred": 14.984754876680189,
+    "plan_pred": 14.73906091063892
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R5",
+    "truth": 1.7570000000000001,
+    "pred": 1.425479898654779,
+    "plan_pred": 1.4185935223327752
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R6",
+    "truth": 7.316,
+    "pred": 8.241813174020661,
+    "plan_pred": 7.896378182564314
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R7",
+    "truth": 4.541,
+    "pred": 4.974433057340637,
+    "plan_pred": 4.92146361145869
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R8",
+    "truth": 9.947500000000002,
+    "pred": 10.467292009445721,
+    "plan_pred": 10.467292009445721
+   }
+  ],
+  "rows_ref": [
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R1",
+    "truth": 4.8515,
+    "pred": 5.09134329444245,
+    "plan_pred": 5.027054715062747
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R2",
+    "truth": 4.753,
+    "pred": 4.875554435978665,
+    "plan_pred": 4.875554435978665
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R3",
+    "truth": 5.8395,
+    "pred": 6.142647679227357,
+    "plan_pred": 6.142647679227357
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R4",
+    "truth": 14.596,
+    "pred": 14.73906091063892,
+    "plan_pred": 14.73906091063892
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R5",
+    "truth": 1.7570000000000001,
+    "pred": 1.425479898654779,
+    "plan_pred": 1.4185935223327752
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R6",
+    "truth": 7.316,
+    "pred": 8.043287544100394,
+    "plan_pred": 7.896378182564314
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R7",
+    "truth": 4.541,
+    "pred": 4.92146361145869,
+    "plan_pred": 4.92146361145869
+   },
+   {
+    "plan": "genconfig/plan_b.json",
+    "key": "R8",
+    "truth": 9.947500000000002,
+    "pred": 10.280494985170648,
+    "plan_pred": 10.467292009445721
+   }
+  ]
+ }
+}

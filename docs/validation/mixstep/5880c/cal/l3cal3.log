@@ -1,0 +1,48 @@
+calibrating Meta-Llama-3-8B-Instruct at http://localhost:8702: 7 steps, about 4-8 minutes; keep other traffic off this server
+1/7 idle requests
+2/7 decode step vs batch size
+  batch    1:   16.97 ms/token at the client, engine  17.03 ms/step (running peak 1)
+  batch    2:   17.19 ms/token at the client, engine  17.25 ms/step (running peak 2)
+  batch    4:   17.22 ms/token at the client, engine  17.34 ms/step (running peak 4)
+  batch    8:   17.47 ms/token at the client, engine  17.68 ms/step (running peak 8)
+  batch   16:   17.85 ms/token at the client, engine  18.53 ms/step (running peak 16)
+  batch   32:   18.85 ms/token at the client, engine  20.27 ms/step (running peak 32)
+  batch   64:   21.08 ms/token at the client, engine  23.97 ms/step (running peak 64)
+  batch   96:   32.67 ms/token at the client, engine  33.94 ms/step (running peak 96)
+  batch  128:   35.69 ms/token at the client, engine  37.42 ms/step (running peak 128)
+  batch  192:   52.33 ms/token at the client, engine  54.73 ms/step (running peak 192)
+  batch  256:   63.61 ms/token at the client, engine  66.67 ms/step (running peak 256)
+  batch  384:   66.45 ms/token at the client, engine  53.05 ms/step (running peak 256)
+3/7 decode step vs context
+  batch    8 x 2056 tokens:   19.72 ms/step
+  batch   32 x 2056 tokens:   29.79 ms/step
+  batch  128 x 963 tokens:   52.02 ms/step
+4/7 mixed steps (decode batch + one prefill)
+  batch   16 +   264 prefill:   51.05 ms (decode alone 18.64)
+  batch   16 +  1032 prefill:  160.30 ms (decode alone 18.80)
+  batch   16 +  2056 prefill:  321.50 ms (decode alone 18.33)
+  batch   16 +  4104 prefill:  664.73 ms (decode alone 18.55)
+  batch   16 +  8008 prefill: 1395.65 ms (decode alone 18.51)
+  batch   64 +   264 prefill:   73.85 ms (decode alone 21.55)
+  batch   64 +  1032 prefill:  193.86 ms (decode alone 22.34)
+  batch   64 +  2056 prefill:  369.11 ms (decode alone 22.43)
+  batch   64 +  4104 prefill:  731.44 ms (decode alone 22.55)
+  batch   64 +  8008 prefill: 1474.13 ms (decode alone 22.93)
+  batch   32 x 2077 context +  1032 prefill:  203.18 ms
+5/7 prefill time vs prompt length
+     136 tokens: TTFT    31.2 ms (engine   27.9 ms)
+     264 tokens: TTFT    62.0 ms (engine   57.9 ms)
+     520 tokens: TTFT   109.3 ms (engine  102.3 ms)
+    1032 tokens: TTFT   174.6 ms (engine  166.5 ms)
+    2056 tokens: TTFT   356.9 ms (engine  349.0 ms)
+    4104 tokens: TTFT   717.5 ms (engine  705.3 ms)
+  server limits: batch cap 256, 2048 tokens per step
+6/7 mixed steps on a busy engine
+  batch   32:  21.22 ms per step alone,  30.64 ms with 21 short prompts/s
+7/7 front-end cost per request
+  API server: 2.53 ms of CPU per request
+calibrated Meta-Llama-3-8B-Instruct in 324s -> /data/yifan/mixstep/5880c/cal/l3cal3.json
+next:
+  kvscope twin predict /data/yifan/mixstep/5880c/cal/l3cal3.json --input-len N --output-len M --slo-ttft S --slo-tpot S
+  kvscope twin report /data/yifan/mixstep/5880c/cal/l3cal3.json --input-len N --output-len M --out report.html
+  calibrating twice more and passing all three files gives a range and a steadier median (one calibration varies by about 2%)

@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 from kvscope import __version__
 from kvscope.live import run_live
@@ -97,25 +97,45 @@ def _run_prefix_xray_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
-_MONITOR_EPILOG = """examples:
+_MONITOR_EPILOG = """start here (no GPU needed):
+  kvscope twin predict --demo --input-len 1024 --output-len 256   capacity, what limits it, what next
+  kvscope twin report --demo --input-len 1024 --output-len 256 --out r.html   the same as one page
+
+the core: calibrate once, predict any what-if in seconds, check it on your own runs
+  kvscope twin calibrate URL       measure an idle server (~2 min) -> cal.json
+  kvscope twin predict cal.json    max req/s under your SLOs, its limit, configs compared
+  kvscope twin report cal.json     one HTML page: capacity, what each knob is worth, best config
+  kvscope twin check cal.json bench-*.json   score the twin on `vllm bench serve` runs you have
+  kvscope tune [URL]               measure the max load under SLOs on the server itself, and why
+
+more tools
+  kvscope headroom [URL]           how much more of today's traffic a running server takes
+  kvscope exporter URL --twin CAL  live page and Prometheus /metrics with headroom
+  kvscope autotune -- <serve cmd>  search a few flags for the most goodput (slow: 15-45 min)
+  kvscope ab --a CMD --b CMD       is server B better than A beyond run-to-run noise
+  kvscope tune URL --baseline OLD  CI gate: exit 3 if capacity fell (also `kvscope compare OLD NEW`)
+  kvscope profile URL --trace-dir  where a decode step's time goes (torch profiler)
+  kvscope prefix-xray A B [...]    what breaks prefix caching between prompts
+  kvscope validate                 pre-register predictions for your server, then score them
+  kvscope [URL]                    live KV-cache dashboard (this command; --demo to try it)
+
+experimental (unvalidated or failed their own test; need --experimental)
+  kvscope twin advise, twin link, twin --gpu / --tp / --trace, headroom --online, agent, proxy, mcp
+
+watch a server (this command):
   kvscope                          find a vLLM / SGLang server on localhost:8000 or :30000
   kvscope http://gpu-box:8000      watch a remote server
-  kvscope --demo                   scripted replay, no GPU needed
   kvscope URL --once --json        one machine-readable snapshot
-
-other commands:
-  kvscope autotune -- <serve cmd>  find the flags that maximise goodput under your SLOs
-  kvscope tune [URL]               find the max load your server sustains under latency SLOs, and why
-  kvscope prefix-xray A B [...]    find what breaks prefix caching between prompts
-  kvscope proxy                    run prefix-xray on live /v1/chat/completions traffic
-  kvscope mcp                      MCP server for coding agents
 """
 
 
 def _run_monitor_cmd(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="kvscope",
-        description="nvtop for the KV cache of vLLM and SGLang servers.",
+        description=(
+            "Capacity of vLLM and SGLang servers: how much load one sustains under your latency SLOs, "
+            "what limits it and what would raise it. With no command, a live KV-cache dashboard."
+        ),
         epilog=_MONITOR_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -342,6 +362,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         default=1.0,
         help="CV of inter-arrival times: 1 is Poisson (default); production traffic is often 2-4.",
     )
+    _prefix_args(parser)
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
         "--trace",
@@ -354,6 +375,12 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         help="Fixed measured seconds per rate. Default: adaptive, each rate runs until its result is clear.",
     )
     parser.add_argument("--max-duration", type=float, default=90.0, help="Adaptive: longest window per rate (90).")
+    parser.add_argument(
+        "--confirm-requests",
+        type=int,
+        default=150,
+        help="Adaptive: confirm the answer with windows of at least N arrivals (150; 0 = off).",
+    )
     parser.add_argument("--warmup", type=float, default=5.0, help="Minimum unmeasured seconds per rate (5).")
     parser.add_argument(
         "--client-procs",
@@ -377,7 +404,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         const="",
         help="Sample GPU power with nvidia-smi (on the GPU host) for tokens per joule; optional GPU ids, e.g. 0,1.",
     )
-    parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop vs --baseline (0.10).")
+    parser.add_argument("--tolerance", type=float, default=0.15, help="Allowed capacity drop vs --baseline (0.15).")
     args = parser.parse_args(argv)
     baseline = None
     if args.baseline:
@@ -396,7 +423,15 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
     try:
         rates = [float(x) for x in args.rates.split(",") if x.strip()] if args.rates else None
         workload = Workload(
-            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+            args.input_len,
+            args.output_len,
+            args.dist,
+            args.dataset,
+            args.seed,
+            args.burstiness,
+            args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
         )
     except (ValueError, OSError) as exc:
         print(f"kvscope tune: error: {exc}", file=sys.stderr)
@@ -409,6 +444,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         adaptive=args.duration is None,
         max_duration=30.0 if args.quick else args.max_duration,
         min_duration=5.0 if args.quick else 10.0,
+        confirm_requests=args.confirm_requests,
         warmup=2.0 if args.quick else args.warmup,
         max_concurrency=max(1, args.max_concurrency),
         seed=args.seed,
@@ -454,7 +490,7 @@ def _run_compare_cmd(argv: Sequence[str]) -> int:
     )
     parser.add_argument("before", help="Earlier report (JSON from `kvscope tune --out`).")
     parser.add_argument("after", help="Later report.")
-    parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop (default 0.10).")
+    parser.add_argument("--tolerance", type=float, default=0.15, help="Allowed capacity drop (default 0.15).")
     args = parser.parse_args(argv)
     try:
         c = compare(load(args.before), load(args.after), args.tolerance)
@@ -507,6 +543,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         default=1.0,
         help="CV of inter-arrival times: 1 is Poisson (default); production traffic is often 2-4.",
     )
+    _prefix_args(parser)
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument(
         "--trace",
@@ -558,7 +595,15 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
         return 0
     try:
         workload = Workload(
-            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+            args.input_len,
+            args.output_len,
+            args.dist,
+            args.dataset,
+            args.seed,
+            args.burstiness,
+            args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
         )
     except (ValueError, OSError) as exc:
         print(f"kvscope autotune: error: {exc}", file=sys.stderr)
@@ -586,7 +631,7 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
             print("kvscope autotune: --twin models vLLM only.", file=sys.stderr)
             return 2
         try:
-            cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.twin]
+            cals = [Calibration.load(f) for f in args.twin]
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f"kvscope autotune: error: --twin: {exc}", file=sys.stderr)
             return 2
@@ -618,22 +663,27 @@ def _run_autotune_cmd(argv: Sequence[str]) -> int:
 
 _TWIN_EPILOG = """\
 examples:
-  kvscope twin calibrate http://localhost:8000 --out cal.json      # ~2 minutes, any load-free server
+  kvscope twin calibrate http://localhost:8000 --out cal.json      # 4-8 minutes, any load-free server
   kvscope twin predict cal.json --input-len 2000 --output-len 300 --slo-ttft 1 --slo-tpot 0.05
   kvscope twin predict cal.json --max-num-seqs 64,128,256          # what-if: compare configs
   kvscope twin predict cal1.json cal2.json cal3.json ...           # report the spread over calibrations
+  kvscope twin report --demo --input-len 1024 --output-len 256      # try it without a GPU
+  kvscope twin predict cal.json --trace mooncake.jsonl             # replay a recorded trace
+  kvscope twin check cal.json bench-*.json --slo-ttft 1            # vs your vllm bench serve runs
 
 Experimental. The twin calibrates a running server through its API and /metrics, then
 simulates continuous batching to predict SLO capacity for workloads and configs you have
-not run. On A800 / vLLM 0.32 it was within 9% on average on 10 pre-registered held-out
-scenarios (7B and 1.5B within 6%; 0.5B 8-25% under, i.e. conservative). Confirm a chosen
-config with `kvscope tune`.
+not run. Pre-registered on A800 / vLLM 0.32: Llama-3-8B 4.2% mean error, TP=2
+4.6%, shared-prefix workloads 10.6% (43.8% without prefix modelling); earlier rounds 6.9-10.0%
+on four models, and 10.0% vs Vidur's 13.0%. Carrying a calibration to another TP size is less
+accurate (13-16%); to another GPU it is not validated yet. Every round, failures included, is in docs/validation.
+Confirm a chosen config with `kvscope tune`.
 """
 
 
 _VALIDATION_HELP = (
     "Scored checks of the twin on this server, from `kvscope validate score`: its intervals, and with "
-    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5, A800)."
+    "5+ points a correction for its bias here. Default: the built-in checks (Qwen2.5 and Llama-3, A800 and RTX 5090)."
 )
 
 
@@ -642,14 +692,35 @@ def _trust(path: Optional[str]):
     from kvscope.validation import BUILTIN, correction, load
 
     if not path:
-        return BUILTIN, 1.0, f"{len(BUILTIN)} pre-registered checks on an A800 (Qwen2.5, vLLM 0.32)"
+        return (
+            BUILTIN,
+            1.0,
+            (f"{len(BUILTIN)} pre-registered checks on A800 and RTX 5090 (Qwen2.5 and Llama-3, vLLM 0.32)"),
+        )
     pts = load(path)
     return pts, correction(pts), f"{len(pts)} checks on this server ({path})"
 
 
+_DEMO_HELP = "Use calibrations bundled with kvscope (Qwen2.5-7B, one A800) instead of your own: no GPU needed."
+
+
+def _demo_calibrations() -> List[str]:
+    from importlib.resources import files
+
+    return [str(files("kvscope") / "data" / f"demo-a800-qwen2.5-7b-{k}.json") for k in (1, 2, 3)]
+
+
 def _run_twin_cmd(argv: Sequence[str]) -> int:
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, calibrate, cpu_regime_warning, predict_capacities
+    from kvscope.twin import (
+        Calibration,
+        EngineSpec,
+        ServerBusy,
+        TwinModel,
+        calibrate,
+        cpu_regime_warning,
+        predict_capacities,
+    )
 
     parser = argparse.ArgumentParser(
         prog="kvscope twin",
@@ -658,25 +729,38 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (about 2 minutes).")
+    c = sub.add_parser("calibrate", help="Measure a running, otherwise idle server (4-8 minutes).")
     c.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
     c.add_argument("--model", help="Model name (default: first from /v1/models).")
     c.add_argument("--out", help="Where to write the calibration (default: twin-<model>.json).")
     c.add_argument("--max-prompt", type=int, default=16384, help="Longest prompt to measure (default: 16384).")
+    c.add_argument("--force", action="store_true", help="Calibrate even if other requests are running.")
     pr = sub.add_parser("predict", help="Predict the highest request rate that meets the SLOs.")
-    pr.add_argument("calibration", nargs="+", help="Calibration file(s); several give a range.")
+    pr.add_argument("calibration", nargs="*", help="Calibration file(s); several give a range.")
+    pr.add_argument("--demo", action="store_true", help=_DEMO_HELP)
     pr.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
     pr.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     pr.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
     pr.add_argument(
         "--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson, the default)."
     )
+    _prefix_args(pr)
+    pr.add_argument(
+        "--trace",
+        help="Replay a request trace (Mooncake JSONL, BurstGPT CSV): its bursts and lengths, at each rate tried.",
+    )
     pr.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
     pr.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
     pr.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
-    pr.add_argument("--max-num-seqs", default="1024", help="Batch cap(s), comma-separated (default: 1024).")
     pr.add_argument(
-        "--max-num-batched-tokens", default="8192", help="Token budget(s) per step, comma-separated (default: 8192)."
+        "--max-num-seqs",
+        default="0",
+        help="Batch cap(s), comma-separated (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    pr.add_argument(
+        "--max-num-batched-tokens",
+        default="0",
+        help="Token budget(s) per step, comma-separated (default: the calibrated server's; else 8192).",
     )
     pr.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
     pr.add_argument("--json", action="store_true", help="Print JSON.")
@@ -685,28 +769,102 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         "report",
         help="One HTML page: capacity and its limit, what each knob is worth, the best config, bursty traffic.",
     )
-    rp.add_argument("calibration", nargs="+", help="Calibration file(s) of one server.")
+    rp.add_argument("calibration", nargs="*", help="Calibration file(s) of one server.")
+    rp.add_argument("--demo", action="store_true", help=_DEMO_HELP)
     pl = sub.add_parser("plan", help="How many replicas a peak rate needs, and what a million tokens costs.")
-    pl.add_argument("calibration", nargs="+", help="Calibration file(s) of one server.")
+    pl.add_argument("calibration", nargs="*", help="Calibration file(s) of one server.")
+    pl.add_argument("--demo", action="store_true", help=_DEMO_HELP)
     pl.add_argument("--peak-rate", type=float, required=True, help="Peak request rate to serve, req/s.")
     pl.add_argument("--gpus-per-replica", type=int, default=1, help="GPUs one server uses (default: 1).")
     pl.add_argument("--gpu-hour-cost", type=float, default=0.0, help="Price of one GPU-hour, for the cost line.")
     pl.add_argument("--headroom", type=float, default=0.1, help="Spare capacity to keep (default: 0.1 = 10%%).")
-    for q in (rp, pl):
+    ad = sub.add_parser(
+        "advise",
+        help="Which optimisation buys the most capacity for this workload: fp8 weights, fp8 KV, another GPU.",
+    )
+    ad.add_argument("calibration", nargs="*", help="Calibration file(s) of one server.")
+    ad.add_argument("--demo", action="store_true", help=_DEMO_HELP)
+    ad.add_argument("--gpus", default="H100,H200,H20,L40S", help="GPUs to compare (default: H100,H200,H20,L40S).")
+    for q in (pr, rp, pl, ad):
+        q.add_argument("--as-model", metavar="CONFIG", help=_TRANSFER_HELP)
+        q.add_argument("--from-config", metavar="CONFIG", help="config.json of the calibrated model.")
+        q.add_argument("--gpu", help="Carry the calibration over to this GPU (A100, H100, H200, H20, L40S, ...).")
+        q.add_argument("--from-gpu", default="A800", help="The GPU the calibration was made on (default: A800).")
+        q.add_argument("--tp", type=int, default=0, help="Predict this tensor-parallel size (needs --from-config).")
+        q.add_argument("--from-tp", type=int, default=1, help="Tensor-parallel size of the calibrated server (1).")
+        q.add_argument("--link", metavar="FILE", help="TP link constants from `kvscope twin link` (JSON).")
+    for q in (rp, pl, ad):
         q.add_argument("--input-len", type=int, default=512, help="Mean prompt length in tokens (default: 512).")
         q.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
         q.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
         q.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+        _prefix_args(q)
+        q.add_argument(
+            "--trace",
+            help="Replay a request trace (Mooncake JSONL, BurstGPT CSV): its bursts and lengths, at each rate tried.",
+        )
         q.add_argument("--validation", help=_VALIDATION_HELP)
         q.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
         q.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
         q.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
-        q.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
-        q.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+        q.add_argument(
+            "--max-num-seqs",
+            type=int,
+            default=0,
+            help="The server's batch cap (default: the calibrated server's, found by calibration; else 1024).",
+        )
+        q.add_argument(
+            "--max-num-batched-tokens",
+            type=int,
+            default=0,
+            help="Its token budget (default: the calibrated server's; else 8192).",
+        )
         q.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
         q.add_argument("--json", action="store_true", help="Print JSON.")
     rp.add_argument("--out", default="kvscope-report.html", help="Where to write the page (kvscope-report.html).")
+    lk = sub.add_parser("link", help="Fit tensor-parallel link costs from a TP=1 and a TP=N calibration of one model.")
+    lk.add_argument("tp1", help="Calibration of the model at TP=1.")
+    lk.add_argument("tpn", help="Calibration of the same model at TP=N, same GPU type.")
+    lk.add_argument("--config", required=True, help="The model's config.json.")
+    lk.add_argument("--tp", type=int, required=True, help="N.")
+    lk.add_argument("--gpu", default="A800", help="GPU type (default: A800).")
+    lk.add_argument("--profile", help="`kvscope profile --out` of the TP=N server: splits latency from overhead.")
+    lk.add_argument("--out", default="link.json", help="Where to write the constants (link.json).")
+    ck = sub.add_parser(
+        "check",
+        help="Score the twin against `vllm bench serve --save-result` runs you already have "
+        "(with --save-detailed: SLO attainment and p90s; without: medians).",
+    )
+    ck.add_argument("calibration", help="Calibration file of the server the runs were made on.")
+    ck.add_argument("runs", nargs="+", help="vllm bench serve result JSON files (one per request rate).")
+    ck.add_argument("--slo-ttft", type=float, default=2.0, help="TTFT SLO in seconds (default: 2).")
+    ck.add_argument("--slo-tpot", type=float, default=0.1, help="Time-per-output-token SLO in s (default: 0.1).")
+    ck.add_argument("--target", dest="attain", type=float, default=0.9, help="SLO attainment target (0.9).")
+    ck.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="The server's batch cap (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    ck.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="Its token budget (default: the calibrated server's; else 8192).",
+    )
+    ck.add_argument("--kv-tokens", type=int, help="KV cache size in tokens (default: the calibrated server's).")
+    ck.add_argument("--json", action="store_true", help="Print JSON.")
     args = parser.parse_args(argv)
+    if args.cmd == "check":
+        return _run_twin_check(args)
+    if args.cmd == "link":
+        return _run_twin_link(args)
+    if args.cmd in ("predict", "report", "plan", "advise"):
+        if args.demo:
+            args.calibration = _demo_calibrations()
+            print("demo: three calibrations of Qwen2.5-7B-Instruct on one A800, vLLM 0.32", file=sys.stderr)
+        elif not args.calibration:
+            parser.error(f"{args.cmd}: give calibration file(s) from `kvscope twin calibrate`, or --demo")
 
     if args.cmd == "calibrate":
         url = args.target or discover_server()
@@ -715,9 +873,13 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             return 1
         try:
             cal = calibrate(
-                url, model=args.model, max_prompt=args.max_prompt, progress=lambda m: print(m, file=sys.stderr)
+                url,
+                model=args.model,
+                max_prompt=args.max_prompt,
+                progress=lambda m: print(m, file=sys.stderr),
+                require_idle=not args.force,
             )
-        except ConnectionError as exc:
+        except (ConnectionError, ServerBusy) as exc:
             print(f"kvscope twin: {exc}", file=sys.stderr)
             return 1
         except KeyboardInterrupt:
@@ -726,22 +888,39 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
         out = args.out or f"twin-{cal.model.replace('/', '_')}.json"
         Path(out).write_text(json.dumps(cal.to_dict(), indent=1) + "\n", encoding="utf-8")
         print(f"calibrated {cal.model} in {cal.seconds:.0f}s -> {out}")
+        print("next:")
+        print(f"  kvscope twin predict {out} --input-len N --output-len M --slo-ttft S --slo-tpot S")
+        print(f"  kvscope twin report {out} --input-len N --output-len M --out report.html")
+        print("  calibrating twice more and passing all three files gives a range and a steadier median"
+              " (one calibration varies by about 2%)")  # fmt: skip
         return 0
 
     if args.cmd in ("report", "plan"):
         return _run_twin_report(args)
+    if args.cmd == "advise":
+        return _run_twin_advise(args)
 
     try:
-        models = [
-            TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
-            for f in args.calibration
+        models = [TwinModel.fit(Calibration.load(f)) for f in args.calibration]
+        seqs = [int(x) or models[0].batch_cap or 1024 for x in args.max_num_seqs.split(",") if x.strip()]
+        mbts = [
+            int(x) or models[0].max_batched_tokens or 8192 for x in args.max_num_batched_tokens.split(",") if x.strip()
         ]
-        seqs = [int(x) for x in args.max_num_seqs.split(",") if x.strip()]
-        mbts = [int(x) for x in args.max_num_batched_tokens.split(",") if x.strip()]
+        workload = Workload(
+            args.input_len,
+            args.output_len,
+            args.dist,
+            burstiness=args.burstiness,
+            trace=args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
+        )
+        models, transfer_note = _transfer(models, args)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
-    workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
+    if transfer_note:
+        print(f"kvscope twin: {transfer_note}", file=sys.stderr)
     from kvscope.validation import interval
 
     try:
@@ -761,13 +940,18 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             rows.append({"max_num_seqs": n, "max_num_batched_tokens": b, "capacity": med, "simulated": raw,
                          "low": caps[0] * factor, "high": caps[-1] * factor, "warning": warn,
                          "interval_80": list(iv) if iv else None})  # fmt: skip
+    from kvscope.report import diagnose
+
+    best = max(rows, key=lambda r: r["capacity"])
+    bspec = EngineSpec(best["max_num_seqs"], best["max_num_batched_tokens"], args.kv_tokens)
+    limit, why = diagnose(models[len(models) // 2], bspec, workload, best["simulated"], args.slo_ttft, args.slo_tpot)
     if args.json:
-        out = {"workload": workload.describe(), "predictions": rows, "correction": factor, "interval_from": trust}
+        out = {"workload": workload.describe(), "predictions": rows, "correction": factor, "interval_from": trust,
+               "limited_by": limit, "why": why}  # fmt: skip
         sys.stdout.write(json.dumps(out, indent=2) + "\n")
         return 0
     print(f"workload: {workload.describe()}; SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms "
           f"for {args.attain:.0%} of requests")  # fmt: skip
-    best = max(rows, key=lambda r: r["capacity"])
     for r in rows:
         rng = f"  (range {r['low']:.2f}-{r['high']:.2f})" if len(models) > 1 else ""
         mark = "  <- best" if len(rows) > 1 and r is best else ""
@@ -779,25 +963,241 @@ def _run_twin_cmd(argv: Sequence[str]) -> int:
             print(f"    warning: {r['warning']}")
     if factor != 1.0:
         print(f"corrected by x{factor:.3f}, the twin's median error in {trust}")
+    if limit != "unknown" or len(why) > 1:
+        print(f"limited by: {_LIMIT_NAMES.get(limit, limit)}")
+    for sentence in why:
+        print(f"  {sentence}")
     spread = "; range = spread across calibrations" if len(models) > 1 else ""
     print(f"interval from {trust}{spread}.")
-    print("predicted by the twin (experimental); confirm with `kvscope tune` before relying on it.")
+    print("next: `kvscope twin report` shows what each knob is worth; `kvscope tune` confirms it on the server.")
+    return 0
+
+
+_LIMIT_NAMES = {
+    "kv_memory": "KV cache memory",
+    "batch_limit": "the batch cap (--max-num-seqs)",
+    "throughput": "total token throughput (the server is saturated)",
+    "decode_compute": "decode speed (TPOT SLO)",
+    "prefill_compute": "prefill queueing (TTFT SLO)",
+}
+
+
+_TRANSFER_HELP = (
+    "Carry the calibration over to another model: its config.json (HF format). Needs --from-config, the "
+    "calibrated model's config.json. Roofline ratios; works best between models of similar size."
+)
+
+
+def _transfer(models, args):
+    """Apply --as-model / --gpu to fitted models; returns (models, note)."""
+    tp = getattr(args, "tp", 0) or 0
+    if not (getattr(args, "as_model", None) or getattr(args, "gpu", None) or tp):
+        return models, ""
+    from kvscope.transfer import ModelShape, transfer
+
+    if not args.from_config:
+        raise ValueError("--as-model, --gpu and --tp need --from-config: the calibrated model's config.json")
+    src = ModelShape.from_config(args.from_config)
+    dst = ModelShape.from_config(args.as_model) if args.as_model else src
+    from kvscope.transfer import default_link
+
+    link = load_link(args.link) if getattr(args, "link", None) else default_link(args.gpu or args.from_gpu)
+    dst_tp = tp or args.from_tp
+    out = [transfer(m, src, dst, args.from_gpu, args.gpu, src_tp=args.from_tp, dst_tp=dst_tp, link=link)
+           for m in models]  # fmt: skip
+    where = f" on {args.gpu or args.from_gpu}" + (f" x TP{dst_tp}" if dst_tp > 1 else "")
+    caveat = (
+        "" if link.fitted or dst_tp == args.from_tp else "; TP link costs are placeholders (see `kvscope twin link`)"
+    )
+    note = (f"transferred from {src.name} on {args.from_gpu} x TP{args.from_tp} to {dst.name}{where} by roofline "
+            f"ratios: the interval does not cover it{caveat}")  # fmt: skip
+    return out, note
+
+
+def load_link(path: str):
+    from kvscope.transfer import Link
+
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    return Link(alpha=float(d["alpha"]), busbw=float(d["busbw"]), tau=float(d["tau"]), fitted=bool(d.get("fitted")))
+
+
+def _prefix_args(p) -> None:
+    p.add_argument("--prefix-len", type=int, default=0,
+                   help="Shared prefix: every prompt starts with one of --prefix-groups fixed texts this long "
+                   "(a system prompt), counted in --input-len. Exercises the prefix cache.")  # fmt: skip
+    p.add_argument("--prefix-groups", type=int, default=1, help="How many different shared prefixes (default: 1).")
+
+
+def _run_twin_advise(args: argparse.Namespace) -> int:
+    from kvscope.report import PREDICT_KW
+    from kvscope.transfer import ModelShape, levers, transfer
+    from kvscope.tune import Workload
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_many, resolve_spec
+
+    if args.demo and not args.from_config:
+        args.from_config = str(Path(__file__).resolve().parent / "data" / "qwen2.5-7b-config.json")
+    if not args.from_config:
+        print("kvscope twin advise: needs --from-config, the calibrated model's config.json", file=sys.stderr)
+        return 2
+    try:
+        cals = [Calibration.load(f) for f in args.calibration]
+        workload = Workload(
+            args.input_len,
+            args.output_len,
+            args.dist,
+            burstiness=args.burstiness,
+            trace=args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
+        )
+        models, note = _transfer([TwinModel.fit(c) for c in cals], args)
+        shape = ModelShape.from_config(args.as_model or args.from_config)
+        here = args.gpu or args.from_gpu
+        opts = levers(shape, here, [g.strip() for g in args.gpus.split(",") if g.strip()])
+        variants = []
+        tp_now = args.tp or args.from_tp
+        from kvscope.transfer import default_link
+
+        link = load_link(args.link) if args.link else default_link(here)
+        for label, dst, g, why in opts:
+            try:
+                ms = [transfer(m, shape, dst, here, g, src_tp=tp_now, dst_tp=tp_now, link=link) for m in models]
+                variants.append((label, why, ms, 1))
+            except ValueError as exc:
+                variants.append((label, str(exc), [], 1))
+        tp2 = 2 * tp_now
+        why = "per GPU, vs one more replica; experimental: calibrate both to decide" + (
+            f" (link measured on {here})"
+            if link.fitted and not args.link
+            else ""
+            if link.fitted
+            else "; link costs are placeholders, fit them with `kvscope twin link`"
+        )
+        try:
+            ms = [transfer(m, shape, shape, here, here, src_tp=tp_now, dst_tp=tp2, link=link) for m in models]
+            variants.append((f"TP{tp2} instead of {tp2 // tp_now} replicas", why, ms, tp2 // tp_now))
+        except ValueError as exc:
+            variants.append((f"TP{tp2}", str(exc), [], 1))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: error: {exc}", file=sys.stderr)
+        return 2
+    if note:
+        print(f"kvscope twin: {note}", file=sys.stderr)
+    spec = resolve_spec(EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens), models[0])
+    kw = dict(PREDICT_KW, target=args.attain)
+    groups = [models] + [ms for _l, _w, ms, _g in variants]
+    jobs = [(m, spec, workload, args.slo_ttft, args.slo_tpot, kw) for ms in groups for m in ms]
+    print(f"simulating {len(jobs)} cases", file=sys.stderr)
+    res, k = predict_many(jobs), 0
+    meds = []
+    for ms in groups:
+        caps = sorted(res[k : k + len(ms)])
+        k += len(ms)
+        meds.append((caps[len(caps) // 2], caps[0], caps[-1]) if caps else None)
+    base = meds[0][0] if meds[0] else 0.0
+    rows = []
+    for (label, why, _ms, gpus), m in zip(variants, meds[1:]):
+        per = (m[0] / gpus) if m else None  # capacity per GPU of the baseline's GPU count
+        rows.append({"lever": label, "capacity": m[0] if m else None, "gpus_x": gpus,
+                     "gain": (per / base - 1) if m and base else None,
+                     "range": [m[1], m[2]] if m else None, "note": why})  # fmt: skip
+    rows.sort(key=lambda r: -(r["gain"] if r["gain"] is not None else -9))
+    if args.json:
+        out = {"baseline": base, "workload": workload.describe(), "levers": rows}
+        sys.stdout.write(json.dumps(out, indent=1) + "\n")
+        return 0
+    print(f"kvscope twin advise · {shape.name if args.as_model else cals[0].model} on {here} · {workload.describe()}")
+    print(f"SLO TTFT <= {args.slo_ttft:g}s, TPOT <= {args.slo_tpot * 1000:g}ms for {args.attain:.0%} of requests")
+    print(f"  now                                         {base:7.2f} req/s   (gains are per GPU)")
+    for r in rows:
+        if r["capacity"] is None:
+            print(f"  {r['lever']:<42}  n/a      {r['note']}")
+            continue
+        gpus = f" on {r['gpus_x']}x the GPUs" if r["gpus_x"] > 1 else ""
+        print(f"  {r['lever']:<42}  {r['capacity']:7.2f} req/s  {r['gain']:+5.0%}   {r['note']}{gpus}")
+    print(
+        "Each lever rescales the calibrated step by its roofline (weight bytes, KV bytes, FLOP/s, memory). "
+        "Not yet checked against measured gains: confirm the one you pick with `kvscope ab`."
+    )
+    return 0
+
+
+def _run_twin_link(args: argparse.Namespace) -> int:
+    from dataclasses import asdict
+
+    from kvscope.transfer import ModelShape, fit_link
+    from kvscope.twin import Calibration, TwinModel
+
+    try:
+        a, b = (TwinModel.fit(Calibration.load(f))
+                for f in (args.tp1, args.tpn))  # fmt: skip
+        shape = ModelShape.from_config(args.config)
+        comm = None
+        if args.profile:
+            prof = json.loads(Path(args.profile).read_text(encoding="utf-8"))["points"]
+            small = prof[min(prof, key=int)]
+            comm = small["by_cat_ms"].get("comm", 0.0) / 1000.0
+        link = fit_link(a, b, shape, args.tp, args.gpu, comm)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin link: error: {exc}", file=sys.stderr)
+        return 2
+    Path(args.out).write_text(json.dumps({**asdict(link), "tp": args.tp, "gpu": args.gpu}, indent=1) + "\n")
+    print(f"TP{args.tp} on {args.gpu}: {link.tau * 1e3:.2f} ms per step + {2 * shape.layers} all-reduces of "
+          f"{link.alpha * 1e6:.1f} us + bus {link.busbw / 1e9:.0f} GB/s -> {args.out}")  # fmt: skip
+    return 0
+
+
+def _run_twin_check(args: argparse.Namespace) -> int:
+    from kvscope.benchcheck import check_runs, format_checks, load_bench
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, resolve_spec
+
+    try:
+        model = TwinModel.fit(Calibration.load(args.calibration))
+        runs = [load_bench(f) for f in args.runs]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin check: error: {exc}", file=sys.stderr)
+        return 2
+    spec = resolve_spec(EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens), model)
+    checks, bracket, caps = check_runs([model], spec, runs, args.slo_ttft, args.slo_tpot, args.attain)
+    if args.json:
+        out = {
+            "runs": [{"file": c.path, "rate": c.rate, "requests": c.n, "measured": c.measured, "twin": c.twin,
+                      "agree": c.agree, "notes": c.notes} for c in checks],
+            "measured_capacity_bracket": bracket, "twin_capacity": caps[0] if caps else None,
+        }  # fmt: skip
+        print(json.dumps(out, indent=1))
+    else:
+        sys.stdout.write(format_checks(checks, bracket, caps, args.slo_ttft, args.slo_tpot))
     return 0
 
 
 def _run_twin_report(args: argparse.Namespace) -> int:
     from kvscope.report import PREDICT_KW, build_report, render_html
     from kvscope.tune import Workload
-    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities
+    from kvscope.twin import Calibration, EngineSpec, TwinModel, predict_capacities, resolve_spec
 
     try:
-        cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
-        workload = Workload(args.input_len, args.output_len, args.dist, burstiness=args.burstiness)
+        cals = [Calibration.load(f) for f in args.calibration]
+        workload = Workload(
+            args.input_len,
+            args.output_len,
+            args.dist,
+            burstiness=args.burstiness,
+            trace=args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
+        )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope twin: error: {exc}", file=sys.stderr)
         return 2
-    models = [TwinModel.fit(c) for c in cals]
-    spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
+    try:
+        models, transfer_note = _transfer([TwinModel.fit(c) for c in cals], args)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"kvscope twin: error: {exc}", file=sys.stderr)
+        return 2
+    if transfer_note:
+        print(f"kvscope twin: {transfer_note}", file=sys.stderr)
+    spec = resolve_spec(EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens), models[0])
     from kvscope.validation import interval
 
     try:
@@ -857,7 +1257,7 @@ def _run_twin_report(args: argparse.Namespace) -> int:
 
 _VALIDATE_EPILOG = """steps:
   kvscope validate plan CAL.json --scenarios s.jsonl --out plan.json   # predict now; commit or share plan.json
-  kvscope validate run plan.json http://localhost:8000 --out-dir runs   # measure each scenario (tune, 2 seeds)
+  kvscope validate run plan.json http://localhost:8000 --out-dir runs   # measure each scenario (tune, 2 seeds; 4 if soft)
   kvscope validate score plan.json runs --out checks.json              # scorecard; checks.json feeds --validation
 
 A scenario is one JSON object per line: {"key": "A1", "input_len": 1024, "output_len": 256,
@@ -880,8 +1280,18 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     p = sub.add_parser("plan", help="Predict every scenario and write the plan.")
     p.add_argument("calibration", nargs="+", help="Calibration file(s) of the server.")
     p.add_argument("--scenarios", required=True, help="JSON lines (or a JSON list) of scenarios.")
-    p.add_argument("--max-num-seqs", type=int, default=1024, help="The server's batch cap (default: 1024).")
-    p.add_argument("--max-num-batched-tokens", type=int, default=8192, help="Its token budget (default: 8192).")
+    p.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="The server's batch cap (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    p.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="Its token budget (default: the calibrated server's; else 8192).",
+    )
     p.add_argument("--out", default="kvscope-plan.json", help="Plan file (default: kvscope-plan.json).")
     r = sub.add_parser("run", help="Measure every scenario with `kvscope tune` (resumes where it stopped).")
     r.add_argument("plan")
@@ -889,7 +1299,20 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
     r.add_argument("--out-dir", default="kvscope-validate", help="Where tune reports go (kvscope-validate).")
     r.add_argument("--seeds", default="1,2", help="Seeds per scenario (default: 1,2).")
     r.add_argument("--only", help="Comma-separated scenario keys (to split a plan across servers).")
+    r.add_argument(
+        "--soft-runs",
+        type=int,
+        default=4,
+        help="Measure scenarios the plan marks soft (one run is noisy there) at least N times, "
+        "adding seeds after the last of --seeds (4; 0 = off).",
+    )
     r.add_argument("--max-duration", type=float, default=90.0, help="Longest window per rate in tune (90).")
+    r.add_argument(
+        "--confirm-requests",
+        type=int,
+        default=150,
+        help="Adaptive: confirm the answer with windows of at least N arrivals (150; 0 = off).",
+    )
     r.add_argument("--client-procs", type=int, default=0, help="Load-generator processes (default: auto).")
     s = sub.add_parser("score", help="Score the plan against the measurements.")
     s.add_argument("plan")
@@ -905,7 +1328,7 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
         if args.cmd == "plan":
             from kvscope.twin import Calibration, EngineSpec, TwinModel
 
-            cals = [Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))) for f in args.calibration]
+            cals = [Calibration.load(f) for f in args.calibration]
             scen = V.read_scenarios(args.scenarios)
             spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, None)
             say(f"predicting {len(scen)} scenario(s) from {len(cals)} calibration(s)")
@@ -934,13 +1357,26 @@ def _run_validate_cmd(argv: Sequence[str]) -> int:
         for sc in plan["scenarios"]:
             if only and sc["key"] not in only:
                 continue
-            for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
+            seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
+            if sc.get("soft") and seeds and len(seeds) < args.soft_runs:
+                say(f"{sc['key']}: soft capacity (one run is noisy there): {args.soft_runs} runs")
+                seeds += list(range(max(seeds) + 1, max(seeds) + 1 + args.soft_runs - len(seeds)))
+            for seed in seeds:
                 f = out / f"{sc['key']}_s{seed}.json"
                 if f.exists():
                     continue
-                w = Workload(sc["input_len"], sc["output_len"], sc["dist"], seed=seed, burstiness=sc["burstiness"])
+                w = Workload(
+                    sc["input_len"],
+                    sc["output_len"],
+                    sc["dist"],
+                    seed=seed,
+                    burstiness=sc["burstiness"],
+                    prefix_len=sc.get("prefix_len", 0),
+                    prefix_groups=sc.get("prefix_groups", 1),
+                )
                 cfg = TuneConfig(slo_ttft=sc["slo_ttft"], slo_tpot=sc["slo_tpot"], attainment_target=sc["target"],
                                  max_duration=args.max_duration, seed=seed,
+                                 confirm_requests=args.confirm_requests,
                                  client_procs=args.client_procs or default_client_procs())  # fmt: skip
                 say(f"{sc['key']} seed {seed}: {w.describe()}")
                 try:
@@ -1070,6 +1506,7 @@ def _run_ab_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--output-len", type=int, default=128, help="Mean output length in tokens (default: 128).")
     parser.add_argument("--dist", choices=["fixed", "lognormal"], default="fixed", help="Length distribution.")
     parser.add_argument("--burstiness", type=float, default=1.0, help="CV of inter-arrival times (1 = Poisson).")
+    _prefix_args(parser)
     parser.add_argument("--dataset", help="JSONL prompts ({prompt, max_tokens} or ShareGPT conversations).")
     parser.add_argument("--trace", help="Replay a request trace (Mooncake JSONL, BurstGPT CSV).")
     parser.add_argument("--duration", type=float, help="Fixed measured seconds per rate (default: adaptive).")
@@ -1085,7 +1522,15 @@ def _run_ab_cmd(argv: Sequence[str]) -> int:
         parser.error("--repeats must be at least 1")
     try:
         workload = Workload(
-            args.input_len, args.output_len, args.dist, args.dataset, args.seed, args.burstiness, args.trace
+            args.input_len,
+            args.output_len,
+            args.dist,
+            args.dataset,
+            args.seed,
+            args.burstiness,
+            args.trace,
+            prefix_len=args.prefix_len,
+            prefix_groups=args.prefix_groups,
         )
     except (ValueError, OSError) as exc:
         print(f"kvscope ab: error: {exc}", file=sys.stderr)
@@ -1129,32 +1574,64 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--slo-ttft", type=float, default=1.0, help="TTFT SLO in seconds (default: 1).")
     parser.add_argument("--slo-tpot", type=float, default=0.05, help="TPOT SLO in seconds (default: 0.05).")
     parser.add_argument("--attain", type=float, default=0.9, help="Share of requests that must meet them (0.9).")
-    parser.add_argument("--window", type=float, default=60.0, help="Seconds of live traffic to read (60).")
-    parser.add_argument("--max-num-seqs", type=int, default=1024, help="The server's --max-num-seqs (1024).")
     parser.add_argument(
-        "--max-num-batched-tokens", type=int, default=8192, help="The server's --max-num-batched-tokens (8192)."
+        "--window", type=float, help="Seconds of live traffic to read (default: 60, or 300 with --prometheus)."
+    )
+    parser.add_argument(
+        "--prometheus",
+        metavar="URL",
+        help="Read a whole fleet of vLLM replicas from this Prometheus server instead of one /metrics.",
+    )
+    parser.add_argument(
+        "--selector", default="", help="With --prometheus: label matchers for the fleet, e.g. 'model_name=\"m\"'."
+    )
+    parser.add_argument("--by", default="pod", help="With --prometheus: the label that names a replica (pod).")
+    parser.add_argument("--step", type=float, default=15.0, help="With --prometheus: query step, s (15).")
+    parser.add_argument(
+        "--keep", type=float, default=0.2, help="With --prometheus: spare capacity to keep when sizing (0.2)."
+    )
+    parser.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="The server's --max-num-seqs (default: the calibrated server's, found by calibration; else 1024).",
+    )
+    parser.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="The server's --max-num-batched-tokens (default: the calibrated server's; else 8192).",
     )
     parser.add_argument("--kv-tokens", type=float, help="KV cache tokens (default: the calibrated server's).")
     parser.add_argument("--validation", help=_VALIDATION_HELP)
     parser.add_argument("--watch", action="store_true", help="Repeat every window until Ctrl-C.")
+    parser.add_argument(
+        "--online",
+        action="store_true",
+        help="Correct the calibration from live traffic: scale decode by live / simulated mean TPOT, smoothed "
+        "over windows (one server; best with --watch).",
+    )
     parser.add_argument("--json", action="store_true", help="Print JSON.")
     args = parser.parse_args(argv)
-    url = args.target or discover_server()
+    if args.window is None:
+        args.window = 300.0 if args.prometheus else 60.0
+    url = args.prometheus or args.target or discover_server()
     if url is None:
         print("kvscope headroom: no vLLM server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
     try:
-        models = [
-            TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8"))))
-            for f in (args.twin or [])
-        ]
+        models = [TwinModel.fit(Calibration.load(f)) for f in (args.twin or [])]
         points, factor, _desc = _trust(args.validation)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"kvscope headroom: error: {exc}", file=sys.stderr)
         return 2
     spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens, args.kv_tokens)
-    capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot, args.attain, factor, points)
+    if args.online and args.prometheus:
+        parser.error("--online corrects one server's calibration; it does not apply to --prometheus fleets")
+    capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot, args.attain, factor, points, args.online)
 
+    if args.prometheus:
+        return _fleet_headroom(args, capacity)
     if not args.json:
         print(f"kvscope headroom: reading {args.window:.0f}s of traffic from {url}", file=sys.stderr, flush=True)
     code = 0
@@ -1180,6 +1657,104 @@ def _run_headroom_cmd(argv: Sequence[str]) -> int:
         return 1
 
 
+def _fleet_headroom(args: argparse.Namespace, capacity) -> int:
+    import time
+
+    from kvscope.fleet import fleet_headroom, format_fleet
+
+    code = 0
+    try:
+        while True:
+            f = fleet_headroom(args.prometheus, args.selector, args.by, args.window, args.step, capacity,
+                               args.slo_ttft, args.slo_tpot, keep=args.keep)  # fmt: skip
+            if not f.replicas:
+                print(f"kvscope headroom: no series carry the label {args.by!r}; set --by (pod, instance, ...)",
+                      file=sys.stderr)  # fmt: skip
+                return 1
+            sys.stdout.write(json.dumps(f.to_dict()) + "\n" if args.json else "\n" + format_fleet(f))
+            sys.stdout.flush()
+            code = {"tight": 6, "over": 7}.get(f.verdict, 0)
+            if not args.watch:
+                return code
+            time.sleep(args.window)
+    except KeyboardInterrupt:
+        return code
+    except (OSError, ValueError) as exc:
+        print(f"kvscope headroom: {exc}", file=sys.stderr)
+        return 1
+
+
+def _run_profile_cmd(argv: Sequence[str]) -> int:
+    from kvscope.profile import ProfileReport, analyze, format_report, load_trace, run_profile
+
+    parser = argparse.ArgumentParser(
+        prog="kvscope profile",
+        description="Where a decode step's time goes, at several batch sizes: GEMM, attention, communication, "
+        "sampling, and GPU idle (the CPU's share). Uses vLLM's own torch profiler.",
+        epilog='The server must run with --profiler-config \'{"profiler": "torch", "torch_profiler_dir": '
+        '"/traces", "torch_profiler_with_stack": false, "ignore_frontend": true}\', with /traces readable '
+        "here as --trace-dir. Or analyse traces you already have: kvscope profile --trace FILE.",
+    )
+    parser.add_argument("target", nargs="?", help="Server base URL (default: auto-detect).")
+    parser.add_argument("--trace-dir", help="The server's torch_profiler_dir, as seen from here.")
+    parser.add_argument("--batch", default="1,8,32,128", help="Batch sizes to profile (default: 1,8,32,128).")
+    parser.add_argument("--input-len", type=int, default=512, help="Prompt length in tokens (default: 512).")
+    parser.add_argument("--seconds", type=float, default=1.5, help="Seconds profiled per batch (default: 1.5).")
+    parser.add_argument("--trace", nargs="+", help="Analyse existing trace file(s) instead of capturing.")
+    parser.add_argument("--out", help="Write the breakdown as JSON here.")
+    parser.add_argument(
+        "--twin",
+        metavar="CAL",
+        help="A twin calibration of the same model: compare its step time with the profiled one.",
+    )
+    parser.add_argument("--json", action="store_true", help="Print JSON.")
+    args = parser.parse_args(argv)
+    try:
+        if args.trace:
+            pts = {}
+            for i, f in enumerate(args.trace):
+                bd = analyze(load_trace(f))
+                if bd is None:
+                    print(f"kvscope profile: {f}: no GPU kernels in the trace", file=sys.stderr)
+                    return 1
+                pts[int(bd.batch_seen) if bd.batch_seen and int(bd.batch_seen) not in pts else i] = bd
+            rep = ProfileReport("(from traces)", args.input_len, pts, dict(enumerate(args.trace)))
+        else:
+            if not args.trace_dir:
+                parser.error("give --trace-dir (the server's torch_profiler_dir), or --trace FILE")
+            url = args.target or discover_server()
+            if url is None:
+                print("kvscope profile: no vLLM server found on localhost:8000.", file=sys.stderr)
+                return 1
+            batches = [int(x) for x in args.batch.split(",") if x.strip()]
+            rep = run_profile(url.rstrip("/"), args.trace_dir, batches, args.input_len, args.seconds,
+                              log=lambda m: print(m, file=sys.stderr))  # fmt: skip
+    except (OSError, ValueError, ConnectionError) as exc:
+        print(f"kvscope profile: {exc}", file=sys.stderr)
+        return 1
+    if args.out:
+        Path(args.out).write_text(json.dumps(rep.to_dict(), indent=1) + "\n", encoding="utf-8")
+    split = None
+    if args.twin:
+        from kvscope.profile import twin_check
+        from kvscope.twin import Calibration, TwinModel
+
+        try:
+            cal = Calibration.load(args.twin)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"kvscope profile: error: {exc}", file=sys.stderr)
+            return 2
+        split = twin_check(rep.points, TwinModel.fit(cal), rep.prompt_len)
+    if args.json:
+        d = rep.to_dict()
+        if split:
+            d["twin_check"] = [dict(zip(("batch", "profiled_ms", "twin_ms", "api_server_ms"), r)) for r in split]
+        sys.stdout.write(json.dumps(d, indent=1) + "\n")
+    else:
+        sys.stdout.write(format_report(rep, split))
+    return 0
+
+
 def _run_exporter_cmd(argv: Sequence[str]) -> int:
     from kvscope.exporter import Exporter, serve
 
@@ -1198,10 +1773,36 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
     parser.add_argument("--slo-ttft", type=float, default=1.0, help="With --twin: TTFT SLO in seconds (1).")
     parser.add_argument("--slo-tpot", type=float, default=0.05, help="With --twin: TPOT SLO in seconds (0.05).")
     parser.add_argument("--window", type=float, default=60.0, help="With --twin: seconds of traffic per estimate.")
-    parser.add_argument("--max-num-seqs", type=int, default=1024, help="With --twin: the server's batch cap.")
-    parser.add_argument("--max-num-batched-tokens", type=int, default=8192, help="With --twin: its token budget.")
+    parser.add_argument(
+        "--max-num-seqs",
+        type=int,
+        default=0,
+        help="With --twin: the server's batch cap (default: the calibrated server's).",
+    )
+    parser.add_argument(
+        "--max-num-batched-tokens",
+        type=int,
+        default=0,
+        help="With --twin: its token budget (default: the calibrated server's).",
+    )
+    parser.add_argument(
+        "--prometheus",
+        metavar="URL",
+        help="Fleet mode: read every vLLM replica from this Prometheus server and export fleet headroom and "
+        "kvscope_fleet_replicas_needed (for KEDA) instead of one engine's metrics. Needs --twin.",
+    )
+    parser.add_argument("--selector", default="", help="Fleet mode: label matchers, e.g. 'model_name=\"m\"'.")
+    parser.add_argument("--by", default="pod", help="Fleet mode: the label that names a replica (pod).")
+    parser.add_argument("--keep", type=float, default=0.2, help="Fleet mode: spare capacity to keep (0.2).")
+    parser.add_argument(
+        "--online", action="store_true", help="With --twin, one server: correct the calibration from live TPOT."
+    )
     args = parser.parse_args(argv)
-    url = args.target or discover_server()
+    if args.online and args.prometheus:
+        parser.error("--online corrects one server's calibration; it does not apply to --prometheus fleets")
+    if args.prometheus and not args.twin:
+        parser.error("--prometheus needs --twin: fleet headroom is the twin's capacity against live traffic")
+    url = args.prometheus or args.target or discover_server()
     if url is None:
         print("kvscope exporter: no vLLM or SGLang server found on localhost:8000 or :30000.", file=sys.stderr)
         return 1
@@ -1211,16 +1812,25 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
         from kvscope.twin import Calibration, EngineSpec, TwinModel
 
         try:
-            models = [
-                TwinModel.fit(Calibration.from_dict(json.loads(Path(f).read_text(encoding="utf-8")))) for f in args.twin
-            ]
+            models = [TwinModel.fit(Calibration.load(f)) for f in args.twin]
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f"kvscope exporter: --twin: {exc}", file=sys.stderr)
             return 2
         spec = EngineSpec(args.max_num_seqs, args.max_num_batched_tokens)
-        capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot)
-    srv = serve(Exporter(url, args.interval, capacity, args.window), args.host, args.port)
-    print(f"kvscope exporter: {url} -> http://{args.host}:{args.port}/metrics", file=sys.stderr)
+        capacity = CapacityModel(models, spec, args.slo_ttft, args.slo_tpot, online=args.online)
+    if args.prometheus:
+        from kvscope.fleet import FleetExporter
+
+        window = 300.0 if args.window == 60.0 else args.window
+        exp = FleetExporter(url, args.selector, args.by, capacity, window, interval=max(args.interval, 30.0),
+                            keep=args.keep)  # fmt: skip
+        srv = serve(exp, args.host, args.port)  # type: ignore[arg-type]
+    else:
+        srv = serve(Exporter(url, args.interval, capacity, args.window), args.host, args.port)
+    shown = "localhost" if args.host in ("0.0.0.0", "::") else args.host  # nosec B104
+    page = f"http://{shown}:{args.port}/api/state" if args.prometheus else f"http://{shown}:{args.port}/"
+    print(f"kvscope exporter: {url}\n  {'state' if args.prometheus else 'live page':<10}  {page}\n  Prometheus  http://{shown}:{args.port}/metrics",
+          file=sys.stderr)  # fmt: skip
     try:
         threading.Event().wait()
     except KeyboardInterrupt:
@@ -1230,8 +1840,67 @@ def _run_exporter_cmd(argv: Sequence[str]) -> int:
     return 0
 
 
+_COMMANDS = ("autotune", "profile", "tune", "validate", "agent", "ab", "headroom", "exporter", "compare", "twin",
+             "prefix-xray", "proxy", "mcp")  # fmt: skip
+
+
+def _did_you_mean(word: str) -> Optional[str]:
+    """A close command name for a bare word that is not a URL, host or flag, else None."""
+    if word.startswith("-") or any(c in word for c in ":/.") or word == "localhost":
+        return None
+    import difflib
+
+    close = difflib.get_close_matches(word, _COMMANDS, n=1, cutoff=0.6)
+    return close[0] if close else None
+
+
+# Features that are unvalidated or failed their own validation. They still run, but only with
+# --experimental, so nobody acts on them by accident. Each says why, and where the evidence is.
+_EXPERIMENTAL_CMDS = {
+    "agent": "its pre-registered test failed (docs/validation/agent-trap-results.md): it called a server trapped with no surge",
+    "proxy": "a diagnostic proxy in the request path; prefer `kvscope prefix-xray` on logged prompts",
+    "mcp": "an MCP wrapper around the dashboard and prefix-xray; no validation of its own",
+}
+_EXPERIMENTAL_TWIN = {
+    "advise": "GPU, fp8 and TP gains are roofline estimates, not yet checked against measured gains",
+    "link": "TP link fitting feeds --tp transfer, which failed its test (docs/validation/tp)",
+}
+_EXPERIMENTAL_FLAGS = {
+    "twin": {
+        "--gpu": "carrying a calibration to another GPU is not validated; calibrate on that GPU",
+        "--tp": "carrying a calibration to another TP size is 13-16% off and called TP vs replicas wrong "
+        "(docs/validation/tp); calibrate the TP server directly (4.6%)",
+        "--from-tp": "see --tp",
+        "--link": "see --tp",
+        "--trace": "trace replay in the twin is not validated yet; `kvscope tune --trace` measures it",
+    },
+    "headroom": {"--online": "the live TPOT correction has not been tested on a real server"},
+    "exporter": {"--online": "the live TPOT correction has not been tested on a real server"},
+}
+
+
+def _experimental_gate(args: List[str]) -> Tuple[List[str], Optional[str]]:
+    """(args without --experimental, None) if allowed, else (args, why it is gated)."""
+    on = "--experimental" in args
+    rest = [a for a in args if a != "--experimental"]
+    if on or not rest:
+        return rest, None
+    cmd = rest[0]
+    if cmd in _EXPERIMENTAL_CMDS:
+        return rest, f"`kvscope {cmd}`: {_EXPERIMENTAL_CMDS[cmd]}"
+    if cmd == "twin" and len(rest) > 1 and rest[1] in _EXPERIMENTAL_TWIN:
+        return rest, f"`kvscope twin {rest[1]}`: {_EXPERIMENTAL_TWIN[rest[1]]}"
+    for flag, why in _EXPERIMENTAL_FLAGS.get(cmd, {}).items():
+        if any(a == flag or a.startswith(flag + "=") for a in rest):
+            return rest, f"{flag}: {why}"
+    return rest, None
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    args_list = list(sys.argv[1:] if argv is None else argv)
+    args_list, gated = _experimental_gate(list(sys.argv[1:] if argv is None else argv))
+    if gated:
+        print(f"kvscope: experimental. {gated}.\nAdd --experimental to run it anyway.", file=sys.stderr)
+        return 2
     if args_list:
         if args_list[0] == "autotune":
             return _run_autotune_cmd(args_list[1:])
@@ -1247,6 +1916,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_headroom_cmd(args_list[1:])
         if args_list[0] == "exporter":
             return _run_exporter_cmd(args_list[1:])
+        if args_list[0] == "profile":
+            return _run_profile_cmd(args_list[1:])
         if args_list[0] == "compare":
             return _run_compare_cmd(args_list[1:])
         if args_list[0] == "twin":
@@ -1257,6 +1928,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _run_proxy_cmd(args_list[1:])
         if args_list[0] == "mcp":
             return run_mcp_server()
+        hint = _did_you_mean(args_list[0])
+        if hint:
+            print(f"kvscope: unknown command {args_list[0]!r}; did you mean `kvscope {hint}`?", file=sys.stderr)
+            return 2
     return _run_monitor_cmd(args_list)
 
 

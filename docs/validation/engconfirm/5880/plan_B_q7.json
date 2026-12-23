@@ -1,0 +1,92 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-18T04:08:14+0800",
+ "calibrations": [
+  {
+   "file": "q7cal1.json",
+   "sha256": "e9f24af270b801b5b0a42f3a260e8532c5051d90ec3b46a72aa98143549a7a89"
+  },
+  {
+   "file": "q7cal2.json",
+   "sha256": "4029674375cad350b39584b3b2d1fb3a743afa512292d97e242f05c4ff006686"
+  },
+  {
+   "file": "q7cal3.json",
+   "sha256": "827af19ba35d2cdbeaff8a7b1e0dc61d5ad3d7c32f261c19c6147a95690f7021"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 1024,
+  "max_num_batched_tokens": 8192
+ },
+ "model": "Qwen2.5-7B-Instruct on 5880 (B)",
+ "scenarios": [
+  {
+   "key": "C2",
+   "input_len": 1280,
+   "output_len": 192,
+   "dist": "lognormal",
+   "slo_ttft": 1.5,
+   "slo_tpot": 0.045,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "1280 in / 192 out tokens (lognormal)",
+   "predicted": 2.1736265973801396,
+   "interval_80": [
+    1.9019232727076223,
+    2.4841446827201596
+   ]
+  },
+  {
+   "key": "C3",
+   "input_len": 128,
+   "output_len": 1024,
+   "dist": "lognormal",
+   "slo_ttft": 0.5,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "128 in / 1024 out tokens (lognormal)",
+   "predicted": 2.2790001910554714,
+   "interval_80": [
+    1.9941251671735374,
+    2.6045716469205384
+   ]
+  },
+  {
+   "key": "C5",
+   "input_len": 640,
+   "output_len": 384,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.04,
+   "burstiness": 2.0,
+   "target": 0.9,
+   "workload": "640 in / 384 out tokens (lognormal), bursty arrivals (CV 2)",
+   "predicted": 2.764501484889344,
+   "interval_80": [
+    2.418938799278176,
+    3.1594302684449644
+   ]
+  },
+  {
+   "key": "C8",
+   "input_len": 1024,
+   "output_len": 768,
+   "dist": "lognormal",
+   "slo_ttft": 1.2,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "1024 in / 768 out tokens (lognormal)",
+   "predicted": 1.9534287351904043,
+   "interval_80": [
+    1.7092501432916039,
+    2.2324899830747476
+   ]
+  }
+ ],
+ "predictions_sha256": "0ea5705b17bec223bce3f129ef37114fc30801c7bce0b2be844ceea2ceb41996"
+}

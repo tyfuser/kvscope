@@ -1,0 +1,4 @@
+{"key": "E2", "input_len": 1664, "output_len": 192, "dist": "lognormal", "slo_ttft": 2.2, "slo_tpot": 0.05}
+{"key": "E4", "input_len": 2048, "output_len": 160, "dist": "fixed", "slo_ttft": 2.0, "slo_tpot": 0.055}
+{"key": "E5", "input_len": 448, "output_len": 320, "dist": "lognormal", "slo_ttft": 0.9, "slo_tpot": 0.035, "burstiness": 2.0}
+{"key": "E8", "input_len": 896, "output_len": 896, "dist": "lognormal", "slo_ttft": 1.1, "slo_tpot": 0.045}

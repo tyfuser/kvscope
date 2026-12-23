@@ -1,0 +1,16 @@
+19:12:36 b R1 up=yes load 3.11 1.82 1.24
+19:12:36 a R2 up=yes load 3.11 1.82 1.24
+19:12:36 b R2 up=yes load 3.11 1.82 1.24
+19:12:36 a R1 up=yes load 3.11 1.82 1.24
+19:24:51 b R4 up=yes load 5.79 5.12 3.24
+19:28:47 a R4 up=yes load 10.96 6.92 4.28
+19:35:16 b R6 up=yes load 7.81 7.92 5.58
+19:40:51 a R6 up=yes load 5.90 6.57 5.68
+19:53:30 a R3 up=yes load 6.33 6.66 6.21
+20:02:10 b R3 up=yes load 6.36 6.55 6.36
+20:03:24 b R8 up=yes load 5.56 6.26 6.27
+20:09:04 a R8 up=yes load 4.03 5.27 5.84
+20:18:48 a R5 up=yes load 2.95 3.63 4.82
+20:27:35 b R5 up=yes load 2.03 2.38 3.64
+20:38:06 a R7 up=yes load 1.48 1.44 2.47
+20:48:10 b R7 up=yes load 2.44 1.82 2.12

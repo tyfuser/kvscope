@@ -1,0 +1,31 @@
+D1 seed 1: 384 in / 640 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.39 req/s,      228 tok/s
+  concurrency    2:   0.65 req/s,      359 tok/s
+  concurrency    4:   1.11 req/s,      603 tok/s
+  concurrency    8:   1.68 req/s,    1,253 tok/s
+  concurrency   16:   4.57 req/s,    2,464 tok/s
+  concurrency   32:   5.98 req/s,    4,411 tok/s
+  concurrency   64:   8.70 req/s,    5,536 tok/s
+  concurrency  128:  11.39 req/s,    7,306 tok/s
+  concurrency  256:  11.00 req/s,    7,105 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     3.42 req/s: attainment  100%, goodput   3.42 req/s (passed after 17s)
+     5.70 req/s: attainment  100%, goodput   5.70 req/s (passed after 15s)
+     7.98 req/s: attainment  100%, goodput   7.98 req/s (passed after 25s)
+     9.69 req/s: attainment  100%, goodput   9.69 req/s (passed after 24s)
+    11.39 req/s: attainment  100%, goodput  11.39 req/s (passed after 31s)
+    13.10 req/s: attainment  100%, goodput  13.10 req/s (passed after 43s)
+    17.03 req/s: attainment    0%, goodput   0.00 req/s (undecided after 90s)
+    15.07 req/s: attainment    0%, goodput   0.05 req/s (undecided after 90s)
+    14.09 req/s: attainment   51%, goodput   7.13 req/s (failed after 66s)
+  confirming 13.10 req/s with a 41s minimum window
+    13.10 req/s: attainment   37%, goodput   4.82 req/s (undecided after 90s)
+  confirming 11.39 req/s with a 31s minimum window
+    11.39 req/s: attainment  100%, goodput  11.39 req/s (passed after 47s)
+  narrowing 11.39-13.10 req/s with a 30s minimum window
+    12.25 req/s: attainment  100%, goodput  12.25 req/s (passed after 50s)
+  narrowing 12.25-13.10 req/s with a 35s minimum window
+    12.68 req/s: attainment  100%, goodput  12.68 req/s (passed after 63s)
+  sustains 12.68 req/s -> /data/yifan/engconfirm2/5880/runs/q15/D1_s1.json
+measured -> /data/yifan/engconfirm2/5880/runs/q15; now: kvscope validate score /data/yifan/engconfirm2/5880/plan_A_q15.json /data/yifan/engconfirm2/5880/runs/q15

@@ -1,0 +1,212 @@
+{
+ "model": "Meta-Llama-3-8B-Instruct",
+ "prompt_len": 512,
+ "traces": {
+  "1": "/home/i_tangyifan/kvscope-tune/tp/traces/kvscope-b1-1797330474_rank0.1797330476963749712.pt.trace.json.gz",
+  "8": "/home/i_tangyifan/kvscope-tune/tp/traces/kvscope-b8-1797330500_rank0.1797330502964174047.pt.trace.json.gz",
+  "32": "/home/i_tangyifan/kvscope-tune/tp/traces/kvscope-b32-1797330528_rank0.1797330531294930086.pt.trace.json.gz",
+  "128": "/home/i_tangyifan/kvscope-tune/tp/traces/kvscope-b128-1797330558_rank0.1797330560987026769.pt.trace.json.gz"
+ },
+ "points": {
+  "1": {
+   "steps": 210,
+   "step_ms": 7.0255790643601195,
+   "gpu_busy_ms": 6.8903228980654765,
+   "gpu_idle_ms": 0.13525616629464285,
+   "by_cat_ms": {
+    "gemm": 5.311407719494047,
+    "attention": 0.7165835611979167,
+    "comm": 0.40459388950892855,
+    "sampling": 0.02887017764136905,
+    "other": 0.44911435081845236
+   },
+   "cpu_phase_ms": {},
+   "top_kernels": [
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_64x4_tn",
+     2.476841638764881
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f_stages_64x6_tn",
+     1.736142615327381
+    ],
+    [
+     "ampere_s16816gemm_bf16_128x64_ldg8_stages_64x4_tn",
+     0.6030586263020833
+    ],
+    [
+     "void vllm::cross_device_reduce_1stage<__nv_bfloat16, 2>(vllm::RankData*, vllm::RankSignals",
+     0.3872900902157738
+    ],
+    [
+     "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, fals",
+     0.3607907691592262
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f_stages_64x5_tn",
+     0.28595108351934523
+    ],
+    [
+     "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false",
+     0.26740416666666667
+    ],
+    [
+     "void cublasLt::splitKreduce_kernel<32, 16, int, __nv_bfloat16, __nv_bfloat16, float, __nv_",
+     0.1336280226934524
+    ]
+   ],
+   "batch_seen": 1.0,
+   "idle_share": 0.019251959881966228
+  },
+  "8": {
+   "steps": 178,
+   "step_ms": 7.481317048147823,
+   "gpu_busy_ms": 7.398256095286166,
+   "gpu_idle_ms": 0.08306095286165731,
+   "by_cat_ms": {
+    "gemm": 5.520236492714186,
+    "attention": 0.7837953004301264,
+    "comm": 0.4759353109638343,
+    "sampling": 0.03627801856566011,
+    "other": 0.6025227462254213
+   },
+   "cpu_phase_ms": {},
+   "top_kernels": [
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_64x4_tn",
+     3.1765823220242275
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f_stages_64x6_tn",
+     1.7992735801439608
+    ],
+    [
+     "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false",
+     0.4899707909058989
+    ],
+    [
+     "void vllm::cross_device_reduce_1stage<__nv_bfloat16, 2>(vllm::RankData*, vllm::RankSignals",
+     0.43178467894136235
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_64x3_tn",
+     0.30455706307057584
+    ],
+    [
+     "void cublasLt::splitKreduce_kernel<32, 16, int, __nv_bfloat16, __nv_bfloat16, float, __nv_",
+     0.23045980732092697
+    ],
+    [
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native:",
+     0.20199057452598315
+    ],
+    [
+     "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, fals",
+     0.19467786604634832
+    ]
+   ],
+   "batch_seen": 8.0,
+   "idle_share": 0.011102450588191688
+  },
+  "32": {
+   "steps": 172,
+   "step_ms": 8.769723320539608,
+   "gpu_busy_ms": 8.693097815225292,
+   "gpu_idle_ms": 0.07662550531431686,
+   "by_cat_ms": {
+    "gemm": 5.8536621775072675,
+    "attention": 1.4889126884992732,
+    "comm": 0.6508349836482558,
+    "sampling": 0.05244920739462209,
+    "other": 0.6762726085574128
+   },
+   "cpu_phase_ms": {},
+   "top_kernels": [
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_64x4_tn",
+     4.26238210846657
+    ],
+    [
+     "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false",
+     1.1931551031068315
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f_stages_64x6_tn",
+     1.168172385992006
+    ],
+    [
+     "void vllm::cross_device_reduce_1stage<__nv_bfloat16, 2>(vllm::RankData*, vllm::RankSignals",
+     0.5758750170330669
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+     0.3212205498273983
+    ],
+    [
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native:",
+     0.229681640625
+    ],
+    [
+     "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, fals",
+     0.19624319812863372
+    ],
+    [
+     "triton_red_fused_fused_add_rms_norm_2",
+     0.10762911064680232
+    ]
+   ],
+   "batch_seen": 32.0,
+   "idle_share": 0.008737505450696709
+  },
+  "128": {
+   "steps": 6,
+   "step_ms": 244.7643074544271,
+   "gpu_busy_ms": 243.57106201171874,
+   "gpu_idle_ms": 1.1932454427083334,
+   "by_cat_ms": {
+    "gemm": 184.95844954427082,
+    "attention": 12.775041341145833,
+    "comm": 30.552492350260415,
+    "sampling": 0.06260709635416667,
+    "other": 15.223980794270833
+   },
+   "cpu_phase_ms": {},
+   "top_kernels": [
+    [
+     "ampere_bf16_s16816gemm_bf16_128x256_ldg8_f2f_stages_64x3_tn",
+     135.33207877604167
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_64x3_tn",
+     49.57001904296875
+    ],
+    [
+     "ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)",
+     30.42106396484375
+    ],
+    [
+     "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false",
+     10.8299306640625
+    ],
+    [
+     "triton_poi_fused_mul_silu_slice_1",
+     5.270153157552083
+    ],
+    [
+     "triton_red_fused_fused_add_rms_norm_2",
+     5.005410481770833
+    ],
+    [
+     "triton_red_fused_fused_add_rms_norm_0",
+     3.0282086588541666
+    ],
+    [
+     "void vllm::reshape_and_cache_flash_kernel<__nv_bfloat16, __nv_bfloat16, (vllm::Fp8KVCacheD",
+     1.9451106770833333
+    ]
+   ],
+   "batch_seen": 91.0,
+   "idle_share": 0.0048750794391478215
+  }
+ }
+}

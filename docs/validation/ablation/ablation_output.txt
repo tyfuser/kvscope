@@ -1,0 +1,9 @@
+variant               n    MAE  median    bias  <=15%
+full                156    8.5     6.7    +2.7    129
+no_ctx_ref          156    8.6     7.3    -0.7    133
+no_ctx_table        156    8.3     6.8    +3.1    130
+no_mixed            156   19.1    13.6   +16.7     81
+no_prefill_table    156    8.8     6.8    -4.9    131
+no_frontend         156    8.7     6.8    +3.3    127
+throughput          156   67.7    59.5   +66.7      4
+decode_only         156  324.7   211.4  +324.7      0

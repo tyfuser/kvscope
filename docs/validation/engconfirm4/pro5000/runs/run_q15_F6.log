@@ -1,0 +1,23 @@
+F6 seed 1: 4608 in / 320 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.77 req/s,      248 tok/s
+  concurrency    2:   1.33 req/s,      427 tok/s
+  concurrency    4:   2.11 req/s,      677 tok/s
+  concurrency    8:   3.42 req/s,    1,095 tok/s
+  concurrency   16:   5.24 req/s,    1,677 tok/s
+  concurrency   32:   6.07 req/s,    1,943 tok/s
+  concurrency   64:   6.70 req/s,    2,145 tok/s
+  concurrency  128:   6.21 req/s,    1,986 tok/s
+  concurrency  256:   5.38 req/s,    1,721 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     2.01 req/s: attainment  100%, goodput   2.01 req/s (passed after 14s)
+     3.35 req/s: attainment  100%, goodput   3.35 req/s (passed after 13s)
+     4.69 req/s: attainment  100%, goodput   4.69 req/s (passed after 13s)
+     5.70 req/s: attainment  100%, goodput   5.70 req/s (passed after 15s)
+     6.70 req/s: attainment   13%, goodput   0.88 req/s (failed after 40s)
+     6.20 req/s: attainment  100%, goodput   6.20 req/s (passed after 30s)
+     6.45 req/s: attainment  100%, goodput   6.45 req/s (passed after 16s)
+  confirming 6.45 req/s with a 30s minimum window
+     6.45 req/s: attainment  100%, goodput   6.45 req/s (passed after 39s)
+  sustains 6.45 req/s -> /data/yifan/engconfirm4/pro5000/runs/q15/F6_s1.json
+measured -> /data/yifan/engconfirm4/pro5000/runs/q15; now: kvscope validate score /data/yifan/engconfirm4/pro5000/plan_A_q15.json /data/yifan/engconfirm4/pro5000/runs/q15

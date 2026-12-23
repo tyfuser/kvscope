@@ -1,0 +1,118 @@
+A run 1: starting the server
+A run 1: ready in 26s, measuring
+    phase 1/2: capacity probe (closed loop)
+      concurrency    1:   0.27 req/s,       78 tok/s
+      concurrency    2:   0.55 req/s,      130 tok/s
+      concurrency    4:   0.87 req/s,      243 tok/s
+      concurrency    8:   1.78 req/s,      402 tok/s
+      concurrency   16:   2.49 req/s,      663 tok/s
+      concurrency   32:   3.33 req/s,      830 tok/s
+      concurrency   64:   5.50 req/s,    1,344 tok/s
+      concurrency  128:   6.38 req/s,    1,626 tok/s
+      concurrency  256:   6.04 req/s,    1,551 tok/s
+    phase 2/2: goodput sweep (open loop, Poisson arrivals)
+         1.92 req/s: attainment  100%, goodput   1.92 req/s (passed after 17s)
+         3.19 req/s: attainment  100%, goodput   3.19 req/s (passed after 23s)
+         4.47 req/s: attainment  100%, goodput   4.47 req/s (passed after 21s)
+         5.43 req/s: attainment   99%, goodput   5.39 req/s (passed after 26s)
+         6.38 req/s: attainment   95%, goodput   6.05 req/s (passed after 32s)
+         7.34 req/s: attainment   31%, goodput   2.25 req/s (failed after 41s)
+         6.86 req/s: attainment   41%, goodput   2.78 req/s (failed after 89s)
+         6.62 req/s: attainment   28%, goodput   1.87 req/s (failed after 49s)
+      confirming 6.38 req/s with a 40s minimum window
+         6.38 req/s: attainment   32%, goodput   2.04 req/s (failed after 69s)
+      confirming 5.43 req/s with a 38s minimum window
+         5.43 req/s: attainment   90%, goodput   4.89 req/s (undecided after 90s)
+      narrowing 5.43-6.38 req/s with a 40s minimum window
+         5.91 req/s: attainment   76%, goodput   4.51 req/s (failed after 71s)
+      narrowing 5.43-5.91 req/s with a 40s minimum window
+         5.67 req/s: attainment   70%, goodput   3.98 req/s (undecided after 90s)
+A run 1: 5.43 req/s
+B run 1: starting the server
+B run 1: ready in 22s, measuring
+    phase 1/2: capacity probe (closed loop)
+      concurrency    1:   0.36 req/s,       77 tok/s
+      concurrency    2:   0.77 req/s,      136 tok/s
+      concurrency    4:   0.92 req/s,      248 tok/s
+      concurrency    8:   1.51 req/s,      381 tok/s
+      concurrency   16:   2.73 req/s,      694 tok/s
+      concurrency   32:   3.78 req/s,      914 tok/s
+      concurrency   64:   3.67 req/s,    1,006 tok/s
+      concurrency  128:   4.09 req/s,    1,047 tok/s
+      concurrency  256:   4.21 req/s,    1,062 tok/s
+    phase 2/2: goodput sweep (open loop, Poisson arrivals)
+         1.26 req/s: attainment  100%, goodput   1.26 req/s (passed after 18s)
+         2.10 req/s: attainment  100%, goodput   2.10 req/s (passed after 18s)
+         2.95 req/s: attainment  100%, goodput   2.95 req/s (passed after 21s)
+         3.58 req/s: attainment  100%, goodput   3.58 req/s (passed after 27s)
+         4.21 req/s: attainment   63%, goodput   2.67 req/s (failed after 24s)
+         4.84 req/s: attainment    0%, goodput   0.00 req/s (failed after 30s)
+         3.90 req/s: attainment  100%, goodput   3.90 req/s (passed after 18s)
+         4.05 req/s: attainment   99%, goodput   4.00 req/s (passed after 20s)
+      confirming 4.05 req/s with a 37s minimum window
+         4.05 req/s: attainment   54%, goodput   2.17 req/s (failed after 59s)
+      confirming 3.90 req/s with a 39s minimum window
+         3.90 req/s: attainment   96%, goodput   3.74 req/s (undecided after 90s)
+B run 1: 3.90 req/s
+B run 2: starting the server
+B run 2: ready in 22s, measuring
+    phase 1/2: capacity probe (closed loop)
+      concurrency    1:   0.31 req/s,       76 tok/s
+      concurrency    2:   0.63 req/s,      132 tok/s
+      concurrency    4:   1.13 req/s,      245 tok/s
+      concurrency    8:   1.96 req/s,      391 tok/s
+      concurrency   16:   2.56 req/s,      699 tok/s
+      concurrency   32:   3.30 req/s,      855 tok/s
+      concurrency   64:   3.61 req/s,      989 tok/s
+      concurrency  128:   4.08 req/s,    1,047 tok/s
+      concurrency  256:   4.22 req/s,    1,056 tok/s
+    phase 2/2: goodput sweep (open loop, Poisson arrivals)
+         1.27 req/s: attainment  100%, goodput   1.27 req/s (passed after 16s)
+         2.11 req/s: attainment  100%, goodput   2.11 req/s (passed after 20s)
+         2.96 req/s: attainment  100%, goodput   2.96 req/s (passed after 17s)
+         3.59 req/s: attainment  100%, goodput   3.59 req/s (passed after 18s)
+         4.22 req/s: attainment   12%, goodput   0.52 req/s (failed after 43s)
+         3.91 req/s: attainment   97%, goodput   3.80 req/s (passed after 53s)
+         4.06 req/s: attainment   98%, goodput   3.99 req/s (passed after 26s)
+      confirming 4.06 req/s with a 37s minimum window
+         4.06 req/s: attainment   52%, goodput   2.10 req/s (failed after 63s)
+      confirming 3.91 req/s with a 38s minimum window
+         3.91 req/s: attainment   72%, goodput   2.83 req/s (undecided after 90s)
+      narrowing 3.59-3.91 req/s with a 42s minimum window
+         3.75 req/s: attainment   98%, goodput   3.67 req/s (passed after 70s)
+B run 2: 3.75 req/s
+A run 2: starting the server
+A run 2: ready in 26s, measuring
+    phase 1/2: capacity probe (closed loop)
+      concurrency    1:   0.32 req/s,       77 tok/s
+      concurrency    2:   0.54 req/s,      137 tok/s
+      concurrency    4:   1.39 req/s,      246 tok/s
+      concurrency    8:   1.56 req/s,      463 tok/s
+      concurrency   16:   2.40 req/s,      576 tok/s
+      concurrency   32:   3.75 req/s,      998 tok/s
+      concurrency   64:   5.49 req/s,    1,355 tok/s
+      concurrency  128:   6.34 req/s,    1,599 tok/s
+      concurrency  256:   6.02 req/s,    1,581 tok/s
+    phase 2/2: goodput sweep (open loop, Poisson arrivals)
+         1.90 req/s: attainment  100%, goodput   1.90 req/s (passed after 23s)
+         3.17 req/s: attainment  100%, goodput   3.17 req/s (passed after 17s)
+         4.44 req/s: attainment  100%, goodput   4.44 req/s (passed after 19s)
+         5.39 req/s: attainment   99%, goodput   5.33 req/s (passed after 33s)
+         6.34 req/s: attainment   20%, goodput   1.29 req/s (failed after 40s)
+         5.86 req/s: attainment  100%, goodput   5.86 req/s (passed after 38s)
+         6.10 req/s: attainment   90%, goodput   5.49 req/s (undecided after 90s)
+      confirming 5.86 req/s with a 34s minimum window
+         5.86 req/s: attainment   74%, goodput   4.35 req/s (undecided after 90s)
+      confirming 5.39 req/s with a 33s minimum window
+         5.39 req/s: attainment   96%, goodput   5.17 req/s (undecided after 90s)
+      narrowing 5.39-5.86 req/s with a 39s minimum window
+         5.63 req/s: attainment   94%, goodput   5.30 req/s (undecided after 90s)
+A run 2: 5.63 req/s
+
+kvscope ab · same workload, SLOs and seeds on both sides
+  A  vllm serve /data/yifan/models/Qwen2.5-7B-Instruct --served-model-name q7
+  B  vllm serve /data/yifan/models/Qwen2.5-7B-Instruct --served-model-name q7 --max-num-seqs 24
+        sustainable req/s (each run)    mean    raw peak  bottleneck
+  A                      5.43 / 5.63    5.53        6.36  decode_compute
+  B                      3.90 / 3.75    3.82        4.22  batch_limit
+B IS WORSE: -31% sustainable rate, more than the run-to-run spread (±5%).

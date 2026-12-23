@@ -1,0 +1,31 @@
+E1 seed 1: 320 in / 448 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.42 req/s,      228 tok/s
+  concurrency    2:   0.94 req/s,      424 tok/s
+  concurrency    4:   1.79 req/s,      699 tok/s
+  concurrency    8:   2.28 req/s,    1,084 tok/s
+  concurrency   16:   4.24 req/s,    2,008 tok/s
+  concurrency   32:   9.29 req/s,    4,080 tok/s
+  concurrency   64:  12.76 req/s,    6,158 tok/s
+  concurrency  128:  16.70 req/s,    7,570 tok/s
+  concurrency  256:  16.93 req/s,    7,695 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     5.08 req/s: attainment  100%, goodput   5.08 req/s (passed after 15s)
+     8.46 req/s: attainment  100%, goodput   8.46 req/s (passed after 20s)
+    11.85 req/s: attainment  100%, goodput  11.85 req/s (passed after 17s)
+    14.39 req/s: attainment  100%, goodput  14.39 req/s (passed after 21s)
+    16.93 req/s: attainment  100%, goodput  16.93 req/s (passed after 27s)
+    19.47 req/s: attainment  100%, goodput  19.47 req/s (passed after 31s)
+    25.31 req/s: attainment    0%, goodput   0.00 req/s (failed after 61s)
+    22.39 req/s: attainment    5%, goodput   1.14 req/s (failed after 54s)
+    20.93 req/s: attainment    0%, goodput   0.00 req/s (failed after 51s)
+  confirming 19.47 req/s with a 30s minimum window
+    19.47 req/s: attainment   35%, goodput   6.78 req/s (undecided after 90s)
+  confirming 16.93 req/s with a 30s minimum window
+    16.93 req/s: attainment  100%, goodput  16.93 req/s (passed after 45s)
+  narrowing 16.93-19.47 req/s with a 30s minimum window
+    18.20 req/s: attainment  100%, goodput  18.20 req/s (passed after 50s)
+  narrowing 18.20-19.47 req/s with a 30s minimum window
+    18.83 req/s: attainment   50%, goodput   9.35 req/s (undecided after 90s)
+  sustains 18.20 req/s -> /data/yifan/engconfirm3/5880/runs/q15/E1_s1.json
+measured -> /data/yifan/engconfirm3/5880/runs/q15; now: kvscope validate score /data/yifan/engconfirm3/5880/plan_A_q15.json /data/yifan/engconfirm3/5880/runs/q15

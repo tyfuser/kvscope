@@ -1,0 +1,30 @@
+plan                                 n    old    ref  bias old  bias ref  (old vs recorded plan)
+engconfirm3/pro5000/plan_A_l3.json   8    6.9   10.7      -5.5     -10.7  max |old/plan-1| 16.2%
+engconfirm3/pro5000/plan_A_q7.json   4    3.7    5.0      -0.3      -2.4  max |old/plan-1| 2.5%
+engconfirm3/pro5000/plan_A_q15.json   4    6.2    5.0      +4.7      +3.5  max |old/plan-1| 6.6%
+engconfirm3/5880/plan_A_l3.json      8    8.6    7.1      +3.0      +2.7  max |old/plan-1| 6.0%
+engconfirm3/5880/plan_A_q7.json      4   13.3   15.3      +7.1      +6.4  max |old/plan-1| 1.0%
+engconfirm3/5880/plan_A_q15.json     4   11.9   10.0     +10.6      +8.5  max |old/plan-1| 2.7%
+engconfirm4/pro5000/plan_A_l3.json   8    5.0    6.5      -1.6      -6.0  max |old/plan-1| 0.0%
+engconfirm4/pro5000/plan_A_q7.json   4    4.8    5.3      -4.6      -5.3  max |old/plan-1| 0.0%
+engconfirm4/pro5000/plan_A_q15.json   4    5.3    4.1      +4.2      +3.0  max |old/plan-1| 0.0%
+engconfirm4/5880/plan_A_l3.json      8    6.5    4.5      +6.1      +2.8  max |old/plan-1| 0.0%
+engconfirm4/5880/plan_A_q7.json      4   10.8    9.4      +8.4      +6.8  max |old/plan-1| 0.0%
+engconfirm4/5880/plan_A_q15.json     4   13.4    9.8     +13.4      +9.8  max |old/plan-1| 0.0%
+gpus2/pro5000/plan_own_l3.json       8    5.5    7.6      -4.4      -7.2  max |old/plan-1| 16.0%
+gpus2/pro5000/plan_own_q7.json       4   13.6   12.1      +5.4      -4.7  max |old/plan-1| 10.8%
+gpus2/pro5000/plan_own_q15.json      4   27.3   24.8     +25.8     +23.3  max |old/plan-1| 13.3%
+gpus2/5880/plan_own_l3.json          8    9.8   10.7      -1.1      -0.6  max |old/plan-1| 7.6%
+gpus2/5880/plan_own_q7.json          4   12.6   11.0     +12.6     +11.0  max |old/plan-1| 4.1%
+gpus2/5880/plan_own_q15.json         4   16.3   13.4     +12.2      +9.3  max |old/plan-1| 5.4%
+rtx5090/plan_l3.json                 8    7.9    6.9      +0.8      -2.0  max |old/plan-1| 12.1%
+rtx5090/plan_q7.json                 4   13.2    5.5     +13.2      +4.8  max |old/plan-1| 6.6%
+rtx5090/plan_q15.json                4    9.3    7.5      +9.3      +7.5  max |old/plan-1| 3.1%
+confirm/plan_l3.json                 4    1.9    1.7      -0.4      +0.2  max |old/plan-1| 21.2%
+confirm/plan_05b.json                4    5.9    5.9      -2.9      -2.9  max |old/plan-1| 20.0%
+rematch/plan.json                    8    7.1    6.6      -2.5      -2.9  max |old/plan-1| 32.6%
+vidur/plan.json                      8    3.7    3.7      -0.6      -0.9  max |old/plan-1| 26.7%
+prefix/plan.json                     4   11.6   10.6      -8.0      -9.1  max |old/plan-1| 6.4%
+genconfig/plan_a.json                8    5.4    4.8      -0.7      -1.3  max |old/plan-1| 8.0%
+genconfig/plan_b.json                8    8.0    6.8      +3.3      +2.1  max |old/plan-1| 4.4%
+ALL 156: old 8.5% (bias +2.7), ref 7.9% (bias +0.6)

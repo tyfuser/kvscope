@@ -1,0 +1,4 @@
+variant               n    MAE  median    bias  <=15%
+simple_ctx          156    8.3     6.9    +0.3    133
+simple_ctx_fe       156    8.4     7.0    +0.6    132
+simple_all          156    9.6     8.2    -7.2    123

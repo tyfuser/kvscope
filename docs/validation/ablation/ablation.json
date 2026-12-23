@@ -1,0 +1,8010 @@
+{
+ "full": {
+  "n": 156,
+  "mae": 8.460981923822425,
+  "median": 6.726958202908056,
+  "bias": 2.6821849044113755,
+  "within15": 129,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 6.463707126453359
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 3.1795090175317853
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 6.814866294130779
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 2.871312465074104
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 7.485411600491694
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.317056311032816
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 12.765315014625754
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 2.4213573718218697
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 4.155988456078082
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 3.5577378885152484
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 9.069248631332423
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 3.5103370862292884
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 31.595681775628123
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 30.14376532849743
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 7.115215543467169
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 78.89455555617255
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 2.974815389873566
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 1.4341818313434573
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 3.037811480482654
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 1.3229179027908335
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 2.9398175617574074
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 0.638893962707693
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 3.3595074658084823
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.3315895222749812
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 1.8190602211181242
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 1.6321282820855285
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 3.7417563968963155
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 1.846902979604626
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 20.744251595237724
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 18.693047612872796
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 4.044019167529583
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 47.51212067123797
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 5.657731935406581
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 3.758375925628961
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 8.332940838011782
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 2.1982953527263733
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 6.523973304865368
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.120421502357313
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 17.41761931758037
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 2.4628111412924567
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 4.711303179321247
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 2.5481808061232702
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 7.99925515464952
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 3.5170042964513497
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 26.539733714729067
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 36.93883472637019
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 6.4330006721571555
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 100.53306339236156
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 2.834328664285192
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 1.7075258796928021
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 3.872410969342006
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 0.9374410023179283
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 2.6193200359250044
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.5298286106909591
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 5.726848413624513
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.366751371710646
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 2.14139883641724
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 1.1860765106879971
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 3.3487579330163233
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 1.820860295856352
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 17.873305703009912
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 22.8926250832893
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 3.5676762114203036
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 59.253268788912116
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 3.0363562110243696
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 2.953159567324449
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 3.610538956057825
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 8.914708308843
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 0.765092495164915
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 4.852979585141515
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 2.7898144673941863
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 6.5755720178929415
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 3.4352030551470865
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 11.99737191677247
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 7.1319389731947185
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 8.223324365236593
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 16.12466022418089
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 21.550526185017915
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 5.401090222950124
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 17.653368822093793
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.516108164737175
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 1.2904869817399522
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 1.6314177998016925
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 3.0977008135850643
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.3650679708383934
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 2.4116611406899926
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 1.3780213178080618
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 2.2831692753860695
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 1.5394491375068013
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 4.3045930168761615
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 3.0973650600719225
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 3.0384797927701745
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 9.402800626521035
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 9.786588407195364
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 3.053214050742479
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 10.28551252207199
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.177796153761765
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 3.735969751834834
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 3.8458512151240933
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 13.595999724324415
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 1.0345255375872164
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 6.485961526433329
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 3.595159669629334
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 8.907723957315994
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 4.707296940090963
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 16.38245714743521
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 9.10603993561261
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 10.673419050601726
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 14.234009899028976
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 18.601611536914838
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 5.79508644480067
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 16.923663574217038
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 19.987763729518782
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 10.362980565905994
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 9.051210874019159
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 6.187180380066236
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 132.470534742282
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 46.568140199505265
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 162.76243176526114
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 47.19990612562998
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 3.148247260528403
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 3.836926348768991
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 4.276857741250743
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 10.902263661459472
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.0910351380741692
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 5.675274578347214
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 3.614654262088167
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 8.582809752850132
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 5.524562382298024
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 11.561053325117872
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 3.2269991998619454
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 8.035441716212526
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 1.7597544267937724
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 4.958038505748155
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 4.09251885280505
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 6.902233735493798
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 8.911125856121494
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 8.037486066305663
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 3.2821178031393137
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 11.7087814604747
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 5.1373418199889604
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 4.722772248711333
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 5.598342384708378
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 14.906276783387655
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 1.4373909755409526
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 7.950014284473417
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 4.747545381209236
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 10.363411477974275
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 5.174129364270783
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 4.91916157892574
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 6.142647679227357
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 14.984754876680189
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 1.425479898654779
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 8.241813174020661
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 4.974433057340637
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 10.467292009445721
+    }
+   ]
+  }
+ },
+ "no_ctx_ref": {
+  "n": 156,
+  "mae": 8.60735649038371,
+  "median": 7.282219301553794,
+  "bias": -0.7442671927248642,
+  "within15": 133,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 6.101794080008225
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 3.1795090175317853
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 5.934612731138886
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 2.871312465074104
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 6.439392240711214
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.3060696358546033
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 11.961572958149318
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 2.29582553177567
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 4.055760429197173
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 3.504027880287527
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 9.069248631332423
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 3.5103370862292884
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 30.999707714599126
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 28.286584553066756
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 7.214027726136765
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 74.08391192469861
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 2.8604515663684777
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 1.4086625816754241
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 2.974393195337753
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 1.305585417126177
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 2.9398175617574074
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 0.638893962707693
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 3.16981074831115
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.268594500372802
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 1.8190602211181242
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 1.6321282820855285
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 3.7030868787047524
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 1.8422625198568756
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 20.434635899786414
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 18.205402892536988
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 4.044355021832728
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 46.41655300974212
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 5.184940965873997
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 3.667507092231326
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 7.516751851257923
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 2.1172522060820835
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 6.240840797830101
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.067325613719807
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 16.451758768790924
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 2.3403152991862877
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 4.711303179321247
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 2.5481808061232702
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 7.964016145157671
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 3.5170042964513497
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 25.065304063910787
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 33.34556286582834
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 6.4330006721571555
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 95.66727001506615
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 2.75217421024794
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 1.6940098437057878
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 3.804778152600231
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 0.9374410023179283
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 2.509610296200397
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.5298286106909591
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 5.159100510549669
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.2791158290619014
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 2.076787664628789
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 1.1809317740935694
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 3.3487579330163233
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 1.820860295856352
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 17.34812010986352
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 21.601942956931744
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 3.5676762114203036
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 57.170425133816835
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 2.617884040915242
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 2.8556955552015295
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 3.2991178062091713
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 8.74574395824968
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 0.7639741133237614
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 4.418368549572333
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 2.7159971378253456
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 6.508662575849187
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 3.4352030551470865
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 11.99737191677247
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 6.439588565424243
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 7.9424680984801
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 14.226714551828232
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 21.520297230742905
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 5.401090222950124
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 16.47647756728754
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.4691301652664457
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 1.2735893982657587
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 1.6314177998016925
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 2.87877865157374
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.3650679708383934
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 2.3895358091240295
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 1.3385825597407757
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 2.2721394721233352
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 1.493746464729094
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 4.133745764582679
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 3.0738109531512237
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 3.0384797927701745
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 8.921660354412356
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 9.786588407195364
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 3.053214050742479
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 9.799381333217841
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 2.999763947796793
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 3.6758673356822364
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 3.7799048986850474
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 12.619744146453986
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 1.0258148987581839
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 5.787090399901016
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 3.595159669629334
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 8.907723957315994
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 4.585490326712467
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 16.027858507880335
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 8.545827213272478
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 10.640862508398648
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 13.808604419251594
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 18.601611536914838
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 5.79508644480067
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 16.851220658640557
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 18.94036999696758
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 8.946488132208188
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 8.242286230688944
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 5.891589745600513
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 132.470534742282
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 46.439886281095184
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 156.81717445018046
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 46.439886281095184
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 2.885175027265432
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 3.836926348768991
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 3.2247671592218015
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 10.444843055163382
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.0822099958066387
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 4.739146812846641
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 3.466598131619303
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 8.582809752850132
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 5.524562382298024
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 11.326553482959145
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 3.162886632977271
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 6.646336100377914
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 1.7597544267937724
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 4.716887004193253
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 4.024499921008923
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 6.1232982669114255
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 8.911125856121494
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 7.556984181906955
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 3.2724260016781774
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 11.415559920260218
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 4.951013360196615
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 4.722772248711333
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 5.598342384708378
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 13.801414453924249
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 1.4373909755409526
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 7.66608520288508
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 4.747545381209236
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 10.363411477974275
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 5.027054715062747
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 4.875554435978665
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 6.142647679227357
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 14.73906091063892
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 1.4185935223327752
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 7.896378182564314
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 4.92146361145869
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 10.467292009445721
+    }
+   ]
+  }
+ },
+ "no_ctx_table": {
+  "n": 156,
+  "mae": 8.291699400431945,
+  "median": 6.762368120276846,
+  "bias": 3.1317617674297282,
+  "within15": 130,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 6.470066511392019
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 3.3808156719778015
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 6.814866294130779
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 2.928453011642743
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 7.485411600491694
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.3474499182104964
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 12.765315014625754
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 2.4213573718218697
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 4.155988456078082
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 3.5577378885152484
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 9.069248631332423
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 3.5334734927269182
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 31.595681775628123
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 30.826604390484995
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 7.115215543467169
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 78.89455555617255
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 3.1253954472852428
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 1.4086625816754241
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 3.037811480482654
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 1.3229179027908335
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 2.9398175617574074
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 0.6562452519229547
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 3.3595074658084823
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.3388281059297737
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 1.8298879605295415
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 1.638630785201407
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 3.7417563968963155
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 1.846902979604626
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 20.744251595237724
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 18.693047612872796
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 4.024669793522264
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 47.51212067123797
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 5.736530430328679
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 3.7988974989511064
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 8.332940838011782
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 2.1982953527263733
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 6.523973304865368
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.1337109260678093
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 17.41761931758037
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 2.469258290876992
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 4.711303179321247
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 2.5481808061232702
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 7.99925515464952
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 3.5170042964513497
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 26.539733714729067
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 36.93883472637019
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 6.4330006721571555
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 100.53306339236156
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 2.875405891303818
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 1.710296478206828
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 3.9126058735241234
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 0.9374410023179283
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 2.663173551707584
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.5329823524212625
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 5.791889009626262
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.3761782095869068
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 2.1527729569390655
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 1.1860765106879971
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 3.3487579330163233
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 1.8963684241658807
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 17.873305703009912
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 22.8926250832893
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 3.5676762114203036
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 59.253268788912116
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 3.0363562110243696
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 3.0363562110243696
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 3.610538956057825
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 9.602152120333479
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 0.8036610802496711
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 4.852979585141515
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 2.884934758838405
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 6.799700333305859
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 3.4352030551470865
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 11.99737191677247
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 7.1319389731947185
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 8.223324365236593
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 16.12466022418089
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 21.550526185017915
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 5.387631546254479
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 17.653368822093793
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.516108164737175
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 1.2739422768458502
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 1.6314177998016925
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 3.0977008135850643
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.3650679708383934
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 2.4116611406899926
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 1.388364555764193
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 2.2831692753860695
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 1.5394491375068013
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 4.3045930168761615
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 3.0973650600719225
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 3.0384797927701745
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 9.417308151879707
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 9.786588407195364
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 3.053214050742479
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 10.28551252207199
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.177796153761765
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 3.735969751834834
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 3.8458512151240933
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 13.595999724324415
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 1.0345255375872164
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 6.485961526433329
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 3.595159669629334
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 8.907723957315994
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 4.707296940090963
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 16.38245714743521
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 9.10603993561261
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 10.640862508398648
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 14.234009899028976
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 18.601611536914838
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 5.79508644480067
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 16.923663574217038
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 19.987763729518782
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 10.362980565905994
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 9.051210874019159
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 6.187180380066236
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 132.470534742282
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 46.568140199505265
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 162.76243176526114
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 47.19990612562998
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 3.148247260528403
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 3.836926348768991
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 4.276857741250743
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 10.902263661459472
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.0910351380741692
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 5.675274578347214
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 3.614654262088167
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 8.582809752850132
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 5.524562382298024
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 11.561053325117872
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 3.2269991998619454
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 8.035441716212526
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 1.7597544267937724
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 4.958038505748155
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 4.09251885280505
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 6.902233735493798
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 9.347945751029412
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 8.059327061051057
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 3.578873921567773
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 12.08280369850404
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 5.1373418199889604
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 4.722772248711333
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 5.598342384708378
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 14.906276783387655
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 1.4373909755409526
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 7.950014284473417
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 4.747545381209236
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 10.363411477974275
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 5.174129364270783
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 4.91916157892574
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 6.142647679227357
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 14.984754876680189
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 1.4185935223327752
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 8.241813174020661
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 4.974433057340637
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 10.467292009445721
+    }
+   ]
+  }
+ },
+ "no_mixed": {
+  "n": 156,
+  "mae": 19.138511022345252,
+  "median": 13.568206525401848,
+  "bias": 16.749448914571378,
+  "within15": 81,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 8.285379252452639
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 3.395601781971412
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 8.340005809555496
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 3.0284489681378615
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 8.0926537242803
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.3994814711161419
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 15.034704350559222
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 2.8164742651317143
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 4.479130661453514
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 3.7324482312548364
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 10.337675013336955
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 4.583310290051532
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 51.14705666028573
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 47.33673333370355
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 8.862948349253742
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 119.27192507212784
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 3.3360962639561578
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 1.5107541195327778
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 3.2582977976144605
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 1.3765786689166462
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 3.269374338677035
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 0.6913620547014405
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 3.593110353259053
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.400282510792124
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 1.8840266575866287
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 1.6711433007808
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 4.148596987930547
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 2.023240450019138
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 27.166521106275287
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 23.730072282575513
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 5.650017210137024
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 64.11092587758223
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 7.130257396652888
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 3.940723005578614
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 10.673256137198072
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 2.1982953527263733
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 6.781667035038746
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.191334255671067
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 20.651509549183245
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 2.787282436873402
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 5.141125586983494
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 2.5711891568516316
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 9.162142467880507
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 4.453445993049781
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 42.14497688084475
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 57.64510515617062
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 7.586902138014941
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 151.26075592979174
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 3.1257084704784095
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 1.7472491921136974
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 4.227253408763785
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 0.9785716962935975
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 2.9434922816164395
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.5660966405894474
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 6.146488168071135
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.4059614520466073
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 2.2142470764254427
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 1.1906915943871723
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 3.5491109717437954
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 2.1076098879123712
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 22.468225003399628
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 29.02976080775456
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 5.013281101325667
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 79.36764950262558
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 3.206565998844039
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 3.040877178235076
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 3.7954452637804623
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 10.292199680180255
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 0.8135828219811485
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 5.794297171182813
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 2.9500645414926194
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 6.955072346619924
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 3.6165999161449527
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 13.952168294668464
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 8.646583707564947
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 8.707049327897568
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 21.129617470466783
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 22.56070709994063
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 5.962764978733558
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 21.33158175490597
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.6613128903739747
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 1.3235763915281562
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 1.7082908898447042
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 3.231732355981248
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.3712907203413205
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 2.580973963479905
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 1.4173297192614007
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 2.3824375047506816
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 1.5648772487638127
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 4.463503261472466
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 3.424907795443703
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 3.0384797927701745
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 12.281208981578494
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 9.786588407195364
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 3.288432502427631
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 12.434724093848228
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.3004479351350264
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 3.924857003944356
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 3.8568393614530194
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 14.92635012106111
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 1.0369650607012075
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 6.856603309249812
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 3.911780093097649
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 9.039064615144575
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 4.863050510361209
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 18.107501624461424
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 11.444556028026746
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 11.338259842007922
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 15.891213610351837
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 21.360702243347184
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 6.49683519397575
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 20.765726427202395
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 22.474987387661102
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 13.511227826434396
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 10.362980565905994
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 6.296921922624936
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 132.470534742282
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 48.7198806979965
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 163.66666749729035
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 73.67981957775825
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 3.585503824490681
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 4.124812966736892
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 4.438154124217124
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 11.928650842944249
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.1189652196999014
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 6.0632910202769255
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 3.774981668874336
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 9.339260781914888
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 5.863653110717301
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 12.266871130601036
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 3.461935415921654
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 8.830767669001474
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 1.7810847834821817
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 5.385455618312651
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 4.5007052612543745
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 8.28700790186246
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 11.382351310184966
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 9.260581772047829
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 3.929759777671821
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 12.469852255405556
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 6.327119030347625
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 4.924395008797708
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 6.65963951925025
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 16.768494725761585
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 1.462649901366972
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 10.682831694761152
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 5.554121670769133
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 11.048191110174654
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 6.743120366617306
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 5.0132819624187395
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 6.162769843260898
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 17.11494061895335
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 1.4577852431928808
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 10.871292753669941
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 5.600919408563061
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 11.127990987532385
+    }
+   ]
+  }
+ },
+ "no_prefill_table": {
+  "n": 156,
+  "mae": 8.831769329045432,
+  "median": 6.8238947815805755,
+  "bias": -4.859489180703718,
+  "within15": 131,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 6.101794080008225
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 3.059400097529207
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 6.371170942403236
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 2.839527622554491
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 6.439392240711214
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.3060696358546033
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 10.285298382355
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 2.3162328698358983
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 3.891275815563554
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 3.392570938820306
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 8.465574211822634
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 3.3409444883155155
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 30.83481565228743
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 28.979317235999
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 6.739963046990635
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 70.8359236327398
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 2.6598349368281298
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 1.3286005446716702
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 2.974393195337753
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 1.166740094822471
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 2.703993813943412
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 0.6187183638853447
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 2.667662510954928
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.268594500372802
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 1.668975799742174
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 1.4630632010726852
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 3.4288569072603865
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 1.75873424439737
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 18.665475977986347
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 18.464937806322027
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 3.792477305434441
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 40.31331450892919
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 5.5469531480980905
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 3.5763259766786133
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 7.694033734542308
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 2.1172522060820835
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 6.240840797830101
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.067325613719807
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 14.353933835009233
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 2.3403152991862877
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 4.326244746395952
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 2.5481808061232702
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 7.858299116682126
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 3.3296229200010727
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 25.065304063910787
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 34.782871610045085
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 6.324158474553652
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 89.00404236112745
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 2.75217421024794
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 1.566802801996162
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 3.804778152600231
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 0.8639642003312843
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 2.3687867580740973
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.4951374516576226
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 4.75584252929742
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.2715268908947404
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 1.9383351536535365
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 0.9922429953226437
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 2.95642989278286
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 1.7562491240679008
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 16.24297038550563
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 20.854705936408944
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 3.1985596452560854
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 50.137381282925624
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 2.734666972108487
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 2.7443988830412573
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 3.4031574138967553
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 7.551962883829843
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 0.7590890527560924
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 4.808224598064008
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 2.7119591799320224
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 5.529717391676749
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 3.310492713211054
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 10.097758595547873
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 6.439588565424243
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 6.557757445691754
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 16.12466022418089
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 21.550526185017915
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 5.380074307685726
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 16.348613838405626
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.4691301652664457
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 1.2385108951374104
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 1.5552022600455835
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 2.585213546631653
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.34123453844085283
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 2.3895358091240295
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 1.2666752321513952
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 1.886184515998366
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 1.394301075970446
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 3.461698156356313
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 3.0143880254418893
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 2.255305737656932
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 8.95978710806369
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 9.786588407195364
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 2.8784083550574597
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 9.430017069763487
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.0265374769838775
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 3.494230532598462
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 3.6907036031408573
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 11.240376763004367
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 0.9477637651570178
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 6.036155050023339
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 3.4777667008251107
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 7.384034333038259
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 4.092403161724734
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 14.24368892652245
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 8.545827213272478
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 9.161962973333072
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 13.808604419251594
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 18.601611536914838
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 5.251172634822849
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 16.139197250528984
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 17.00928033813262
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 9.688392026098622
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 8.242286230688944
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 5.891589745600513
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 86.4041997381751
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 37.527794214640224
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 90.78889047115712
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 41.525600471182656
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 3.148247260528403
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 3.7968022804981088
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 4.1895749302048095
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 9.765396595157549
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.0421734889361827
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 5.203353111151111
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 3.5251061169630886
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 8.454403882177036
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 5.524562382298024
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 10.813652947881751
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 3.20229025972753
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 7.522541181135131
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 1.738424070105363
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 4.716887004193253
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 4.056955565533189
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 6.664225675649185
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 8.405428659828898
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 7.556984181906955
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 3.2724260016781774
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 10.833133393716327
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 4.964322535896068
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 4.430915536712318
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 5.598342384708378
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 13.060162015222435
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 1.4295582746392124
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 7.7474690821556695
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 4.720320981406092
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 9.693180495482437
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 5.174129364270783
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 4.84800893069065
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 6.142647679227357
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 14.092028775222829
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 1.4185935223327752
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 8.180178805404601
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 4.92146361145869
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 9.912018462404674
+    }
+   ]
+  }
+ },
+ "no_frontend": {
+  "n": 156,
+  "mae": 8.66092271355189,
+  "median": 6.84880886047135,
+  "bias": 3.290114074142045,
+  "within15": 127,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 6.463707126453359
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 3.1795090175317853
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 6.814866294130779
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 2.871312465074104
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 7.485411600491694
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.317056311032816
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 12.765315014625754
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 2.4213573718218697
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 4.155988456078082
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 3.5577378885152484
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 9.069248631332423
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 3.5334734927269182
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 31.595681775628123
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 30.480238049018872
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 7.115215543467169
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 78.89455555617255
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 2.974815389873566
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 1.4086625816754241
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 3.037811480482654
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 1.3229179027908335
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 2.9398175617574074
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 0.638893962707693
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 3.3595074658084823
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.3315895222749812
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 1.8190602211181242
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 1.638630785201407
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 3.7417563968963155
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 1.846902979604626
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 20.744251595237724
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 19.072326839800652
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 4.044019167529583
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 47.51212067123797
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 5.657731935406581
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 3.758664256235594
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 8.485006302016938
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 2.1982953527263733
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 6.523973304865368
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.120421502357313
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 17.41761931758037
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 2.4628111412924567
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 4.711303179321247
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 2.5481808061232702
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 7.99925515464952
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 3.5170042964513497
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 26.539733714729067
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 36.93883472637019
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 6.4330006721571555
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 100.53306339236156
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 2.834328664285192
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 1.7075258796928021
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 3.872410969342006
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 0.9374410023179283
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 2.6426349381982708
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.5298286106909591
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 5.726848413624513
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.3688783433820348
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 2.14139883641724
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 1.1860765106879971
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 3.3487579330163233
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 1.820860295856352
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 17.873305703009912
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 23.603637292286418
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 3.5676762114203036
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 59.634162877655825
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 3.0363562110243696
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 2.953159567324449
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 3.610538956057825
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 8.914708308843
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 0.765092495164915
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 4.852979585141515
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 2.7898144673941863
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 6.5755720178929415
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 3.4352030551470865
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 11.99737191677247
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 7.1319389731947185
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 8.223324365236593
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 16.12466022418089
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 21.550526185017915
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 5.401090222950124
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 17.653368822093793
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.516108164737175
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 1.2904869817399522
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 1.6314177998016925
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 3.0977008135850643
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.3650679708383934
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 2.4116611406899926
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 1.3780213178080618
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 2.3383182916997427
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 1.5394491375068013
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 4.3045930168761615
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 3.0973650600719225
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 3.0384797927701745
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 9.402800626521035
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 9.786588407195364
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 3.053214050742479
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 10.3366842261619
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.177796153761765
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 3.735969751834834
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 3.8458512151240933
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 13.595999724324415
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 1.0345255375872164
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 6.485961526433329
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 3.595159669629334
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 8.907723957315994
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 4.69031920808062
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 16.38245714743521
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 9.10603993561261
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 10.640862508398648
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 14.234009899028976
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 18.601611536914838
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 5.79508644480067
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 16.923663574217038
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 19.987763729518782
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 10.663080328904943
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 9.051210874019159
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 6.187180380066236
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 169.91958391222425
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 61.26197084498024
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 168.68163172766123
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 51.119874821050516
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 3.148247260528403
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 3.836926348768991
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 4.276857741250743
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 10.902263661459472
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.0910351380741692
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 5.675274578347214
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 3.614654262088167
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 8.611904023198775
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 5.524562382298024
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 11.561053325117872
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 3.2269991998619454
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 8.035441716212526
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 1.7597544267937724
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 4.958038505748155
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 4.09251885280505
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 6.902233735493798
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 9.347945751029412
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 8.037486066305663
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 3.436594530190461
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 11.7087814604747
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 5.1373418199889604
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 4.722772248711333
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 5.598342384708378
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 14.906276783387655
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 1.4373909755409526
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 8.136611364821022
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 4.747545381209236
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 10.363411477974275
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 5.174129364270783
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 4.91916157892574
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 6.142647679227357
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 14.984754876680189
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 1.425479898654779
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 8.241813174020661
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 4.974433057340637
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 10.596616938026566
+    }
+   ]
+  }
+ },
+ "throughput": {
+  "n": 156,
+  "mae": 67.67863135834492,
+  "median": 59.49861105311529,
+  "bias": 66.65936258649319,
+  "within15": 4,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 11.272924729419621
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 5.642079623604241
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 9.669916288472676
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 4.8306999493845115
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 12.865243033809644
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 1.8309430433359832
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 25.218768692961216
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 3.5630535892311
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 6.870170148966786
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 5.776553293099792
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 16.282486923239183
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 5.139850544256846
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 57.610764334539894
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 47.06941085908394
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 9.330933994735927
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 154.69419232800902
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 4.613065905297206
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 2.7826513181953745
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 3.856526107596551
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 2.405632033026054
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 5.368389429760174
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 1.018167337599138
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 9.103345074667466
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 1.7248415239650963
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 3.4607741215819234
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 2.923758138791872
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 7.283154665156276
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 2.579591329164002
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 29.60276080223389
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 24.050281689520354
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 5.481831358103213
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 71.61908106154141
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 9.281155443918232
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 6.267919916360083
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 12.279075360367406
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 3.7430530330572074
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 11.71508841260974
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 1.6327056399628486
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 34.1876240889949
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 3.7325369630791356
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 7.786350580867754
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 4.383213805270593
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 14.810464724599747
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 5.306274911077331
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 46.33286359990671
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 60.61386219031826
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 8.496017410949545
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 200.63172065142345
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 3.8048750915989964
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 3.10417283179257
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 4.771285147196537
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 1.931742629816684
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 5.1616303115102005
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 0.9056586209695339
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 13.008469747748919
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 1.8704672851704347
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 3.8496158027723544
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 2.229308553969306
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 6.708030495315933
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 2.6670716338112626
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 23.572364868653963
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 29.787349526108425
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 4.844852578129878
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 88.66781916244913
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 4.084212056530121
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 5.229784043873264
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 5.412117681833426
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 19.20935036003642
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 1.3147223756601225
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 7.137344403850257
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 4.536504864854478
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 15.155275176932552
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 6.181128860143386
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 24.913203480220364
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 10.127685086004263
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 18.072730118023415
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 22.254410277606002
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 28.160459568657213
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 6.796118316588735
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 23.807399706405292
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 1.9093470441042346
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 2.6379353302355497
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 2.739328979308921
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 8.459361991953964
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 0.728238032067732
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 3.016859910555295
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 2.326521162065585
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 7.154795955999819
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 3.090252789352224
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 9.877171305207543
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 4.35912432416455
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 8.232165079817763
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 11.697063837674374
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 15.94944589069842
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 3.958528999705553
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 13.765887298429103
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.547542432910696
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 5.32376786440582
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 4.9808543454401235
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 23.05311227434446
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 1.3208022924316194
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 6.969267033127024
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 4.3495422794553935
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 16.095152672197468
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 7.003547342118748
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 28.26047204218975
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 11.254844875813179
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 19.554178711679956
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 17.07604681867631
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 23.565801728923436
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 7.145757682298193
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 21.57069731030293
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 36.45344141841177
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 15.810598388084012
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 14.699738975133213
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 11.29873819266912
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 247.36851686461154
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 112.37451844335156
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 213.68952379143343
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 83.55122185179846
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 4.13089599947564
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 5.97100213209444
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 5.769438055396856
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 19.79131066962285
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 1.6018263698796655
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 7.51795635292396
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 4.955880209506536
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 16.098240227419165
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 8.466884339242878
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 19.987094872764743
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 4.7057479515738345
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 10.621195750874977
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 2.894720461589053
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 8.466884339242878
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 7.490249475709465
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 9.538811314137387
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 6.192212606836403
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 9.106144121032901
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 2.553609038094855
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 16.44122814292909
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 7.400076081603742
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 7.33338331357388
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 8.68521140770085
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 26.86023313544824
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 2.1383993043344005
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 12.173297583276183
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 7.192704893443203
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 19.082846179162686
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 7.6294028076968985
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 7.424074872999673
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 8.924493078919214
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 27.063004315156302
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 2.16660820117519
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 12.576662885266161
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 7.341029679279414
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 19.41800598415012
+    }
+   ]
+  }
+ },
+ "decode_only": {
+  "n": 156,
+  "mae": 324.74594092927174,
+  "median": 211.424072833367,
+  "bias": 324.74594092927174,
+  "within15": 0,
+  "rows": {
+   "engconfirm3/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E1",
+     "truth": 6.548500000000001,
+     "pred": 13.734190117283609
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E2",
+     "truth": 3.4539999999999997,
+     "pred": 17.506405907494468
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E3",
+     "truth": 7.314,
+     "pred": 10.24092961542397
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E4",
+     "truth": 3.2394999999999996,
+     "pred": 18.433449942154837
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E5",
+     "truth": 7.778499999999999,
+     "pred": 18.955958005115352
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E6",
+     "truth": 1.4555,
+     "pred": 3.8254844226881173
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E7",
+     "truth": 12.123,
+     "pred": 33.869214379648916
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_l3.json",
+     "key": "E8",
+     "truth": 2.6580000000000004,
+     "pred": 4.481773753841759
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E2",
+     "truth": 4.230499999999999,
+     "pred": 29.11912275604448
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E4",
+     "truth": 3.3345000000000002,
+     "pred": 31.786007654986363
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E5",
+     "truth": 9.577,
+     "pred": 25.413240887697775
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q7.json",
+     "key": "E8",
+     "truth": 3.5410000000000004,
+     "pred": 7.0390379452960365
+    }
+   ],
+   "engconfirm3/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E1",
+     "truth": 29.5935,
+     "pred": 63.826126815688895
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E3",
+     "truth": 31.075,
+     "pred": 48.34461264396702
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E6",
+     "truth": 6.9775,
+     "pred": 17.799888293141613
+    },
+    {
+     "plan": "engconfirm3/pro5000/plan_A_q15.json",
+     "key": "E7",
+     "truth": 69.714,
+     "pred": 180.84591089190334
+    }
+   ],
+   "engconfirm3/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E1",
+     "truth": 2.6485,
+     "pred": 5.655317251612008
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E2",
+     "truth": 1.2985,
+     "pred": 9.081202024483385
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E3",
+     "truth": 3.001,
+     "pred": 4.101529465241818
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E4",
+     "truth": 1.423,
+     "pred": 9.93999355789256
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E5",
+     "truth": 2.5595,
+     "pred": 7.8009661529414895
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E6",
+     "truth": 0.705,
+     "pred": 2.3673173254301125
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E7",
+     "truth": 3.565,
+     "pred": 12.094124991391917
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_l3.json",
+     "key": "E8",
+     "truth": 1.238,
+     "pred": 2.185805964003925
+    }
+   ],
+   "engconfirm3/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E2",
+     "truth": 1.4835,
+     "pred": 15.53038787386157
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E4",
+     "truth": 1.381,
+     "pred": 17.501807120968884
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E5",
+     "truth": 4.013,
+     "pred": 11.663828146033552
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q7.json",
+     "key": "E8",
+     "truth": 1.9545,
+     "pred": 3.5914423156380377
+    }
+   ],
+   "engconfirm3/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E1",
+     "truth": 18.514,
+     "pred": 33.8209516212255
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E3",
+     "truth": 19.221,
+     "pred": 24.91993825293643
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E6",
+     "truth": 3.4435000000000002,
+     "pred": 12.530867866578948
+    },
+    {
+     "plan": "engconfirm3/5880/plan_A_q15.json",
+     "key": "E7",
+     "truth": 41.135999999999996,
+     "pred": 89.3314996030128
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F1",
+     "truth": 6.000500000000001,
+     "pred": 10.636011279407661
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F2",
+     "truth": 3.9625,
+     "pred": 16.60049210706896
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F3",
+     "truth": 7.8885,
+     "pred": 13.47835889626615
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F4",
+     "truth": 2.295,
+     "pred": 20.7144796632738
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F5",
+     "truth": 6.702999999999999,
+     "pred": 19.674226880445545
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F6",
+     "truth": 1.2245,
+     "pred": 4.288013960288114
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F7",
+     "truth": 16.4205,
+     "pred": 46.99727523331582
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_l3.json",
+     "key": "F8",
+     "truth": 2.412,
+     "pred": 5.2658897210780164
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F2",
+     "truth": 4.9475,
+     "pred": 26.771326238378347
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F4",
+     "truth": 2.742875,
+     "pred": 38.17903395982313
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F5",
+     "truth": 7.965,
+     "pred": 27.198930494657933
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q7.json",
+     "key": "F8",
+     "truth": 3.7765,
+     "pred": 8.525505073442076
+    }
+   ],
+   "engconfirm4/pro5000/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F1",
+     "truth": 25.0655,
+     "pred": 49.08738906880168
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F3",
+     "truth": 36.2185,
+     "pred": 63.1254740202175
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F6",
+     "truth": 6.577999999999999,
+     "pred": 20.549935195949494
+    },
+    {
+     "plan": "engconfirm4/pro5000/plan_A_q15.json",
+     "key": "F7",
+     "truth": 90.47200000000001,
+     "pred": 235.73375976249287
+    }
+   ],
+   "engconfirm4/5880/plan_A_l3.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F1",
+     "truth": 2.585,
+     "pred": 4.374741162637611
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F2",
+     "truth": 1.601375,
+     "pred": 8.374926185391612
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F3",
+     "truth": 3.6645,
+     "pred": 5.237966791559994
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F4",
+     "truth": 0.951125,
+     "pred": 12.028789544777508
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F5",
+     "truth": 2.450625,
+     "pred": 8.387342338702943
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F6",
+     "truth": 0.517,
+     "pred": 2.684185267637792
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F7",
+     "truth": 4.8055,
+     "pred": 17.754853969996162
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_l3.json",
+     "key": "F8",
+     "truth": 1.3695,
+     "pred": 2.666048714693639
+    }
+   ],
+   "engconfirm4/5880/plan_A_q7.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F2",
+     "truth": 1.83625,
+     "pred": 13.794328711092014
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F4",
+     "truth": 1.10675,
+     "pred": 22.02925548500039
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F5",
+     "truth": 2.9210000000000003,
+     "pred": 12.588658844009503
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q7.json",
+     "key": "F8",
+     "truth": 1.912,
+     "pred": 4.39496079686899
+    }
+   ],
+   "engconfirm4/5880/plan_A_q15.json": [
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F1",
+     "truth": 15.2275,
+     "pred": 25.915545122455686
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F3",
+     "truth": 21.2175,
+     "pred": 31.76992481812495
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F6",
+     "truth": 3.1695,
+     "pred": 14.76358932491964
+    },
+    {
+     "plan": "engconfirm4/5880/plan_A_q15.json",
+     "key": "F7",
+     "truth": 51.1325,
+     "pred": 111.68047994999334
+    }
+   ],
+   "gpus2/pro5000/plan_own_l3.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R1",
+     "truth": 3.092,
+     "pred": 4.626598251229896
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R2",
+     "truth": 3.2199999999999998,
+     "pred": 22.836497694959093
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R3",
+     "truth": 3.8689999999999998,
+     "pred": 8.305130605454778
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R4",
+     "truth": 9.229,
+     "pred": 31.129321293508514
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.917,
+     "pred": 4.089540545903576
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R6",
+     "truth": 4.720000000000001,
+     "pred": 7.769804480847928
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R7",
+     "truth": 2.872,
+     "pred": 8.69525847873174
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_l3.json",
+     "key": "R8",
+     "truth": 6.4879999999999995,
+     "pred": 51.08166826994843
+    }
+   ],
+   "gpus2/pro5000/plan_own_q7.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R2",
+     "truth": 4.103999999999999,
+     "pred": 39.883858076809254
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R4",
+     "truth": 10.205,
+     "pred": 43.70691118113569
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R6",
+     "truth": 6.992,
+     "pred": 11.23762659080838
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q7.json",
+     "key": "R8",
+     "truth": 6.9465,
+     "pred": 77.29091591746455
+    }
+   ],
+   "gpus2/pro5000/plan_own_q15.json": [
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R1",
+     "truth": 11.906500000000001,
+     "pred": 24.622621332552818
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R3",
+     "truth": 15.9525,
+     "pred": 41.85561521094981
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R5",
+     "truth": 5.5645,
+     "pred": 20.06670513059947
+    },
+    {
+     "plan": "gpus2/pro5000/plan_own_q15.json",
+     "key": "R7",
+     "truth": 13.024000000000001,
+     "pred": 42.90286713699529
+    }
+   ],
+   "gpus2/5880/plan_own_l3.json": [
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R1",
+     "truth": 1.6305,
+     "pred": 2.1749564694031918
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R2",
+     "truth": 1.383,
+     "pred": 12.78207531744001
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R3",
+     "truth": 1.7795,
+     "pred": 4.337804689111127
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R4",
+     "truth": 2.5135,
+     "pred": 13.8783441973988
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R5",
+     "truth": 0.42000000000000004,
+     "pred": 2.6018866692346196
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R6",
+     "truth": 2.6414999999999997,
+     "pred": 3.3115718720402527
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R7",
+     "truth": 1.24,
+     "pred": 4.6922403342206325
+    },
+    {
+     "plan": "gpus2/5880/plan_own_l3.json",
+     "key": "R8",
+     "truth": 2.2705,
+     "pred": 24.53961076199344
+    }
+   ],
+   "gpus2/5880/plan_own_q7.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R2",
+     "truth": 1.4605000000000001,
+     "pred": 22.262126392858725
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R4",
+     "truth": 3.89,
+     "pred": 16.258359661462716
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R6",
+     "truth": 2.6525,
+     "pred": 4.899684914118176
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q7.json",
+     "key": "R8",
+     "truth": 2.5810000000000004,
+     "pred": 30.95548002350263
+    }
+   ],
+   "gpus2/5880/plan_own_q15.json": [
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R1",
+     "truth": 7.968500000000001,
+     "pred": 12.953331125730116
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R3",
+     "truth": 10.661,
+     "pred": 23.38559581712474
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R5",
+     "truth": 2.4675000000000002,
+     "pred": 15.279475895254983
+    },
+    {
+     "plan": "gpus2/5880/plan_own_q15.json",
+     "key": "R7",
+     "truth": 8.9085,
+     "pred": 26.158053064514696
+    }
+   ],
+   "rtx5090/plan_l3.json": [
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R1",
+     "truth": 3.1225,
+     "pred": 3.949090534658819
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R2",
+     "truth": 3.73,
+     "pred": 19.637287698082545
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R3",
+     "truth": 4.817,
+     "pred": 7.30695100279889
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R4",
+     "truth": 11.614,
+     "pred": 42.52798725276873
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R5",
+     "truth": 1.1275,
+     "pred": 3.280724369282124
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R6",
+     "truth": 6.228,
+     "pred": 7.570481893469385
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R7",
+     "truth": 3.3535,
+     "pred": 7.701360451310983
+    },
+    {
+     "plan": "rtx5090/plan_l3.json",
+     "key": "R8",
+     "truth": 8.526,
+     "pred": 62.07281797005339
+    }
+   ],
+   "rtx5090/plan_q7.json": [
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R2",
+     "truth": 4.0975,
+     "pred": 42.844849732581174
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R4",
+     "truth": 13.712,
+     "pred": 56.67868038910508
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R6",
+     "truth": 8.0875,
+     "pred": 12.77266269145971
+    },
+    {
+     "plan": "rtx5090/plan_q7.json",
+     "key": "R8",
+     "truth": 10.091999999999999,
+     "pred": 102.13155253668523
+    }
+   ],
+   "rtx5090/plan_q15.json": [
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R1",
+     "truth": 13.4345,
+     "pred": 18.77564609537719
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R3",
+     "truth": 17.320999999999998,
+     "pred": 34.585689130366156
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R5",
+     "truth": 5.35,
+     "pred": 27.222554000330007
+    },
+    {
+     "plan": "rtx5090/plan_q15.json",
+     "key": "R7",
+     "truth": 14.665,
+     "pred": 40.51486407563691
+    }
+   ],
+   "confirm/plan_l3.json": [
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C1",
+     "truth": 20.3575,
+     "pred": 68.68589101543941
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C2",
+     "truth": 10.59,
+     "pred": 17.54152617634301
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C3",
+     "truth": 8.783999999999999,
+     "pred": 24.907748642721685
+    },
+    {
+     "plan": "confirm/plan_l3.json",
+     "key": "C4",
+     "truth": 6.22325,
+     "pred": 34.7300066645217
+    }
+   ],
+   "confirm/plan_05b.json": [
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C5",
+     "truth": 139.0215,
+     "pred": 537.068298785398
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C6",
+     "truth": 49.14475,
+     "pred": 129.0362128841048
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C7",
+     "truth": 153.74699999999999,
+     "pred": 940.6715105025061
+    },
+    {
+     "plan": "confirm/plan_05b.json",
+     "key": "C8",
+     "truth": 51.098,
+     "pred": 175.85812021475564
+    }
+   ],
+   "rematch/plan.json": [
+    {
+     "plan": "rematch/plan.json",
+     "key": "R1",
+     "truth": 3.4602500000000003,
+     "pred": 4.668578500084413
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R2",
+     "truth": 4.49,
+     "pred": 23.947212522805113
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R3",
+     "truth": 4.3142499999999995,
+     "pred": 8.801639809791519
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R4",
+     "truth": 10.266,
+     "pred": 33.03337646497952
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R5",
+     "truth": 1.2595,
+     "pred": 4.6364469393007095
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R6",
+     "truth": 5.25325,
+     "pred": 8.302582880907229
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R7",
+     "truth": 3.45975,
+     "pred": 9.102283018849105
+    },
+    {
+     "plan": "rematch/plan.json",
+     "key": "R8",
+     "truth": 8.629249999999999,
+     "pred": 54.05748030749504
+    }
+   ],
+   "vidur/plan.json": [
+    {
+     "plan": "vidur/plan.json",
+     "key": "V1",
+     "truth": 5.2162500000000005,
+     "pred": 17.365735239493535
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V2",
+     "truth": 11.541250000000002,
+     "pred": 47.01000360798411
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V3",
+     "truth": 3.127,
+     "pred": 11.74351840776127
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V4",
+     "truth": 7.887250000000001,
+     "pred": 12.307773526519599
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V5",
+     "truth": 2.0015,
+     "pred": 13.130855064201693
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V6",
+     "truth": 4.943,
+     "pred": 17.365735239493535
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V7",
+     "truth": 4.32175,
+     "pred": 13.776842027839518
+    },
+    {
+     "plan": "vidur/plan.json",
+     "key": "V8",
+     "truth": 6.828250000000001,
+     "pred": 13.110429965918607
+    }
+   ],
+   "prefix/plan.json": [
+    {
+     "plan": "prefix/plan.json",
+     "key": "P1",
+     "truth": 10.421,
+     "pred": 28.37519336990067
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P2",
+     "truth": 7.4990000000000006,
+     "pred": 20.322714204270298
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P3",
+     "truth": 4.181,
+     "pred": 7.953995236999203
+    },
+    {
+     "plan": "prefix/plan.json",
+     "key": "P4",
+     "truth": 12.086500000000001,
+     "pred": 59.21421141474117
+    }
+   ],
+   "genconfig/plan_a.json": [
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R1",
+     "truth": 5.0545,
+     "pred": 9.235489761104672
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R2",
+     "truth": 5.0105,
+     "pred": 52.77429086092516
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R3",
+     "truth": 6.0085,
+     "pred": 17.510089948371764
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R4",
+     "truth": 13.9785,
+     "pred": 54.74436298356657
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R5",
+     "truth": 1.552,
+     "pred": 11.941557430187519
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R6",
+     "truth": 7.457,
+     "pred": 14.224053920523334
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R7",
+     "truth": 4.5615000000000006,
+     "pred": 19.40191378577744
+    },
+    {
+     "plan": "genconfig/plan_a.json",
+     "key": "R8",
+     "truth": 10.838999999999999,
+     "pred": 98.63815209282541
+    }
+   ],
+   "genconfig/plan_b.json": [
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R1",
+     "truth": 4.8515,
+     "pred": 9.587669659351986
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R2",
+     "truth": 4.753,
+     "pred": 54.28101473042861
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R3",
+     "truth": 5.8395,
+     "pred": 18.128385818786146
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R4",
+     "truth": 14.596,
+     "pred": 56.73590760192045
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R5",
+     "truth": 1.7570000000000001,
+     "pred": 12.121355920430457
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R6",
+     "truth": 7.316,
+     "pred": 14.858572070365957
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R7",
+     "truth": 4.541,
+     "pred": 19.999724065614302
+    },
+    {
+     "plan": "genconfig/plan_b.json",
+     "key": "R8",
+     "truth": 9.947500000000002,
+     "pred": 102.66564170005451
+    }
+   ]
+  }
+ }
+}

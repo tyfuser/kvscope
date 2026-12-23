@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from kvscope import __version__
+from kvscope import net as _net
 
 _PROM_LINE_RE = re.compile(
     r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(?P<labels>[^}]*)\})?\s+"
@@ -602,7 +603,7 @@ def _explain_fetch_error(endpoint: str, exc: Exception) -> str:
 def fetch_metrics_text(endpoint: str, timeout: float = 3.0) -> str:
     req = urllib.request.Request(endpoint, headers={"User-Agent": f"kvscope/{__version__}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+        with _net.urlopen(req, timeout=timeout) as resp:  # nosec B310
             return resp.read().decode("utf-8", errors="replace")
     except (urllib.error.URLError, OSError) as exc:
         raise ConnectionError(_explain_fetch_error(endpoint, exc)) from exc

@@ -1,0 +1,16 @@
+kvscope profile · Meta-Llama-3-8B-Instruct · decode at 512-token prompts · ms per step
+   batch  (ran)    step   GPU busy   GPU idle       gemm  attention       comm   sampling      other
+       1      1    7.03       6.89    0.14  2%      5.31       0.72       0.40       0.03       0.45
+       8      8    7.48       7.40    0.08  1%      5.52       0.78       0.48       0.04       0.60
+      32     32    8.77       8.69    0.08  1%      5.85       1.49       0.65       0.05       0.68
+     128     91  244.76     243.57    1.19  0%    184.96      12.78      30.55       0.06      15.22
+  batch 128: fewer requests were decoding than asked for; the server could not hold the batch (KV cache or max-num-seqs)
+  top kernels at batch 128:
+    135.33 ms  gemm      ampere_bf16_s16816gemm_bf16_128x256_ldg8_f2f_stages_64x3_tn
+     49.57 ms  gemm      ampere_bf16_s16816gemm_bf16_256x128_ldg8_f2f_stages_64x3_tn
+     30.42 ms  comm      ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+     10.83 ms  attention void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false
+      5.27 ms  other     triton_poi_fused_mul_silu_slice_1
+
+At batch 1, 76% of the step is GEMM: decode reads the weights every step. Weight quantization (fp8, int4) shortens it; more batch amortises it.
+Profiling slows the recorded steps; compare shares, not absolute times, with kvscope tune.

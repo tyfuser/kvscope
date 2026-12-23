@@ -1,0 +1,92 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-16T23:35:11-0800",
+ "calibrations": [
+  {
+   "file": "q7cal1.json",
+   "sha256": "669b84a54262cd09fd5187267cc0e66fd2f2a7cb7055b2c5fc01be7dbe305ea2"
+  },
+  {
+   "file": "q7cal2.json",
+   "sha256": "1ab213ee4e32be2b106ebb2a3c2a11ccbd00864f0a9a530f152d5768e05c9985"
+  },
+  {
+   "file": "q7cal3.json",
+   "sha256": "c5a6886ea7dfc69fb27a3ff3c259743249b956fd430dd1d7e12803e7b376e316"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 1024,
+  "max_num_batched_tokens": 8192
+ },
+ "model": "q7",
+ "scenarios": [
+  {
+   "key": "R2",
+   "input_len": 2048,
+   "output_len": 128,
+   "dist": "fixed",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "2048 in / 128 out tokens (fixed)",
+   "predicted": 3.473924532772386,
+   "interval_80": [
+    3.0396839661758377,
+    3.970199466025584
+   ]
+  },
+  {
+   "key": "R4",
+   "input_len": 384,
+   "output_len": 192,
+   "dist": "lognormal",
+   "slo_ttft": 0.5,
+   "slo_tpot": 0.025,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "384 in / 192 out tokens (lognormal)",
+   "predicted": 10.927336845865412,
+   "interval_80": [
+    9.561419740132235,
+    12.488384966703327
+   ]
+  },
+  {
+   "key": "R6",
+   "input_len": 256,
+   "output_len": 768,
+   "dist": "lognormal",
+   "slo_ttft": 1.0,
+   "slo_tpot": 0.035,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "256 in / 768 out tokens (lognormal)",
+   "predicted": 5.583437475804745,
+   "interval_80": [
+    4.885507791329152,
+    6.3810714009197085
+   ]
+  },
+  {
+   "key": "R8",
+   "input_len": 768,
+   "output_len": 96,
+   "dist": "fixed",
+   "slo_ttft": 0.4,
+   "slo_tpot": 0.03,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "768 in / 96 out tokens (fixed)",
+   "predicted": 7.753304172562985,
+   "interval_80": [
+    6.784141150992612,
+    8.860919054357696
+   ]
+  }
+ ],
+ "predictions_sha256": "778df8b9a009933769980b57d9eb312893d6400983f9e2b379c3b61380266833"
+}

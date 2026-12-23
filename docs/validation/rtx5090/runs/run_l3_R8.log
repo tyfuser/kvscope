@@ -1,0 +1,29 @@
+R8 seed 1: 768 in / 96 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.97 req/s,       93 tok/s
+  concurrency    2:   1.76 req/s,      169 tok/s
+  concurrency    4:   3.13 req/s,      301 tok/s
+  concurrency    8:   5.15 req/s,      494 tok/s
+  concurrency   16:   7.88 req/s,      757 tok/s
+  concurrency   32:  10.67 req/s,    1,025 tok/s
+  concurrency   64:  12.62 req/s,    1,211 tok/s
+  concurrency  128:  12.63 req/s,    1,213 tok/s
+  concurrency  256:  12.57 req/s,    1,207 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     3.79 req/s: attainment  100%, goodput   3.79 req/s (passed after 13s)
+     6.32 req/s: attainment  100%, goodput   6.32 req/s (passed after 12s)
+     8.84 req/s: attainment  100%, goodput   8.84 req/s (passed after 13s)
+    10.74 req/s: attainment   51%, goodput   5.49 req/s (failed after 41s)
+    12.63 req/s: attainment    0%, goodput   0.05 req/s (failed after 20s)
+     9.79 req/s: attainment   66%, goodput   6.45 req/s (failed after 66s)
+     9.32 req/s: attainment   80%, goodput   7.47 req/s (undecided after 90s)
+  confirming 8.84 req/s with a 30s minimum window
+     8.84 req/s: attainment   75%, goodput   6.62 req/s (failed after 85s)
+  confirming 6.32 req/s with a 30s minimum window
+     6.32 req/s: attainment  100%, goodput   6.32 req/s (passed after 32s)
+  narrowing 6.32-8.84 req/s with a 30s minimum window
+     7.58 req/s: attainment  100%, goodput   7.58 req/s (passed after 33s)
+  narrowing 7.58-8.84 req/s with a 30s minimum window
+     8.21 req/s: attainment   97%, goodput   7.98 req/s (passed after 77s)
+  sustains 8.21 req/s -> /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/l3/R8_s1.json
+measured -> /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/l3; now: kvscope validate score /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/plan_l3.json /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/l3

@@ -1,0 +1,48 @@
+calibrating Qwen2.5-7B-Instruct at http://localhost:8700: 7 steps, about 2-4 minutes; keep other traffic off this server
+1/7 idle requests
+2/7 decode step vs batch size
+  batch    1:   16.11 ms/token at the client, engine  16.16 ms/step (running peak 1)
+  batch    2:   16.16 ms/token at the client, engine  16.24 ms/step (running peak 2)
+  batch    4:   16.29 ms/token at the client, engine  16.43 ms/step (running peak 4)
+  batch    8:   16.39 ms/token at the client, engine  16.76 ms/step (running peak 8)
+  batch   16:   16.68 ms/token at the client, engine  17.51 ms/step (running peak 16)
+  batch   32:   17.65 ms/token at the client, engine  19.46 ms/step (running peak 32)
+  batch   64:   19.45 ms/token at the client, engine  23.36 ms/step (running peak 64)
+  batch   96:   28.80 ms/token at the client, engine  30.73 ms/step (running peak 96)
+  batch  128:   31.14 ms/token at the client, engine  33.75 ms/step (running peak 128)
+  batch  192:   45.56 ms/token at the client, engine  49.20 ms/step (running peak 192)
+  batch  256:   58.89 ms/token at the client, engine  63.41 ms/step (running peak 256)
+3/7 decode step vs context
+  batch    8 x 2078 tokens:   17.43 ms/step
+  batch   32 x 2078 tokens:   22.29 ms/step
+  batch  128 x 2079 tokens:   45.71 ms/step
+4/7 mixed steps (decode batch + one prefill)
+  batch   16 +   287 prefill:   48.17 ms (decode alone 16.94)
+  batch   16 +  1055 prefill:  144.95 ms (decode alone 17.34)
+  batch   16 +  2079 prefill:  301.50 ms (decode alone 16.96)
+  batch   16 +  4127 prefill:  607.19 ms (decode alone 17.05)
+  batch   16 +  8031 prefill: 1249.81 ms (decode alone 17.04)
+  batch   64 +   286 prefill:   66.71 ms (decode alone 19.66)
+  batch   64 +  1054 prefill:  174.39 ms (decode alone 20.29)
+  batch   64 +  2078 prefill:  339.48 ms (decode alone 19.88)
+  batch   64 +  4126 prefill:  666.15 ms (decode alone 19.99)
+  batch   64 +  8031 prefill: 1313.53 ms (decode alone 20.30)
+  batch   32 x 2103 context +  1055 prefill:  167.62 ms
+5/7 prefill time vs prompt length
+     159 tokens: TTFT    28.1 ms (engine   25.6 ms)
+     286 tokens: TTFT    56.9 ms (engine   49.5 ms)
+     542 tokens: TTFT   101.1 ms (engine   93.2 ms)
+    1054 tokens: TTFT   159.8 ms (engine  151.3 ms)
+    2078 tokens: TTFT   329.7 ms (engine  318.7 ms)
+    4127 tokens: TTFT   654.0 ms (engine  641.1 ms)
+    8223 tokens: TTFT  1344.3 ms (engine 1325.3 ms)
+   16415 tokens: TTFT  2893.2 ms (engine 2858.9 ms)
+6/7 arrival cost on a busy engine
+  555-token prompts at 2.7/s: 85.05 ms each
+7/7 front-end cost per request
+  API server: 2.55 ms of CPU per request
+calibrated Qwen2.5-7B-Instruct in 309s -> /data/yifan/gpus2/5880/cal/q7cal1.json
+next:
+  kvscope twin predict /data/yifan/gpus2/5880/cal/q7cal1.json --input-len N --output-len M --slo-ttft S --slo-tpot S
+  kvscope twin report /data/yifan/gpus2/5880/cal/q7cal1.json --input-len N --output-len M --out report.html
+  calibrating twice more and passing all three files gives a range and a steadier median (one calibration varies by about 2%)

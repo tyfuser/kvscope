@@ -1,0 +1,40 @@
+1/4 idle requests
+2/4 decode step vs batch size
+  batch    1:   10.72 ms/token at the client, engine  11.03 ms/step (running peak 1)
+  batch    2:   10.64 ms/token at the client, engine  11.12 ms/step (running peak 2)
+  batch    4:   10.73 ms/token at the client, engine  11.11 ms/step (running peak 4)
+  batch    8:   10.78 ms/token at the client, engine  11.40 ms/step (running peak 8)
+  batch   16:   11.07 ms/token at the client, engine  11.59 ms/step (running peak 16)
+  batch   32:   12.28 ms/token at the client, engine  12.95 ms/step (running peak 32)
+  batch   64:   14.49 ms/token at the client, engine  15.47 ms/step (running peak 64)
+  batch   96:   17.08 ms/token at the client, engine  17.65 ms/step (running peak 96)
+  batch  128:   17.85 ms/token at the client, engine  18.66 ms/step (running peak 128)
+  batch  192:   24.80 ms/token at the client, engine  25.86 ms/step (running peak 192)
+  batch  256:   27.10 ms/token at the client, engine  28.53 ms/step (running peak 256)
+3/4 decode step vs context
+  batch    8 x 2056 tokens:   12.12 ms/step
+  batch   32 x 2056 tokens:   19.23 ms/step
+  batch  128 x 2056 tokens:   37.48 ms/step
+5/5 mixed steps (decode batch + one prefill)
+  batch   16 +   264 prefill:   26.74 ms (decode alone 11.31)
+  batch   16 +  1032 prefill:   73.26 ms (decode alone 11.45)
+  batch   16 +  2056 prefill:  140.11 ms (decode alone 11.62)
+  batch   16 +  4104 prefill:  282.94 ms (decode alone 11.76)
+  batch   16 +  8008 prefill:  581.70 ms (decode alone 11.73)
+  batch   64 +   264 prefill:   30.48 ms (decode alone 15.06)
+  batch   64 +  1032 prefill:   77.84 ms (decode alone 15.33)
+  batch   64 +  2056 prefill:  146.23 ms (decode alone 15.69)
+  batch   64 +  4104 prefill:  285.99 ms (decode alone 16.45)
+  batch   64 +  8008 prefill:  586.75 ms (decode alone 16.61)
+  batch   32 x 2075 context +  1032 prefill:   88.81 ms
+4/4 prefill time vs prompt length
+     136 tokens: TTFT    38.0 ms (engine   30.3 ms)
+     264 tokens: TTFT    39.9 ms (engine   32.3 ms)
+     520 tokens: TTFT    62.2 ms (engine   50.2 ms)
+    1032 tokens: TTFT    94.2 ms (engine   77.8 ms)
+    2056 tokens: TTFT   166.7 ms (engine  143.9 ms)
+    4104 tokens: TTFT   325.9 ms (engine  285.4 ms)
+arrival cost on a busy engine
+  526-token prompts at 5.9/s: 39.12 ms each
+front-end cost per request
+calibrated Meta-Llama-3-8B-Instruct in 191s -> drift/B/g0/l3cal3.json

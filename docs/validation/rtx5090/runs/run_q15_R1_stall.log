@@ -1,0 +1,5 @@
+R1 seed 1: 512 in / 1024 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.00 req/s,        1 tok/s
+  sustains 0.00 req/s -> /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/q15/R1_s1.json
+measured -> /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/q15; now: kvscope validate score /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/plan_q15.json /data/device_bench/yifan_stage_profile_20261209/kvscope/rtx5090/runs/q15
