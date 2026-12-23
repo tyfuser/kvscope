@@ -1,35 +1,36 @@
 #!/bin/bash
-# After run.sh: crossover.py, then higher request rates for stock FA2, split FA2 (overlay copy, installed package untouched), FlashInfer.
-# Usage: run2.sh RATE...   (request rates for the collapse test)
-D=/data/yifan; W=$D/mixtax; cd $W; E=$D/vllm-env; SP=$E/lib/python3.12/site-packages
-export PYTHONPATH=$D/src PATH=$E/bin:$PATH HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=0
-log() { echo "$(date '+%F %T') $*" | tee -a run.log; }
+# Serving arms, after the first try of run.sh lost the split and FlashInfer arms at start-up:
+# - split.diff names a variable vLLM 0.32 does not have (fa_versions; here fa_version);
+# - FlashInfer compiles its 6:1 kernel on first use and did not find libcudart (LIBRARY_PATH below).
+# Then every arm at the higher rates. Usage: run2.sh LOW1 LOW2 HIGH1 HIGH2
+D=/data/yifan; W=$D/mixtax; cd $W; E=$D/vllm-env; SP=$E/lib/python3.12/site-packages; L=run2.log
+export PATH=$E/bin:$PATH HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=0 FLASHINFER_WORKSPACE_BASE=$W/ficache
+log() { echo "$(date '+%F %T') $*" | tee -a $L; }
 mem() { nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1; }
 clean() { ! pgrep -x blender >/dev/null; }
-until grep -q MIXTAX-DONE run.log; do sleep 3; done; sleep 3
+for j in $(seq 1 60); do [ "$(mem)" -lt 1000 ] && break; sleep 1; done
 clean && [ "$(mem)" -lt 1000 ] || { log "busy, not starting"; exit 1; }
-python3 crossover.py crossover.json > crossover.log 2>&1; log "crossover rc $?"
-if [ ! -d overlay ]; then
-  mkdir overlay; cp -rs $SP/vllm overlay/vllm; f=overlay/vllm/v1/attention/backends/flash_attn.py
-  rm $f; cp $SP/vllm/v1/attention/backends/flash_attn.py $f; patch -s $f split.diff
-  python3 - $f <<'PY'
-import re, sys
-p = sys.argv[1]; s = open(p).read()
-i = s.index("self.split_mixed_batch = (")
-s = s[:i] + "self.reorder_batch_threshold = 1\n        " + s[i:]
-open(p, "w").write(s)
-PY
-fi
-for arm in stock split flashinfer; do
+mkdir -p lib ficache; ln -sf "$(find $SP/nvidia* -name 'libcudart.so*' | head -1)" lib/libcudart.so
+export LIBRARY_PATH=$W/lib
+sed -i 's/fa_versions == {2}/fa_version == 2/' overlay/vllm/v1/attention/backends/flash_attn.py
+[ -s crossover.json ] || { PYTHONPATH=$D/src python3 crossover.py crossover.json > crossover.log 2>&1; log "crossover rc $?"; }
+rm -f serve_split.jsonl serve_flashinfer.jsonl serve2_*.jsonl
+for arm in split flashinfer stock; do
   clean || { log "blender, stop"; break; }
   pp=$D/src; [ $arm = split ] && pp=$W/overlay:$D/src
   b=FLASH_ATTN; [ $arm = flashinfer ] && b=FLASHINFER
   PYTHONPATH=$pp setsid nohup python3 $E/bin/vllm serve $D/models/Qwen2.5-1.5B-Instruct --served-model-name q15 --port 8701 \
-    --max-num-seqs 1024 --attention-backend $b > server2_$arm.log 2>&1 < /dev/null & pid=$!
-  for j in $(seq 1 150); do curl -sf localhost:8701/v1/models >/dev/null && break; kill -0 $pid 2>/dev/null || break; sleep 2; done
-  log "$arm up: $(grep -o 'Using .*attention backend out' server2_$arm.log | head -1)"
-  for r in "$@"; do python3 serve.py http://localhost:8701 serve2_$arm.jsonl rate $r >> serve2_$arm.log 2>&1; done
+    --max-num-seqs 1024 --attention-backend $b > server_${arm}_b.log 2>&1 < /dev/null & pid=$!
+  ok=0; for j in $(seq 1 200); do curl -sf localhost:8701/v1/models >/dev/null && { ok=1; break; }; kill -0 $pid 2>/dev/null || break; sleep 2; done
+  [ $ok = 1 ] || { log "$arm FAILED TO START"; continue; }
+  log "$arm up"
+  s() { PYTHONPATH=$D/src python3 serve.py http://localhost:8701 "$@" >> serve_${arm}_b.log 2>&1 || log "$arm $* FAILED"; }
+  if [ $arm != stock ]; then
+    for n in 128 256 512; do for r in 0 100; do s serve_$arm.jsonl step $n $r; done; done
+    s serve_$arm.jsonl rate $1; s serve_$arm.jsonl rate $2
+  fi
+  s serve2_$arm.jsonl rate $3; s serve2_$arm.jsonl rate $4
   clean && log "$arm done" || log "$arm done BLENDER SEEN"
-  kill $pid; for j in $(seq 1 60); do [ "$(mem)" -lt 1000 ] && break; sleep 1; done
+  kill $pid; for j in $(seq 1 90); do [ "$(mem)" -lt 1000 ] && break; sleep 1; done
 done
 log MIXTAX2-DONE

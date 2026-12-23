@@ -1,0 +1,8 @@
+{"batch": 128, "inj_rate": 0.0, "step_ms": 10.885058590076, "tok_s": 11759.238495665855, "running": 128, "kind": "step"}
+{"batch": 128, "inj_rate": 100.0, "step_ms": 13.53279250225069, "tok_s": 15476.420639299433, "running": 130, "kind": "step"}
+{"batch": 256, "inj_rate": 0.0, "step_ms": 19.1063579748429, "tok_s": 13398.68123150796, "running": 256, "kind": "step"}
+{"batch": 256, "inj_rate": 100.0, "step_ms": 23.505377028413932, "tok_s": 16553.559459167504, "running": 257, "kind": "step"}
+{"batch": 512, "inj_rate": 0.0, "step_ms": 35.46012006427723, "tok_s": 14438.75539823094, "running": 512, "kind": "step"}
+{"batch": 512, "inj_rate": 100.0, "step_ms": 40.976370836855196, "tok_s": 17377.3618782596, "running": 514, "kind": "step"}
+{"rate": 11.0, "step_ms": 7.012846532822585, "tok_s": 11822.527198737724, "running": 45, "sent": 620, "done": 575, "tpot_p50_ms": 7.010125686199619, "kind": "rate"}
+{"rate": 14.0, "step_ms": 9.168652228594482, "tok_s": 12535.489877776561, "running": 110, "sent": 814, "done": 704, "tpot_p50_ms": 7.99919480562531, "kind": "rate"}
