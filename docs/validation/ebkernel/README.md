@@ -81,3 +81,16 @@ same in both. Predictions, on both GPUs and at contexts 512 and 2048:
 - **G2.** Without it, one call costs over 1.1x pure decode at some decode share.
 
 The bandwidth reading predicts no crossover in either.
+
+**Result, 2026-12-23: G1 and G2 hold on both GPUs.** Attention time of one call over pure decode, same tokens:
+
+| Layer | Context | Worst ratio, PRO 5000 / 5880 |
+|---|---|---|
+| with the window | 512 and 2048 | 0.90 / 0.90 |
+| without it | 512 | 3.53 / 3.50 |
+| without it | 2048 | 3.61 / 3.65 |
+
+So a light model does show the effect once its window is off, and "too light to fill the bus" is not needed to
+explain the exception. One gap: weighted over 22 window and 4 full layers, attention is 1.02x pure decode at a 90%
+decode share for context 512, but crosses at about 70% for context 2048 (1.32x at 90%). The paper reports no
+crossover for Gemma; I did not find the context it used for that model.

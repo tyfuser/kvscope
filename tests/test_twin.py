@@ -229,6 +229,7 @@ def test_report_page_and_plan(tmp_path, capsys):
 
 def test_context_cost_by_batch_when_calibrated_at_a_large_batch(monkeypatch):
     monkeypatch.setattr(twin_mod, "CTX_DETAIL", True)  # off by default since engconfirm5
+
     # per context token: 1e-7 s at batch 8 and 32, 0.6e-7 at batch 128
     def pt(b, c):
         ctx = 2056 + 128 - (40 + 64)
