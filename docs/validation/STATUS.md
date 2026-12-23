@@ -1,4 +1,4 @@
-# What each feature rests on (audit, 2026-12-21)
+# What each feature rests on (audit, 2026-12-21; updated 2026-12-23)
 
 One line per feature: what checked it, and how it came out.
 
@@ -12,7 +12,11 @@ kind.
 |---|---|---|
 | `twin predict`, own calibration, A800 | holdout4, confirm, rematch, vidur, genconfig, ctxtable, TP=2 | 3.7-10.4% per round; 7.0% over the README's 88 points |
 | `twin predict`, RTX 5090 | [rtx5090](rtx5090/README.md) | 8.5%, 16 points |
-| `twin predict`, RTX PRO 5000 | [engconfirm3](engconfirm3/README.md), [engconfirm4](engconfirm4/README.md) | 7.9%, then 5.0% |
+| `twin predict`, RTX PRO 5000 | [engconfirm3](engconfirm3/README.md), [engconfirm4](engconfirm4/README.md), [engconfirm5](engconfirm5/README.md) | 7.9%, then 5.0%, then 6.9% |
+| `twin predict`, RTX 5880 Ada | [engconfirm5](engconfirm5/README.md) | 8.6%, 15 of 16 inside (after 10.2% and 9.3%); still biased high |
+| Simpler context cost (default since engconfirm5) | [engconfirm5](engconfirm5/README.md) | 7.2% vs 7.7% on 32 truths |
+| `ab` (is B better than A?) | [abcheck](abcheck/README.md) | 0 false calls in 4 A/A jobs; found −31% and −39% both times, −8% once in two |
+| `tune --baseline` (CI gate) | [abcheck](abcheck/README.md) | 10% tolerance failed (3 of 28 unchanged pairs tripped it); now 15% |
 | twin against Vidur | [vidur-results](vidur-results.md), [rematch](rematch/README.md) | 10.0 vs 13.0%; 10.3 vs 16.4% |
 | TP=2 server calibrated directly | [tp](tp/README.md) | 4.6%, 4 of 4 inside the interval |
 | Shared prefixes | [prefix](prefix/README.md) | 10.6% (43.8% without prefix modelling); interval 2 of 4 |
@@ -24,7 +28,6 @@ kind.
 
 | Feature | Evidence | Result | Status |
 |---|---|---|---|
-| `twin predict`, RTX 5880 Ada | engconfirm3, [engconfirm4](engconfirm4/README.md) | 10.2%, then 9.3% with +8.5% bias and 11 of 16 inside | not meeting the bar; cause in [overpred](overpred/README.md); [engconfirm5](engconfirm5/README.md) running |
 | Built-in 80% interval | [intervals](intervals/README.md) | 74-78% coverage in time order | a ±17% rebuild is proposed, not adopted |
 | `--gpu` transfer to another GPU | [rtx5090](rtx5090/README.md), [gpus2](gpus2/README.md) | 58% low; then 14% on one GPU, 67% on the other | experimental |
 | `--tp` transfer from TP=1 | [tp](tp/README.md) | 13-16%; wrong call on 1 of 3 | experimental |
@@ -38,8 +41,6 @@ kind.
 
 | Feature | What it rests on | What would check it |
 |---|---|---|
-| `ab` (is B better than A?) | runs A B B A and calls a difference only beyond the run-to-run spread | A/A runs (how often it calls a difference that is not there), plus a known real difference (how often it finds it) |
-| `tune --baseline` (CI regression gate) | the same spread argument, with a 10% tolerance | the same A/A runs: how often an unchanged server trips the gate |
 | `twin advise` (fp8, GPU, TP gains) | roofline estimates | measured fp8 / KV-fp8 gains on one GPU |
 | `headroom --online` (drift correction) | the twin's TPOT ratio on live traffic | a run where the GPU's speed changes mid-way |
 | `autotune` | one A800 study ([autotune-twin](autotune-twin.md)): skips right, one worse config found and fixed | a pre-registered run against a hand-tuned config |

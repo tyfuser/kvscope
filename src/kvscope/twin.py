@@ -154,9 +154,14 @@ def _running_now(base_url: str) -> Optional[int]:
 # ----------------------------------------------------------------------------- calibration data
 
 
-# Charge the decode context cost only beyond the context the decode table already holds
-# (TwinModel.ctx_ref). KVSCOPE_CTX_REF=0 fits the twin as it was before 2026-12-20, for backtests.
-CTX_REF = os.environ.get("KVSCOPE_CTX_REF", "1") != "0"
+# Two context-cost refinements, off by default since engconfirm5 (2026-12-23): the twin
+# without them did as well (7.2% vs 7.7% mean error on 32 pre-registered truths, two GPUs).
+# KVSCOPE_CTX_DETAIL=1 turns both on:
+# - ctx_ref: charge the decode context cost only beyond the context the decode table holds;
+# - ctx_cost_table: a context cost per batch instead of one for every batch.
+# KVSCOPE_CTX_REF=0/1 still sets the first on its own.
+CTX_DETAIL = os.environ.get("KVSCOPE_CTX_DETAIL", "0") == "1"
+CTX_REF = os.environ.get("KVSCOPE_CTX_REF", "1" if CTX_DETAIL else "0") != "0"
 # Mixed steps cost more per decoding sequence than pure ones (TwinModel.mix_seq_table).
 # Off by default: it helps the RTX 5880 and hurts Llama-3-8B on the RTX PRO 5000 in the
 # backtest; "1" turns it on (docs/validation/overpred).
@@ -1018,7 +1023,7 @@ class TwinModel:
         ):
             per_b.setdefault(p.batch, []).append(y / row[0])
         ctx_table = sorted((float(b), max(0.0, statistics.median(v))) for b, v in per_b.items())
-        if not (len(ctx_table) >= 3 and ctx_table[-1][0] >= 64):
+        if not (CTX_DETAIL and len(ctx_table) >= 3 and ctx_table[-1][0] >= 64):
             ctx_table = []
         # Prefill on an idle server. With engine-side timings (vLLM) the GPU part is fitted
         # from them and the rest of the client's TTFT is front-end time (HTTP, tokenization),

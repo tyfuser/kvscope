@@ -1,0 +1,128 @@
+{
+ "runs": {
+  "AA1": {
+   "verdict": "no_difference",
+   "change": 0.01897043926696762,
+   "threshold": 0.19828287392679625,
+   "a": [
+    5.173,
+    5.686
+   ],
+   "b": [
+    6.081,
+    4.984
+   ]
+  },
+  "AA2": {
+   "verdict": "no_difference",
+   "change": -0.020196456439915633,
+   "threshold": 0.05,
+   "a": [
+    5.459,
+    5.434
+   ],
+   "b": [
+    5.324,
+    5.349
+   ]
+  },
+  "AA3": {
+   "verdict": "no_difference",
+   "change": -0.00793719264946946,
+   "threshold": 0.05,
+   "a": [
+    5.86,
+    5.731
+   ],
+   "b": [
+    5.772,
+    5.727
+   ]
+  },
+  "AA4": {
+   "verdict": "no_difference",
+   "change": -0.005584579355071284,
+   "threshold": 0.08695652173913036,
+   "a": [
+    5.368,
+    5.734
+   ],
+   "b": [
+    5.76,
+    5.28
+   ]
+  },
+  "BIG1": {
+   "verdict": "a_better",
+   "change": -0.3871406701820037,
+   "threshold": 0.0877046905356648,
+   "a": [
+    6.041,
+    5.717
+   ],
+   "b": [
+    3.445,
+    3.761
+   ]
+  },
+  "BIG2": {
+   "verdict": "a_better",
+   "change": -0.3085760810566309,
+   "threshold": 0.05,
+   "a": [
+    5.427,
+    5.627
+   ],
+   "b": [
+    3.895,
+    3.748
+   ]
+  },
+  "SMALL1": {
+   "verdict": "a_better",
+   "change": -0.05782589084348233,
+   "threshold": 0.05,
+   "a": [
+    5.639,
+    5.446
+   ],
+   "b": [
+    5.092,
+    5.352
+   ]
+  },
+  "SMALL2": {
+   "verdict": "no_difference",
+   "change": -0.09489633173843703,
+   "threshold": 0.17562408223201179,
+   "a": [
+    5.452,
+    5.834
+   ],
+   "b": [
+    4.659,
+    5.556
+   ]
+  }
+ },
+ "summary": {
+  "C1_false_calls": 0,
+  "C1": true,
+  "C2": true,
+  "C3_pairs": 28,
+  "C3_trips": 3,
+  "C3": false,
+  "small_verdicts": [
+   "a_better",
+   "no_difference"
+  ],
+  "measured_change_big": [
+   -38.7,
+   -30.9
+  ],
+  "measured_change_small": [
+   -5.8,
+   -9.5
+  ]
+ }
+}

@@ -49,3 +49,32 @@ The order is AA1, BIG1, AA2, SMALL1, AA3, BIG2, AA4, SMALL2. A job that saw blen
 **Expectation.** C1 and C2 pass. C3 is at risk: one 7B tune moves 3-10% between seeds, so a
 few of the 28 pairs may differ by over 10%. The SMALL jobs most likely say no clear difference.
 About 32 tunes, roughly 6-8 hours.
+
+## Results (scored 2026-12-23)
+
+Scored with [score.py](score.py) ([score.json](score.json)). AA3 was stopped on 12-22 (the GPU was
+needed) and rerun from the start at 03:00 on 12-23 with the rest; the stopped log is kept as
+`AA3_stopped.log`. No job saw blender.
+
+| Job | Verdict | Measured change | Threshold |
+|---|---|---|---|
+| AA1 | no difference | +1.9% | 19.8% |
+| AA2 | no difference | −2.0% | 5.0% |
+| AA3 | no difference | −0.8% | 5.0% |
+| AA4 | no difference | −0.6% | 8.7% |
+| BIG1 | B worse | −38.7% (twin −38%) | 8.8% |
+| BIG2 | B worse | −30.9% (twin −38%) | 5.0% |
+| SMALL1 | B worse | −5.8% (twin −8%) | 5.0% |
+| SMALL2 | no difference | −9.5% (twin −8%) | 17.6% |
+
+- **C1 passes:** 0 false calls in 4 A/A jobs.
+- **C2 passes:** both BIG jobs found the change.
+- **C3 fails:** 3 of 28 default-config pairs differ by more than 10% (10.7%, bar 10%). All three
+  come from AA1, whose four tunes spread from 4.98 to 6.08 req/s (18%). The others differ by at
+  most 9%.
+
+**What changed (as fixed above).** C3 failed, so the gate's default tolerance is raised. The
+smallest that passes is 13% (2 of 28 pairs over). It is now **15%** (1 of 28 over), for some margin
+on 28 pairs. The 5% noise floor of `ab` stays, since C1 passed. `ab --repeats 2` found a 31-39%
+change both times, and an 8% change once in two tries.
+

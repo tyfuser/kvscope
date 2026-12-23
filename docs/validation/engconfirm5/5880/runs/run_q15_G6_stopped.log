@@ -1,0 +1,21 @@
+G6 seed 1: 4096 in / 256 out tokens (fixed)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.78 req/s,      201 tok/s
+  concurrency    2:   1.32 req/s,      338 tok/s
+  concurrency    4:   2.06 req/s,      527 tok/s
+  concurrency    8:   3.01 req/s,      770 tok/s
+  concurrency   16:   3.93 req/s,    1,005 tok/s
+  concurrency   32:   4.41 req/s,    1,130 tok/s
+  concurrency   64:   3.92 req/s,    1,005 tok/s
+  concurrency  128:   3.10 req/s,      793 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     1.32 req/s: attainment  100%, goodput   1.32 req/s (passed after 12s)
+     2.21 req/s: attainment  100%, goodput   2.21 req/s (passed after 13s)
+     3.09 req/s: attainment  100%, goodput   3.09 req/s (passed after 12s)
+     3.75 req/s: attainment  100%, goodput   3.75 req/s (passed after 12s)
+     4.41 req/s: attainment    0%, goodput   0.00 req/s (failed after 37s)
+     4.08 req/s: attainment   12%, goodput   0.51 req/s (failed after 44s)
+     3.92 req/s: attainment  100%, goodput   3.92 req/s (passed after 21s)
+  confirming 3.92 req/s with a 38s minimum window
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 15 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

@@ -106,3 +106,29 @@ the truths and the criteria above are unchanged. Truths are still centred on pla
 **Expectation:** in the dry run, C sits between A and B on Llama-3-8B and Qwen2.5-1.5B (G3 and G7
 lower than B by 4-14%), and equals B elsewhere. The backtest favours C slightly. Most likely S1
 and S2 both hold.
+
+## Results (scored 2026-12-23)
+
+Scored with [score.py](score.py) ([score.json](score.json)). The RTX PRO 5000 ran on 12-21 and 12-22.
+The RTX 5880 stopped at 13 of 16 truths on 12-22 (the GPU was needed); it resumed at 03:00 on
+12-23 with its calibrations and plans unchanged, and only the missing truths were run.
+
+| Target | Plan A (MIX_SEQ) | Plan B (default) | Plan C (simplified) | Inside B's 80% interval |
+|---|---|---|---|---|
+| RTX PRO 5000 | 8.5% | 6.9% | 7.7% | 14 of 16 |
+| RTX 5880 Ada | 7.6% | 8.6% | 6.8% | 15 of 16 |
+| both, 32 truths | 8.1% | 7.7% | 7.2% | 29 of 32 |
+
+Per model, plan B (plan C): PRO 5000 Llama-3-8B 7.7% (8.9%), Qwen2.5-7B 6.4% (7.8%),
+Qwen2.5-1.5B 5.8% (5.2%); 5880 Llama-3-8B 7.0% (5.1%), Qwen2.5-7B 9.4% (9.1%), Qwen2.5-1.5B
+10.8% (8.0%).
+
+- **H1 fails** (8.1% vs 7.7%) and **H2 fails on the PRO 5000** (8.5% vs 6.9%). H2 holds on the
+  5880. `KVSCOPE_MIX_SEQ` stays off, as expected.
+- **A1-A3 hold for plan B on both targets.** The README's table adds both. The 5880 meets the bar
+  for the first time: 8.6%, after 10.2% (engconfirm3) and 9.3% (engconfirm4). Its bias is still
+  high: plan B over-predicts by up to 22% (Llama-3-8B G7) and Qwen2.5-7B by 9% on average.
+- **S1 holds** (C 7.2% vs B 7.7% pooled) and **S2 holds on both targets** (PRO 5000 +0.8 points,
+  5880 −1.8). So the default fit drops `ctx_ref` and `ctx_cost_table`;
+  `KVSCOPE_CTX_DETAIL=1` turns both back on. The simpler twin did as well.
+- **Noise** (PRO 5000, four repeats each): SD 0.1-3.2% of the truth.

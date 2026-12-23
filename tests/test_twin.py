@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+import kvscope.twin as twin_mod
 from kvscope.tune import Workload
 from kvscope.twin import (
     ArrivalSample,
@@ -226,7 +227,8 @@ def test_report_page_and_plan(tmp_path, capsys):
     assert plan["cost_per_million_output_tokens"] > 0
 
 
-def test_context_cost_by_batch_when_calibrated_at_a_large_batch():
+def test_context_cost_by_batch_when_calibrated_at_a_large_batch(monkeypatch):
+    monkeypatch.setattr(twin_mod, "CTX_DETAIL", True)  # off by default since engconfirm5
     # per context token: 1e-7 s at batch 8 and 32, 0.6e-7 at batch 128
     def pt(b, c):
         ctx = 2056 + 128 - (40 + 64)
@@ -238,6 +240,8 @@ def test_context_cost_by_batch_when_calibrated_at_a_large_batch():
     assert [b for b, _ in three.ctx_cost_table] == [8.0, 32.0, 128.0]
     assert three.ctx_cost_at(128) == pytest.approx(0.6e-7, rel=0.02)
     assert three.ctx_cost_at(16) == pytest.approx(1e-7, rel=0.02)
+    monkeypatch.setattr(twin_mod, "CTX_DETAIL", False)
+    assert TwinModel.fit(_cal(context=[pt(8, 1e-7), pt(32, 1e-7), pt(128, 0.6e-7)])).ctx_cost_table == []
     assert 0.6e-7 < three.ctx_cost_at(64) < 1e-7
     assert three.ctx_cost_at(512) == three.ctx_cost_at(128)
 

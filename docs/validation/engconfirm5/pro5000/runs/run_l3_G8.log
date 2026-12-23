@@ -1,0 +1,31 @@
+G8 seed 1: 960 in / 800 out tokens (lognormal)
+phase 1/2: capacity probe (closed loop)
+  concurrency    1:   0.08 req/s,       74 tok/s
+  concurrency    2:   0.14 req/s,      130 tok/s
+  concurrency    4:   0.48 req/s,      252 tok/s
+  concurrency    8:   0.44 req/s,      366 tok/s
+  concurrency   16:   0.84 req/s,      725 tok/s
+  concurrency   32:   1.17 req/s,      995 tok/s
+  concurrency   64:   1.79 req/s,    1,423 tok/s
+  concurrency  128:   2.43 req/s,    1,881 tok/s
+  concurrency  256:   2.60 req/s,    2,048 tok/s
+phase 2/2: goodput sweep (open loop, Poisson arrivals)
+     0.78 req/s: attainment  100%, goodput   0.78 req/s (passed after 56s)
+     1.30 req/s: attainment  100%, goodput   1.30 req/s (passed after 64s)
+     1.82 req/s: attainment  100%, goodput   1.82 req/s (passed after 70s)
+     2.21 req/s: attainment  100%, goodput   2.21 req/s (undecided after 90s)
+     2.60 req/s: attainment  100%, goodput   2.60 req/s (undecided after 90s)
+     2.99 req/s: attainment   97%, goodput   2.90 req/s (undecided after 90s)
+     3.88 req/s: attainment    0%, goodput   0.00 req/s (undecided after 90s)
+     3.43 req/s: attainment    6%, goodput   0.20 req/s (undecided after 90s)
+     3.21 req/s: attainment   29%, goodput   0.93 req/s (undecided after 90s)
+  confirming 2.99 req/s with a 90s minimum window
+     2.99 req/s: attainment   20%, goodput   0.61 req/s (undecided after 90s)
+  confirming 2.60 req/s with a 90s minimum window
+     2.60 req/s: attainment  100%, goodput   2.60 req/s (undecided after 90s)
+  narrowing 2.60-2.99 req/s with a 90s minimum window
+     2.79 req/s: attainment   85%, goodput   2.38 req/s (undecided after 90s)
+  narrowing 2.60-2.79 req/s with a 90s minimum window
+     2.69 req/s: attainment   95%, goodput   2.55 req/s (undecided after 90s)
+  sustains 2.69 req/s -> /data/yifan/engconfirm5/pro5000/runs/l3/G8_s1.json
+measured -> /data/yifan/engconfirm5/pro5000/runs/l3; now: kvscope validate score /data/yifan/engconfirm5/pro5000/plan_A_l3.json /data/yifan/engconfirm5/pro5000/runs/l3

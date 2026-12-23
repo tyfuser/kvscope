@@ -1,0 +1,100 @@
+{
+ "kind": "kvscope-validation-plan",
+ "version": 1,
+ "kvscope_version": "0.7.0",
+ "created": "2026-12-21T20:01:41+0800",
+ "calibrations": [
+  {
+   "file": "q7cal1.json",
+   "sha256": "4bcf643829167dd9d5a0842923d08403c11ff77eab5a158fa2869cf1f4236cfb"
+  },
+  {
+   "file": "q7cal2.json",
+   "sha256": "7b4efb072c225b4fb3cc828b887104e72b3668a51b42cbd2e1b99b5a23b980a4"
+  },
+  {
+   "file": "q7cal3.json",
+   "sha256": "918c15b6685c0a765bf264f3208b3b275edeeebff8d598142353470bf8c65c39"
+  }
+ ],
+ "spec": {
+  "max_num_seqs": 1024,
+  "max_num_batched_tokens": 8192
+ },
+ "model": "Qwen2.5-7B-Instruct on pro5000 (C)",
+ "scenarios": [
+  {
+   "key": "G2",
+   "input_len": 1792,
+   "output_len": 256,
+   "dist": "lognormal",
+   "slo_ttft": 2.0,
+   "slo_tpot": 0.05,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "1792 in / 256 out tokens (lognormal)",
+   "predicted": 3.617084709730874,
+   "interval_80": [
+    3.1649491210145144,
+    4.133811096835284
+   ],
+   "sensitivity": 0.0364,
+   "soft": false
+  },
+  {
+   "key": "G4",
+   "input_len": 2304,
+   "output_len": 128,
+   "dist": "fixed",
+   "slo_ttft": 2.2,
+   "slo_tpot": 0.058,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "2304 in / 128 out tokens (fixed)",
+   "predicted": 3.202952618224894,
+   "interval_80": [
+    2.8025835409467823,
+    3.6605172779713073
+   ],
+   "sensitivity": 0.0504,
+   "soft": true
+  },
+  {
+   "key": "G5",
+   "input_len": 512,
+   "output_len": 384,
+   "dist": "lognormal",
+   "slo_ttft": 0.9,
+   "slo_tpot": 0.036,
+   "burstiness": 2.0,
+   "target": 0.9,
+   "workload": "512 in / 384 out tokens (lognormal), bursty arrivals (CV 2)",
+   "predicted": 7.503845667220826,
+   "interval_80": [
+    6.5658649588182225,
+    8.575823619680945
+   ],
+   "sensitivity": 0.0231,
+   "soft": false
+  },
+  {
+   "key": "G8",
+   "input_len": 960,
+   "output_len": 800,
+   "dist": "lognormal",
+   "slo_ttft": 1.2,
+   "slo_tpot": 0.044,
+   "burstiness": 1.0,
+   "target": 0.9,
+   "workload": "960 in / 800 out tokens (lognormal)",
+   "predicted": 3.437518750990261,
+   "interval_80": [
+    3.0078289071164783,
+    3.928592858274584
+   ],
+   "sensitivity": 0.0194,
+   "soft": false
+  }
+ ],
+ "predictions_sha256": "22589e4a43f06b61238aa4dbfb0d368ad71893fa98bd9f61b82a532c86d5f81a"
+}

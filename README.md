@@ -84,7 +84,9 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
 | **RTX 5090**, second machine (Llama-3-8B, Qwen2.5-7B/1.5B) | 16 | 8.5% | 21.5% |
 | **RTX PRO 5000**, third machine (same models) | 16 | 7.9% | 18.9% |
 | RTX PRO 5000 again, after the decode-context fix | 16 | 5.0% | 11.1% |
-| **all** | **88** | **7.0%** (median 5.7%) | 80 of 88 within 15% |
+| RTX PRO 5000, third round | 16 | 6.9% | 11.9% |
+| **RTX 5880 Ada**, fourth machine (same models) | 16 | 8.6% | 22.2% |
+| **all** | **120** | **7.2%** | 109 of 120 within 15% |
 
 - **The 80% interval** is built from the first 56 points (all but the RTX PRO 5000 rounds). In a
   time-ordered backtest (each round's
@@ -109,8 +111,11 @@ everywhere: all 56 checks of the twin as it now is, on a server calibrated direc
   large-batch and mixed-step fixes, the PRO 5000 passed (7.9%) and the 5880 missed the 10% bar
   at 10.2% ([engconfirm3](docs/validation/engconfirm3/README.md)). After the decode-context fix,
   the PRO 5000 passed again (5.0%, 16 of 16 inside the interval). The 5880 came in at 9.3%, but with a
-  +8.5% bias and 11 of 16 inside the interval, so it still does not meet the bar
-  ([engconfirm4](docs/validation/engconfirm4/README.md)). Elsewhere, `kvscope twin check` and
+  +8.5% bias and 11 of 16 inside the interval, so it did not meet the bar
+  ([engconfirm4](docs/validation/engconfirm4/README.md)). In a third round both passed: PRO 5000
+  6.9%, 5880 8.6% with 15 of 16 inside, though the 5880 is still biased high (up to 22%)
+  ([engconfirm5](docs/validation/engconfirm5/README.md)). In that round a simpler context cost
+  did as well (7.2% vs 7.7%), so it is now the default. Elsewhere, `kvscope twin check` and
   `kvscope validate` run the same kind of check on your server.
 
 Everything, with the scripts that score it, is in [docs/validation/](docs/validation/).
@@ -412,7 +417,7 @@ kvscope tune http://localhost:8000 --slo-ttft 1 --slo-tpot 0.05 --baseline basel
 ```
 
 Exit codes:
-- 3: the max sustainable rate fell by more than `--tolerance` (10% by default);
+- 3: the max sustainable rate fell by more than `--tolerance` (15% by default; see [abcheck](docs/validation/abcheck/README.md));
 - 2: the two runs used different workloads or SLOs;
 - 0: otherwise.
 
@@ -536,8 +541,8 @@ The dashboard, `tune` and `prefix-xray` run against both engines. `autotune`, th
 
 - **The twin has been tested in three setups:** A800, RTX 5090 and RTX PRO 5000, vLLM 0.32, a
   single GPU per server (plus TP=2 on A800), synthetic length distributions, and the models
-  Qwen2.5-0.5B/1.5B/7B and Llama-3-8B. On an RTX 5880 Ada (a vGPU) its error was 10.2%, with
-  Qwen2.5-7B 18-23% too high on long prompts with short outputs. On anything else, check it with `validate`
+  Qwen2.5-0.5B/1.5B/7B and Llama-3-8B. On an RTX 5880 Ada (a vGPU) its error was 8.6% in the
+  latest round, but it over-predicts there: up to 22% too high. On anything else, check it with `validate`
   before trusting it.
 - **Calibration needs an otherwise idle server;** `twin calibrate` waits for one and refuses
   a busy one. One calibration varies by about 2%; sessions on different GPUs and hours varied

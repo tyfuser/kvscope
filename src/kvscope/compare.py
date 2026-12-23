@@ -1,12 +1,13 @@
 """Performance regression gate: compare two `kvscope tune --out` reports.
 
-    kvscope compare before.json after.json          # exit 3 if capacity fell more than 10%
+    kvscope compare before.json after.json          # exit 3 if capacity fell more than 15%
     kvscope tune URL --baseline before.json ...     # measure, then the same check
 
 Max sustainable rate is the gated number. The two reports must describe the same test
 (workload, SLOs, target); otherwise the comparison says so and exits 2, since a
 difference in capacity would mean nothing. Run-to-run spread of one `tune` is several
-percent (7B on an A800: up to 10% between seeds), so the default tolerance is 10%.
+percent, sometimes more: in docs/validation/abcheck, 3 of 28 same-config pairs differed by
+over 10% (up to 18%) and 1 by over 15%, so the default tolerance is 15%.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ class Comparison:
         return ch is not None and ch < -self.tolerance
 
 
-def compare(before: Dict[str, object], after: Dict[str, object], tolerance: float = 0.10) -> Comparison:
+def compare(before: Dict[str, object], after: Dict[str, object], tolerance: float = 0.15) -> Comparison:
     c = Comparison(before, after, tolerance)
     for k in _SAME:
         if before.get(k) != after.get(k):

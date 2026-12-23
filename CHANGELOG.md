@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Simpler context cost by default.** In a pre-registered round on two GPUs (engconfirm5, 32
+  truths) the twin without `ctx_ref` and the per-batch `ctx_cost_table` did as well: 7.2% vs
+  7.7% mean error (RTX PRO 5000 7.7 vs 6.9%, RTX 5880 6.8 vs 8.6%). The fit now leaves both out;
+  `KVSCOPE_CTX_DETAIL=1` turns them back on. This undoes the `ctx_ref` default from the fix below.
+- **`tune --baseline` and `compare` tolerate a 15% drop by default (was 10%).** In a pre-registered
+  check (docs/validation/abcheck), 3 of 28 pairs of tunes of an unchanged server differed by more
+  than 10%, against a bar of 10%.
+
 ### Added
 
 - **Experimental: per-sequence cost of mixed steps** (`KVSCOPE_MIX_SEQ=1`, off by default). A step
@@ -15,7 +25,8 @@ All notable changes to this project are documented here. The format follows
   It explains much of the over-prediction on the 5880 (docs/validation/overpred).
   - Backtest on 156 truths: 8.5 → 7.9%, bias +2.7 → +0.6%. RTX 5880 10.7 → 9.4%, RTX 5090
     9.6 → 6.7%, but RTX PRO 5000 8.0 → 8.8%: Llama-3-8B there gets worse in all three rounds.
-  - Off until a pre-registered round decides.
+  - Stays off: in the pre-registered round (engconfirm5) it lost on the RTX PRO 5000 (8.5 vs
+    6.9%) and overall (8.1 vs 7.7%), though it helped on the RTX 5880 (7.6 vs 8.6%).
 
 ### Fixed
 

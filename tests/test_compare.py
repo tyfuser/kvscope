@@ -18,9 +18,9 @@ def _rep(rate, workload="512 in / 128 out tokens (fixed)", tpot=0.1, peak=None):
 
 def test_regression_beyond_tolerance_fails():
     assert compare(_rep(10.0), _rep(9.5)).regressed is False
-    c = compare(_rep(10.0), _rep(8.5))
-    assert c.comparable and c.regressed and round(c.change, 3) == -0.15
-    assert compare(_rep(10.0), _rep(8.5), tolerance=0.2).regressed is False
+    c = compare(_rep(10.0), _rep(8.0))
+    assert c.comparable and c.regressed and round(c.change, 3) == -0.2
+    assert compare(_rep(10.0), _rep(8.0), tolerance=0.25).regressed is False
 
 
 def test_different_tests_are_not_compared():

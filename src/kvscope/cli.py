@@ -404,7 +404,7 @@ def _run_tune_cmd(argv: Sequence[str]) -> int:
         const="",
         help="Sample GPU power with nvidia-smi (on the GPU host) for tokens per joule; optional GPU ids, e.g. 0,1.",
     )
-    parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop vs --baseline (0.10).")
+    parser.add_argument("--tolerance", type=float, default=0.15, help="Allowed capacity drop vs --baseline (0.15).")
     args = parser.parse_args(argv)
     baseline = None
     if args.baseline:
@@ -490,7 +490,7 @@ def _run_compare_cmd(argv: Sequence[str]) -> int:
     )
     parser.add_argument("before", help="Earlier report (JSON from `kvscope tune --out`).")
     parser.add_argument("after", help="Later report.")
-    parser.add_argument("--tolerance", type=float, default=0.10, help="Allowed capacity drop (default 0.10).")
+    parser.add_argument("--tolerance", type=float, default=0.15, help="Allowed capacity drop (default 0.15).")
     args = parser.parse_args(argv)
     try:
         c = compare(load(args.before), load(args.after), args.tolerance)
