@@ -67,3 +67,17 @@ lose split-KV when a prefill chunk shares the batch.
 
 **Next, by the rule above:** one H100, where bandwidth is high and FA3 is the default. Forcing FA2 there tests the
 other half: if EB starts to win, the kernel is enough to make the effect without low bandwidth.
+
+## Follow-up: the paper's Gemma exception, written before running
+
+arXiv 2606.00516 (A.2) finds no crossover on Gemma-3-1B-IT and reads it as support for bandwidth: the model is too
+light to fill the memory bus. The kernel gives another reason. FA2 groups query heads only when the layer has no
+sliding window (`window_size_left < 0`), and 22 of Gemma-3-1B's 26 layers have one, so there pure decode never gets
+the grouping and a mixed batch has nothing to lose.
+
+[gemma.py](gemma.py) times Gemma-3-1B's attention with FA2, with the window and without. The model's size is the
+same in both. Predictions, on both GPUs and at contexts 512 and 2048:
+- **G1.** With the window, one call on a mixed batch never costs over 1.1x pure decode of the same token count.
+- **G2.** Without it, one call costs over 1.1x pure decode at some decode share.
+
+The bandwidth reading predicts no crossover in either.
